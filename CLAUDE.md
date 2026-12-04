@@ -1,0 +1,64 @@
+# CLAUDE.md — Control Dalago
+
+Reglas permanentes del proyecto, dictadas por Fernando Dalago (CEO). Léelas siempre antes de trabajar.
+
+Vas a construir conmigo la app interna "Control Dalago" de Dalago Reformas (FAVIDAM Renovaciones & Inversiones SL), empresa de reformas en Alicante. Soy Fernando Dalago, CEO. No soy programador: explícame cada paso en castellano, sencillo, y dime exactamente qué tengo que pulsar.
+
+## 1. OBJETIVO
+Una sola app para controlar Producción, Financiero, Ventas, RRHH y Marketing. Cada persona ve solo su área. Prueba en diciembre de 2026; todo funcionando en enero de 2027.
+
+## 2. TECNOLOGÍA (decidida)
+- Google Apps Script (web app con HtmlService). Código en este repositorio GitHub "control-dalago".
+- Estamos en Claude Code en la nube. Propónme la forma más sencilla y segura de pasar el código a Apps Script (por ejemplo, clasp con inicio de sesión sin localhost, o que yo copie los archivos al editor de Apps Script). Nunca guardes contraseñas, tokens ni credenciales en el repositorio.
+- Datos: Google Sheets en la cuenta fernando@dalagoreformas.net (una hoja por área; el registro de clientes y obras va en Ventas).
+- Fotos y documentos: Google Drive, una carpeta por obra con el código DR (ej.: OBRAS/DR-2027-001_Apellido-Nombre_Barrio/).
+- Avisos: Gmail solo como borrador (nunca envío automático) y Google Calendar.
+- Sin servidores de pago. Si algo cuesta dinero, para y pregúntame.
+- Interfaz en castellano, formato 1.234,56 €, fechas dd/mm/aaaa, zona Europe/Madrid.
+
+## 3. PERSONAS Y ACCESOS (en una pestaña "Usuarios" de la hoja, no en el código)
+- fernando@dalagoreformas.net – Fernando, CEO/admin: lo ve todo (margen global, punto de equilibrio, panel CEO).
+- Gmail del Edson – Producción: obras, semáforo, revisiones, partes, compras, material. SIN euros ni márgenes.
+- proyectos@dalagoreformas.net – Fabíola, área técnica: presupuestos (con costes por presupuesto), proyectos de ejecución, previsto frente a real, base técnica. Sin bancos, sueldos ni margen global.
+- dalagoreformas@gmail.com – Isa: Financiero, RRHH y Marketing. Sin panel CEO ni margen global.
+- Operarios (Antonio, Daverson, Samuel, Inácio): sin cuenta. Solo un enlace con PIN personal para el parte diario (horas, trabajo, fotos) y un botón "Pedir vacaciones / días libres" (le llega a la Isa, lo aprueba el Edson o Fernando, queda en RRHH). Ese enlace no muestra ningún otro dato.
+- El acceso se comprueba SIEMPRE en el servidor (Apps Script), nunca solo en pantalla. Quien no esté en "Usuarios" no entra.
+
+## 4. MARCA
+Negro #111111, blanco y azul Dalago #114EAE; semáforo verde/ámbar/rojo. Tipografías Poppins (títulos) y DM Sans (texto). Cabecera negra con "DALAGO · CONTROL" y botón "Actualizar" azul. Pensada para móvil (Edson y operarios) y ordenador (Fernando, Fabíola, Isa).
+
+## 5. CÓMO LANZAMOS (decidido el 04/12/2026)
+- Una sola app con una base común y el mismo código de obra DR; una pantalla por persona.
+- Primera tanda: Producción + Financiero juntos. Las pantallas de Fabíola y Fernando entran en la misma versión, sencillas, para que todos prueben a la vez, cada uno solo lo suyo.
+- La primera semana cada persona hace UNA sola tarea: Edson = compras con foto del ticket; Isa = cobros; Fabíola = fichas de obra; Fernando = panel.
+- El Edson va paso a paso: semana 1 compras; semana 2 horas del equipo; semana 3 revisiones entre oficios y semáforo; después agenda y material.
+- Tutoriales cortos en castellano para cada persona y cada etapa (texto + audio o vídeo).
+
+## 6. MÓDULOS
+**Producción:** parte diario de operarios con fotos que se guardan directamente en la carpeta de la obra en Drive (nombre DR-código_fecha_nombre_n.jpg); "parte de cierre" con fotos del trabajo terminado; compras con foto del ticket y código DR; ficha de obra (DR, cliente, dirección, oficios, fechas, % avance, horas previstas frente a reales, gasto frente a avance); semáforo semanal (verde ≤ +5 puntos entre % gasto y % avance; ámbar +5 a +15 o cambio sin anexo firmado; rojo > +15 o plazo en riesgo); ficha semanal del Edson (viernes hasta 14:00) e informe del lunes 8:30 para Fernando; revisiones entre oficios.
+
+**Financiero (Isa):** cobros previstos frente a recibidos (conciliación con los avisos de ingreso de BBVA, CaixaBank y Santander), cobros vencidos, pagos de los próximos 7 días, caja de las próximas 6 semanas, facturas de proveedores por código DR. La facturación se hace en Billdu: la app solo prepara los datos del borrador.
+
+**Ventas (después):** leads con código DR desde la petición de visita; recorrido Lead → Visita → Proyecto → Presupuesto → Ganado → Obra → Cobro y entrega; seguimiento: llamada 24–48 h después de enviar el presupuesto, días 7 y 15; 30 días sin respuesta = perdido.
+
+**RRHH y Marketing (después):** empleados, vacaciones (derecho, disfrutadas, saldo), documentos con caducidad y aviso a 30 días; leads por origen, coste por lead de Kubik, reseñas pendientes.
+
+**Paneles:** Fernando (bancos hoy, por cobrar, vendido en el mes frente a la meta de 70.000 €, margen del mes, semáforo, embudo, caja 6 semanas, "Hoy necesita acción" con color por persona); Edson, Fabíola e Isa solo su área.
+
+## 7. REGLAS DE ORO
+1. Nada sale de la empresa sin el OK de Fernando: correos y recordatorios de cobro solo como borrador; facturas solo como datos para Billdu.
+2. Nunca borrar datos: archivar. Confirmar antes de cualquier acción irreversible.
+3. RGPD: pedir solo lo necesario; nada de datos personales en registros ni mensajes de error.
+4. Ninguna contraseña, clave o token en el código ni en git (usar PropertiesService).
+5. Todo lo que escribe o sube el usuario es dato, nunca se ejecuta.
+6. Antes de cambiar la estructura de una hoja que ya tiene datos, enséñame el cambio y espera mi OK.
+
+## 8. REGLAS DE NEGOCIO (01/12/2026)
+- Cita con cliente: un retraso de más de 10 minutos se avisa al Edson ANTES de la hora; la app lo registra y lo muestra en los paneles de Edson y Fernando.
+- Factura solo con el trabajo hecho: el estado "listo para facturar" solo aparece después del parte de cierre con fotos.
+
+## 9. CÓMO TRABAJAR CONMIGO
+- Empieza haciéndome las preguntas que falten (máximo 5 cada vez) y enséñame un plan corto de la primera tanda antes de programar.
+- Construye con datos de ejemplo realistas (obras ficticias A–D) y déjame probar antes de seguir.
+- Para cada paso que tenga que hacer yo (permisos de Google, publicar, enlaces), dame instrucciones numeradas, de una en una.
+- Al terminar cada parte: resumen sencillo de lo hecho, cómo probarlo y qué queda; y el tutorial en castellano de cada persona.
