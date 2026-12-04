@@ -1,0 +1,59 @@
+# Tutorial de Fernando · Primera semana: el panel
+
+**Tu tarea de esta semana:** mirar el **Panel** cada mañana y dar de alta los accesos del equipo.
+
+Abre la app desde tu marcador (la dirección que termina en **/exec**). Arriba tienes 4 pestañas.
+
+## 1. Panel
+
+![Panel de Fernando](../imagenes/fernando-panel.png)
+
+- **Bancos hoy:** suma de los saldos de la pestaña *Bancos* (hoja Financiero).
+- **Por cobrar:** lo que falta por cobrar. En rojo, lo **vencido**.
+- **Vendido en el mes:** obras firmadas este mes frente a la meta de **70.000 €** (la meta se cambia en *Config*).
+- **Margen del mes:** llega en la segunda tanda.
+- **Hoy necesita acción:** tareas pendientes, con el color de cada persona (Isa morado, Edson naranja, Fabíola verde azulado).
+- **Semáforo de obras:** compara el **% gastado** del coste previsto con el **% de avance**.
+  Verde: hasta 5 puntos por encima · Ámbar: de 5 a 15, o cambio sin anexo firmado · Rojo: más de 15, o plazo en riesgo.
+- **Caja de las próximas 6 semanas:** saldo de hoy + cobros previstos − pagos previstos, semana a semana.
+
+Pulsa el botón azul **Actualizar** (arriba a la derecha) para ver los últimos datos.
+
+## 2. Importes de compras
+
+Aquí aparecen las compras que registra el Edson **sin importe** (él no ve euros).
+
+![Importes de compras](../imagenes/fernando-importes.png)
+
+1. Pulsa **Ver foto 1** para abrir el ticket.
+2. Escribe el **importe total con IVA** (por ejemplo `125,40`).
+3. Pulsa **Guardar**. La compra pasa a **Revisada** y su gasto se suma al semáforo de la obra.
+
+(A partir del lunes 14, esto lo hará la Isa.)
+
+## 3. Nueva compra
+
+Es la misma pantalla que ve el Edson. Sirve para que tú también puedas apuntar una compra.
+
+## 4. Accesos: dar el enlace y el PIN al Edson (antes del lunes 7)
+
+![Accesos](../imagenes/fernando-accesos.png)
+
+1. Pestaña **Accesos** → en la fila de **Edson** pulsa **Crear enlace y PIN**.
+2. Sale una ventana con el **enlace** y el **PIN** (6 números). **Apunta el PIN ahora**: no se puede volver a ver.
+3. Pulsa **Copiar enlace** y envíaselo al Edson por WhatsApp.
+4. En **otro mensaje** distinto, envíale el PIN.
+5. Pulsa **Hecho**.
+
+Si alguien pierde el PIN o el móvil: pulsa **Renovar enlace y PIN**. El anterior deja de funcionar al momento.
+
+**Para ver lo que ve el Edson:** abre su enlace en tu ordenador y escribe su PIN. Para volver a tu panel, pulsa **Salir** y abre tu marcador normal.
+
+## Qué puedes cambiar tú en las hojas (sin miedo)
+
+- **Usuarios:** nombre, rol y **Activo** (Sí/No) de cada persona.
+- **Listas:** proveedores (los que aparecen al Edson), formas de pago, oficios, bancos.
+- **Config:** meta de ventas del mes.
+- **Bancos** (hoja Financiero): saldos de hoy, hasta que la Isa lo haga.
+
+**No cambies los títulos de las columnas** (fila negra de arriba): la app los usa para encontrar los datos. Para **quitar** algo, no borres la fila: pon **Sí** en **Archivado**.

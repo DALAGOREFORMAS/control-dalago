@@ -1,0 +1,39 @@
+# Tutorial del Edson · Semana 1: compras con foto del ticket
+
+**Desde el lunes 7 de diciembre.** Esta semana **solo** haces una cosa: **cada vez que compres algo para una obra, lo apuntas en la app con la foto del ticket.** Tardas 1 minuto.
+
+## La primera vez (solo una vez)
+
+1. Fernando te manda por WhatsApp **un enlace** y, en otro mensaje, **tu PIN** (6 números).
+2. Abre el enlace en el móvil. Si te pide entrar con Google, usa tu Gmail **control01.dalago@gmail.com**.
+3. Escribe tu **PIN** y pulsa **Entrar**.
+4. Guarda la página en la pantalla de inicio del móvil:
+   - **Android (Chrome):** menú **⋮** → **Añadir a pantalla de inicio**.
+   - **iPhone (Safari):** botón **Compartir** (cuadrado con flecha) → **Añadir a pantalla de inicio**.
+
+El móvil recuerda tu PIN durante 30 días. **No le des tu PIN a nadie.**
+
+![Pantalla del PIN](../imagenes/edson-pin.png)
+
+## Cada compra (6 pasos)
+
+![Nueva compra](../imagenes/edson-compra-rellena.png)
+
+1. **¿Para qué obra?** Elige la obra (código DR · cliente · barrio).
+2. **Foto del ticket o albarán:** pulsa **📷 Hacer o elegir foto**. Que se lea bien el total. Puedes poner hasta 5 fotos.
+3. **Proveedor:** elígelo de la lista. Si no está, elige **Otro** y escríbelo.
+4. **¿Qué has comprado?** En pocas palabras: *"10 sacos de cemento cola y 2 cubos de pintura"*.
+5. **¿Cómo se pagó?** Tarjeta de empresa, efectivo (lo adelantaste tú), a cuenta (factura del proveedor) o transferencia.
+6. **Fecha:** sale la de hoy. Cámbiala solo si la compra fue otro día.
+
+Pulsa **Guardar compra** y **espera** a que salga **✓ Compra guardada**. No cierres la app mientras pone *Guardando…*.
+
+Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún no ha puesto el importe) o *Revisada*.
+
+## Si algo falla
+
+- **"No hay conexión":** busca cobertura y pulsa **Guardar compra** otra vez. Si no tienes cobertura, haz la foto del ticket con la cámara normal y apúntalo luego eligiendo la foto de la galería.
+- **Te pide el PIN otra vez:** escríbelo. Si no te acuerdas, pídeselo a Fernando (te dará uno nuevo).
+- **Una obra no aparece en la lista:** avisa a Fernando o a la Fabíola.
+
+**Importante:** la app no te enseña euros ni márgenes. Solo apuntas **qué**, **dónde** y **la foto**. La oficina pone el importe mirando el ticket.

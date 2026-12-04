@@ -1,0 +1,147 @@
+/**
+ * Prueba de las pantallas en un navegador real (Chromium) con el simulador.
+ * Ejecutar:  node pruebas/prueba-pantalla.js [carpeta-capturas] [escala]
+ */
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { chromium, devices } = require('playwright');
+const { crearEntorno } = require('./simulador-gas');
+
+const SALIDA = process.argv[2] || path.join(__dirname, 'capturas');
+const ESCALA = Number(process.argv[3] || 1);
+fs.mkdirSync(SALIDA, { recursive: true });
+
+const FERNANDO = 'fernando@dalagoreformas.net';
+const { gas, estado } = crearEntorno();
+estado.emailDueno = FERNANDO;
+estado.email = FERNANDO;
+gas.instalar();
+const r = gas.llamar({}, 'crearEnlace', { id: 'U03' });
+const enlaceEdson = r.datos.url.split('?u=')[1];
+const pinEdson = r.datos.pin;
+
+const SHIM = `
+  (function () {
+    function runner(ok, mal) {
+      return new Proxy({}, { get: function (_, nombre) {
+        if (nombre === 'withSuccessHandler') return function (f) { return runner(f, mal); };
+        if (nombre === 'withFailureHandler') return function (f) { return runner(ok, f); };
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          window.__gas(nombre, JSON.stringify(args)).then(function (r) { setTimeout(function () { ok && ok(JSON.parse(r)); }, 150); }, function (e) { mal && mal(e); });
+        };
+      } });
+    }
+    window.google = { script: {} };
+    Object.defineProperty(window.google.script, 'run', { get: function () { return runner(null, null); } });
+  })();`;
+
+const PUBLICAS = ['llamar', 'entrar'];
+async function preparar(pagina, enlace) {
+  const errores = [];
+  pagina.on('pageerror', (e) => errores.push(e.message));
+  await pagina.exposeFunction('__gas', (nombre, args) => {
+    if (!PUBLICAS.includes(nombre)) throw new Error('función no pública');
+    return JSON.stringify(gas[nombre].apply(null, JSON.parse(args)));
+  });
+  const t = gas.HtmlService.createTemplateFromFile('Index');
+  t.enlace = enlace;
+  // setContent no ejecuta addInitScript: el simulador de google.script.run va dentro del HTML
+  const html = t.evaluate().getContent().replace('<head>', '<head><script>' + SHIM + '</script>');
+  await pagina.setContent(html, { waitUntil: 'domcontentloaded' });
+  return errores;
+}
+
+(async () => {
+  const nav = await chromium.launch();
+  let fallos = 0;
+  const comprobar = (cond, txt) => { console.log((cond ? '  ✓ ' : '  ✗ ') + txt); if (!cond) fallos++; };
+
+  // ---------- EDSON en el móvil ----------
+  console.log('Edson (móvil)');
+  const movil = await nav.newContext({ ...devices['iPhone 13'] });
+  const pe = await movil.newPage();
+  const erroresE = await preparar(pe, enlaceEdson);
+  await pe.waitForSelector('#v-pin:not(.oculto)');
+  await pe.screenshot({ path: path.join(SALIDA, '1-edson-pin.png') });
+  await pe.fill('#pin', '000000' === pinEdson ? '111111' : '000000');
+  await pe.click('#b-pin');
+  await pe.waitForSelector('#pin-error:not(.oculto)');
+  comprobar(/incorrecto/.test(await pe.textContent('#pin-error')), 'PIN erróneo muestra aviso');
+  await pe.fill('#pin', pinEdson);
+  await pe.click('#b-pin');
+  await pe.waitForSelector('#f-compra');
+  comprobar(await pe.isHidden('#pestanas'), 'Edson solo tiene una pantalla (Compras), sin pestañas');
+  comprobar(!/€/.test(await pe.innerText('body')), 'no aparece ningún euro en su pantalla');
+  await pe.screenshot({ path: path.join(SALIDA, '2-edson-compra-vacia.png'), fullPage: true });
+
+  await pe.click('#b-compra');
+  comprobar(/Elige la obra/.test(await pe.textContent('#compra-error')), 'avisa si falta la obra');
+  await pe.selectOption('#c-obra', 'DR-EJ-B');
+  // foto de ticket generada al vuelo
+  const ticketPag = await nav.newPage({ viewport: { width: 600, height: 900 } });
+  await ticketPag.setContent('<body style="margin:0;background:#fff;font:28px monospace;padding:40px">FERRETERÍA DE BARRIO<br>------------------<br>Silicona x3<br>Tornillos 6x60<br><br>TOTAL 23,85 €</body>');
+  const ticket = path.join(SALIDA, 'ticket-prueba.jpg');
+  await ticketPag.screenshot({ path: ticket, type: 'jpeg', quality: 80 });
+  await ticketPag.close();
+  await pe.setInputFiles('#c-foto', ticket);
+  await pe.waitForSelector('#c-fotos .foto');
+  await pe.selectOption('#c-prov', '__otro');
+  await pe.fill('#c-prov-otro', '<b>Ferretería</b> de barrio');
+  await pe.fill('#c-desc', 'Silicona y tornillos para el baño');
+  await pe.click('#c-pago .opcion >> nth=0');
+  await pe.screenshot({ path: path.join(SALIDA, '3-edson-compra-rellena.png'), fullPage: true });
+  await pe.click('#b-compra');
+  await pe.waitForSelector('#compra-ok:not(.oculto)', { timeout: 10000 });
+  comprobar(/Compra guardada/.test(await pe.textContent('#compra-ok')), 'compra guardada con mensaje de confirmación');
+  await pe.waitForSelector('#mis-compras .item');
+  comprobar((await pe.innerHTML('#mis-compras')).includes('&lt;b&gt;Ferretería&lt;/b&gt;'), 'el texto del usuario se muestra como texto, no como código');
+  await pe.screenshot({ path: path.join(SALIDA, '4-edson-compra-guardada.png'), fullPage: true });
+  comprobar(erroresE.length === 0, 'sin errores de JavaScript en el móvil' + (erroresE.length ? ': ' + erroresE.join(' | ') : ''));
+
+  // ---------- FERNANDO en el ordenador ----------
+  console.log('Fernando (ordenador)');
+  const pc = await nav.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: ESCALA });
+  const pf = await pc.newPage();
+  const erroresF = await preparar(pf, '');
+  await pf.waitForSelector('.kpis');
+  const textoPanel = await pf.textContent('#contenido');
+  comprobar(/32\.580\s€/.test(textoPanel), 'bancos hoy: 32.580 €');
+  comprobar(/22\.400\s€/.test(textoPanel) && /32 % de la meta de 70\.000\s€/.test(textoPanel), 'vendido en el mes: 22.400 € (32 % de 70.000 €)');
+  comprobar(/Vencido: 16\.420\s€/.test(textoPanel), 'cobros vencidos: 16.420 €');
+  await pf.screenshot({ path: path.join(SALIDA, '5-fernando-panel.png'), fullPage: true });
+
+  await pf.click('nav button[data-p=revisar]');
+  await pf.waitForSelector('.importe-form');
+  await pf.screenshot({ path: path.join(SALIDA, '6-fernando-compras-sin-importe.png'), fullPage: true });
+  await pf.fill('.importe-form input', '23,85');
+  await pf.click('.importe-form button');
+  await pf.waitForSelector('#contenido .etiqueta.ok');
+  comprobar(/23,85\s€/.test(await pf.textContent('#contenido')), 'importe 23,85 € guardado');
+
+  await pf.click('nav button[data-p=accesos]');
+  await pf.waitForSelector('button[data-id=U04]');
+  await pf.click('button[data-id=U04]');
+  await pf.waitForSelector('.velo');
+  comprobar(/^\d{6}$/.test((await pf.textContent('#v-pin-num')).trim()), 'crea enlace y PIN para la Isa');
+  await pf.screenshot({ path: path.join(SALIDA, '7-fernando-accesos-pin.png') });
+  await pf.click('#v-cerrar');
+  comprobar(erroresF.length === 0, 'sin errores de JavaScript en el ordenador' + (erroresF.length ? ': ' + erroresF.join(' | ') : ''));
+
+  // ---------- ISA (pantalla provisional) ----------
+  console.log('Isa');
+  const isaUrl = gas.llamar({}, 'crearEnlace', { id: 'U04' }).datos;
+  const pi = await (await nav.newContext({ ...devices['iPhone 13'] })).newPage();
+  await preparar(pi, isaUrl.url.split('?u=')[1]);
+  await pi.waitForSelector('#pin');
+  await pi.fill('#pin', isaUrl.pin);
+  await pi.click('#b-pin');
+  await pi.waitForSelector('#contenido h2');
+  comprobar(/lunes 14 de diciembre/.test(await pi.textContent('#contenido')), 'la Isa ve "tu pantalla de cobros llega el lunes 14"');
+
+  await nav.close();
+  fs.unlinkSync(ticket);
+  console.log(fallos ? '\nFALLOS: ' + fallos : '\nPANTALLAS CORRECTAS. Capturas en ' + SALIDA);
+  process.exit(fallos ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

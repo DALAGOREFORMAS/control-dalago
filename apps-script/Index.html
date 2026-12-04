@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --negro: #111111; --azul: #114EAE; --azul-claro: #E8EFFA; --blanco: #FFFFFF;
+    --gris: #6B7280; --gris-claro: #F3F4F6; --borde: #E5E7EB;
+    --verde: #1E9E4A; --ambar: #E8A200; --rojo: #D93025; --neutro: #9AA0A6;
+    --fernando: #114EAE; --edson: #E07B00; --isa: #8E44AD; --fabiola: #0F8B8D;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--gris-claro); color: var(--negro);
+    font-family: 'DM Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.4; }
+  h1, h2, h3, .titulo { font-family: 'Poppins', 'DM Sans', sans-serif; font-weight: 700; margin: 0; }
+  h2 { font-size: 1.15rem; margin-bottom: .75rem; }
+  h3 { font-size: 1rem; margin-bottom: .5rem; }
+  .oculto { display: none !important; }
+
+  /* Cabecera */
+  header { position: sticky; top: 0; z-index: 10; background: var(--negro); color: var(--blanco);
+    display: flex; align-items: center; justify-content: space-between; padding: .7rem 1rem; gap: .5rem; }
+  .marca { font-family: 'Poppins', sans-serif; font-weight: 700; letter-spacing: .08em; font-size: 1rem; white-space: nowrap; }
+  .marca span { color: #7FA6E6; }
+  .cab-der { display: flex; align-items: center; gap: .6rem; }
+  .quien { font-size: .85rem; opacity: .85; }
+  .salir { background: none; border: none; color: #BBB; font-size: .8rem; text-decoration: underline; cursor: pointer; padding: 0; }
+
+  /* Botones */
+  .btn { font-family: inherit; font-weight: 700; font-size: 1rem; border: none; border-radius: 10px;
+    padding: .75rem 1.1rem; cursor: pointer; background: var(--azul); color: var(--blanco); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.peq { font-size: .85rem; padding: .45rem .8rem; border-radius: 8px; }
+  .btn.sec { background: var(--blanco); color: var(--azul); border: 2px solid var(--azul); }
+  .btn.grande { width: 100%; font-size: 1.1rem; padding: 1rem; }
+
+  /* Pestañas */
+  nav { display: flex; gap: .4rem; padding: .6rem 1rem; overflow-x: auto; background: var(--blanco); border-bottom: 1px solid var(--borde); }
+  nav button { font-family: inherit; font-size: .9rem; font-weight: 500; border: 1px solid var(--borde); background: var(--blanco);
+    border-radius: 999px; padding: .4rem .9rem; cursor: pointer; white-space: nowrap; color: var(--negro); }
+  nav button.activa { background: var(--negro); color: var(--blanco); border-color: var(--negro); }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .tarjeta { background: var(--blanco); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .aviso { border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1rem; font-size: .92rem; }
+  .aviso.ejemplo { background: #FFF6DB; border: 1px solid #F2D27A; }
+  .aviso.ok { background: #E7F6EC; border: 1px solid #A6DDB6; }
+  .aviso.error { background: #FDECEA; border: 1px solid #F5B7B1; }
+  .muted { color: var(--gris); font-size: .88rem; }
+
+  /* Formularios */
+  label.campo { display: block; font-weight: 700; margin: .9rem 0 .35rem; }
+  select, input[type=text], input[type=date], input[type=tel], textarea, input[type=number] {
+    width: 100%; font-family: inherit; font-size: 1rem; padding: .75rem; border: 1.5px solid #D1D5DB; border-radius: 10px; background: var(--blanco); color: var(--negro); }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-claro); }
+  textarea { min-height: 70px; resize: vertical; }
+  .opciones { display: grid; gap: .45rem; }
+  .opcion { display: flex; align-items: center; gap: .6rem; border: 1.5px solid #D1D5DB; border-radius: 10px; padding: .7rem; cursor: pointer; }
+  .opcion input { width: 1.2rem; height: 1.2rem; accent-color: var(--azul); }
+  .opcion.sel { border-color: var(--azul); background: var(--azul-claro); }
+  .fotos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+  .foto { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; background: #DDD; border: 1px solid #D1D5DB; }
+  .foto img { width: 100%; height: 100%; object-fit: cover; }
+  .foto button { position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,.7); color: #FFF; border: none; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; font-size: .9rem; }
+  .btn-foto { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: 1rem; border: 2px dashed var(--azul);
+    border-radius: 12px; background: var(--azul-claro); color: var(--azul); font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+
+  /* Listas */
+  .item { border-top: 1px solid var(--borde); padding: .7rem 0; }
+  .item:first-child { border-top: none; }
+  .fila { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
+  .etiqueta { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .1rem .55rem; background: var(--gris-claro); color: var(--gris); }
+  .etiqueta.ok { background: #E7F6EC; color: var(--verde); }
+  .etiqueta.pend { background: #FFF6DB; color: #8A6100; }
+  .etiqueta.ej { background: #FFF6DB; color: #8A6100; }
+  .importe-form { display: flex; gap: .4rem; margin-top: .5rem; max-width: 320px; }
+  .importe-form input { padding: .5rem; }
+
+  /* Panel */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .kpi .muted { overflow-wrap: anywhere; }
+  .kpi .cifra { font-family: 'Poppins', sans-serif; font-size: 1.6rem; font-weight: 700; margin: .2rem 0; white-space: nowrap; }
+  .kpi .rotulo { font-size: .85rem; color: var(--gris); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .barra { height: 10px; background: var(--gris-claro); border-radius: 999px; overflow: hidden; margin: .4rem 0; }
+  .barra div { height: 100%; background: var(--azul); }
+  .dos { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  @media (min-width: 900px) { .dos { grid-template-columns: 1fr 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th { text-align: left; font-size: .78rem; text-transform: uppercase; color: var(--gris); padding: .4rem; border-bottom: 1px solid var(--borde); }
+  td { padding: .5rem .4rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .punto { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: middle; margin-right: .35rem; }
+  .verde { background: var(--verde); } .ambar { background: var(--ambar); } .rojo { background: var(--rojo); } .gris { background: var(--neutro); }
+  .txt-rojo { color: var(--rojo); font-weight: 700; } .txt-verde { color: var(--verde); }
+  .persona { display: inline-block; min-width: 72px; text-align: center; color: #FFF; font-size: .78rem; font-weight: 700; border-radius: 6px; padding: .15rem .4rem; margin-right: .5rem; }
+  .p-Fernando { background: var(--fernando); } .p-Edson { background: var(--edson); } .p-Isa { background: var(--isa); } .p-Fabíola { background: var(--fabiola); }
+  .accion { display: flex; align-items: flex-start; padding: .55rem 0; border-top: 1px solid var(--borde); }
+  .accion:first-child { border-top: none; }
+  .tabla-scroll { overflow-x: auto; }
+
+  /* Pantallas de entrada */
+  .centro { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--negro); }
+  .caja-entrada { background: var(--blanco); border-radius: 16px; padding: 1.5rem; width: 100%; max-width: 380px; text-align: center; }
+  .caja-entrada .marca { color: var(--negro); font-size: 1.2rem; margin-bottom: 1rem; }
+  .caja-entrada .marca span { color: var(--azul); }
+  .pin { font-size: 2rem !important; letter-spacing: .5em; text-align: center; padding: .6rem !important; }
+
+  /* Ventana (modal) y avisos flotantes */
+  .velo { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 50; }
+  .ventana { background: var(--blanco); border-radius: 14px; padding: 1.2rem; max-width: 460px; width: 100%; }
+  .pin-grande { font-family: 'Poppins', sans-serif; font-size: 2.2rem; letter-spacing: .3em; text-align: center; margin: .5rem 0; }
+  #toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: var(--negro); color: #FFF; padding: .7rem 1.1rem; border-radius: 10px; z-index: 60; max-width: 90vw; }
+  .girando { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(255,255,255,.4); border-top-color: #FFF; border-radius: 50%; animation: g 1s linear infinite; vertical-align: middle; }
+  .girando.oscuro { border-color: rgba(17,78,174,.25); border-top-color: var(--azul); }
+  @keyframes g { to { transform: rotate(360deg); } }
+  footer { text-align: center; color: var(--gris); font-size: .75rem; padding: 1rem 0 2rem; }
+</style>
+</head>
+<body>
+
+<!-- Cargando -->
+<div id="v-cargando" class="centro"><div class="caja-entrada">
+  <div class="marca">DALAGO <span>·</span> CONTROL</div>
+  <span class="girando oscuro"></span> <span class="muted">Cargando…</span>
+</div></div>
+
+<!-- PIN -->
+<div id="v-pin" class="centro oculto"><div class="caja-entrada">
+  <div class="marca">DALAGO <span>·</span> CONTROL</div>
+  <p><strong>Escribe tu PIN</strong><br><span class="muted">6 números. Te lo dio Fernando.</span></p>
+  <form id="f-pin" autocomplete="off">
+    <input id="pin" class="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="PIN">
+    <div id="pin-error" class="aviso error oculto" style="margin-top:.8rem"></div>
+    <button class="btn grande" style="margin-top:1rem" type="submit" id="b-pin">Entrar</button>
+  </form>
+</div></div>
+
+<!-- Sin acceso -->
+<div id="v-sin" class="centro oculto"><div class="caja-entrada">
+  <div class="marca">DALAGO <span>·</span> CONTROL</div>
+  <p id="sin-msg"></p>
+  <button class="btn sec" onclick="location.reload()">Volver a intentar</button>
+</div></div>
+
+<!-- App -->
+<div id="v-app" class="oculto">
+  <header>
+    <div class="marca">DALAGO <span>·</span> CONTROL</div>
+    <div class="cab-der">
+      <span class="quien" id="quien"></span>
+      <button class="salir oculto" id="b-salir">Salir</button>
+      <button class="btn peq" id="b-actualizar">Actualizar</button>
+    </div>
+  </header>
+  <nav id="pestanas" class="oculto"></nav>
+  <main id="contenido"></main>
+  <footer id="pie"></footer>
+</div>
+
+<div id="toast" class="oculto"></div>
+
+<script>
+/* ================================================================
+   CONTROL DALAGO · Pantalla
+   Todo lo que viene del servidor o del usuario se muestra con esc():
+   nunca se interpreta como código.
+   ================================================================ */
+// El servidor solo deja pasar 64 caracteres hexadecimales (0-9, a-f): es seguro imprimirlo tal cual.
+var ENLACE = '<?!= enlace ?>';
+var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
+var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
+
+var NOMBRES = { panel: 'Panel', revisar: 'Importes de compras', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
+
+/* ---------- utilidades ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function eur(n) {
+  if (n === null || n === undefined || isNaN(n)) return '—';
+  var neg = n < 0; var s = Math.abs(n).toFixed(2).split('.');
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-' : '') + s[0] + ',' + s[1] + '\u00A0€';
+}
+function eur0(n) { return eur(Math.round(n)).replace(/,00(\u00A0€)$/, '$1'); }
+function ver(id) {
+  ['v-cargando', 'v-pin', 'v-sin', 'v-app'].forEach(function (v) { $(v).classList.toggle('oculto', v !== id); });
+}
+function toast(msg, ms) {
+  var t = $('toast'); t.textContent = msg; t.classList.remove('oculto');
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.add('oculto'); }, ms || 3500);
+}
+function guardarSesion(s) { try { localStorage.setItem(CLAVE_SESION, s); } catch (e) {} estado.sesion = s; }
+function leerSesion() { if (estado.sesion) return estado.sesion; try { return localStorage.getItem(CLAVE_SESION) || ''; } catch (e) { return ''; } }
+function olvidarSesion() { estado.sesion = ''; try { localStorage.removeItem(CLAVE_SESION); } catch (e) {} }
+function ctx() { return ENLACE ? { s: leerSesion() } : {}; }
+
+/* Llamada al servidor. Toda la seguridad se comprueba allí. */
+function api(accion, datos) {
+  return new Promise(function (ok, mal) {
+    google.script.run
+      .withSuccessHandler(function (r) {
+        if (r && r.ok) return ok(r.datos);
+        r = r || { codigo: 'INTERNO', mensaje: 'Algo ha fallado.' };
+        if (r.codigo === 'SESION') { olvidarSesion(); mostrarPin(r.mensaje); }
+        else if (r.codigo === 'SIN_ACCESO') { mostrarSinAcceso(r.mensaje); }
+        mal(r);
+      })
+      .withFailureHandler(function () {
+        mal({ codigo: 'RED', mensaje: 'No hay conexión o ha tardado demasiado. Prueba otra vez.' });
+      })
+      .llamar(ctx(), accion, datos || {});
+  });
+}
+
+/* ---------- arranque ---------- */
+function arrancar() {
+  if (ENLACE && !leerSesion()) return mostrarPin();
+  ver('v-cargando');
+  api('inicio').then(function (d) {
+    estado.inicio = d;
+    pintarApp();
+  }).catch(function (e) {
+    if (e.codigo !== 'SESION' && e.codigo !== 'SIN_ACCESO') mostrarSinAcceso(e.mensaje);
+  });
+}
+
+function mostrarPin(msg) {
+  ver('v-pin');
+  $('pin').value = '';
+  $('pin-error').classList.toggle('oculto', !msg);
+  $('pin-error').textContent = msg || '';
+  setTimeout(function () { $('pin').focus(); }, 50);
+}
+
+function mostrarSinAcceso(msg) {
+  ver('v-sin');
+  $('sin-msg').textContent = msg || 'No tienes acceso.';
+}
+
+$('f-pin').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var pin = $('pin').value.replace(/\D/g, '');
+  if (pin.length !== 6) { $('pin-error').textContent = 'El PIN son 6 números.'; $('pin-error').classList.remove('oculto'); return; }
+  $('b-pin').disabled = true; $('b-pin').textContent = 'Comprobando…';
+  google.script.run
+    .withSuccessHandler(function (r) {
+      $('b-pin').disabled = false; $('b-pin').textContent = 'Entrar';
+      if (r && r.ok) { guardarSesion(r.datos.s); arrancar(); }
+      else mostrarPin(r ? r.mensaje : 'Algo ha fallado.');
+    })
+    .withFailureHandler(function () {
+      $('b-pin').disabled = false; $('b-pin').textContent = 'Entrar';
+      mostrarPin('No hay conexión. Prueba otra vez.');
+    })
+    .entrar(ENLACE, pin);
+});
+
+$('b-salir').addEventListener('click', function () {
+  if (!confirm('¿Salir? Tendrás que volver a escribir tu PIN.')) return;
+  api('salir').finally(function () { olvidarSesion(); mostrarPin(); });
+});
+
+$('b-actualizar').addEventListener('click', function () {
+  if (estado.ocupado) return;
+  api('inicio').then(function (d) { estado.inicio = d; abrir(estado.pantalla); toast('Actualizado'); }).catch(function (e) { if (e.mensaje) toast(e.mensaje); });
+});
+
+function pintarApp() {
+  var d = estado.inicio;
+  ver('v-app');
+  $('quien').textContent = d.usuario.nombre;
+  $('b-salir').classList.toggle('oculto', !d.usuario.porEnlace);
+  $('pie').textContent = 'Control Dalago · versión ' + d.version;
+  var nav = $('pestanas');
+  nav.innerHTML = '';
+  if (d.pantallas.length > 1) {
+    d.pantallas.forEach(function (p) {
+      var b = document.createElement('button');
+      b.textContent = NOMBRES[p] || p;
+      b.dataset.p = p;
+      b.onclick = function () { abrir(p); };
+      nav.appendChild(b);
+    });
+    nav.classList.remove('oculto');
+  } else nav.classList.add('oculto');
+  abrir(d.pantallas.indexOf(estado.pantalla) !== -1 ? estado.pantalla : d.pantallas[0]);
+}
+
+function abrir(p) {
+  estado.pantalla = p;
+  Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
+  var c = $('contenido');
+  c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
+  ({ panel: pPanel, revisar: pRevisar, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
+  window.scrollTo(0, 0);
+}
+
+function errorEn(c, e) {
+  c.innerHTML = '<div class="aviso error">' + esc(e && e.mensaje ? e.mensaje : 'Algo ha fallado.') + '</div>';
+}
+
+/* ================================================================
+   PANTALLA: PRÓXIMAMENTE
+   ================================================================ */
+function pPronto(c) {
+  var u = estado.inicio.usuario;
+  var txt = {
+    FINANCIERO: 'Tu pantalla de <strong>cobros</strong> estará lista para el <strong>lunes 14 de diciembre</strong>.',
+    TECNICA: 'Tu pantalla de <strong>fichas de obra</strong> estará lista para el <strong>lunes 14 de diciembre</strong>.',
+    OPERARIO: 'El <strong>parte diario</strong> llegará más adelante.'
+  }[u.rol] || 'Tu pantalla llegará pronto.';
+  c.innerHTML = '<div class="tarjeta"><h2>Hola, ' + esc(u.nombre) + '</h2><p>Ya tienes acceso a Control Dalago.</p><p>' + txt + '</p></div>';
+}
+
+/* ================================================================
+   PANTALLA: COMPRAS (Edson) — sin euros
+   ================================================================ */
+function pCompra(c) {
+  var d = estado.inicio;
+  estado.fotos = [];
+  var obras = d.obras || [];
+  var html = '' +
+    '<div class="tarjeta"><h2>Nueva compra</h2>' +
+    '<div id="compra-ok" class="aviso ok oculto"></div>' +
+    '<form id="f-compra" autocomplete="off">' +
+      '<label class="campo" for="c-obra">1. ¿Para qué obra?</label>' +
+      '<select id="c-obra"><option value="">— Elige la obra —</option>' +
+        obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') +
+      '</select>' +
+      '<label class="campo">2. Foto del ticket o albarán</label>' +
+      '<label class="btn-foto" for="c-foto">📷 Hacer o elegir foto</label>' +
+      '<input id="c-foto" type="file" accept="image/*" multiple class="oculto">' +
+      '<div id="c-fotos" class="fotos"></div>' +
+      '<label class="campo" for="c-prov">3. Proveedor</label>' +
+      '<select id="c-prov"><option value="">— Elige el proveedor —</option>' +
+        (d.proveedores || []).map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') +
+        '<option value="__otro">Otro (escribirlo)</option></select>' +
+      '<input id="c-prov-otro" type="text" maxlength="80" class="oculto" placeholder="Nombre del proveedor" style="margin-top:.5rem">' +
+      '<label class="campo" for="c-desc">4. ¿Qué has comprado?</label>' +
+      '<textarea id="c-desc" maxlength="300" placeholder="Ej.: 10 sacos de cemento cola y 2 cubos de pintura"></textarea>' +
+      '<label class="campo">5. ¿Cómo se pagó?</label>' +
+      '<div class="opciones" id="c-pago">' +
+        (d.pagos || []).map(function (p, i) {
+          return '<label class="opcion"><input type="radio" name="pago" value="' + esc(p) + '"> ' + esc(p) + '</label>';
+        }).join('') +
+      '</div>' +
+      '<label class="campo" for="c-fecha">6. Fecha de la compra</label>' +
+      '<input id="c-fecha" type="date" value="' + esc(d.hoy) + '" max="' + esc(d.hoy) + '">' +
+      '<label class="campo" for="c-notas">Notas <span class="muted">(opcional)</span></label>' +
+      '<input id="c-notas" type="text" maxlength="300" placeholder="Algo que deba saber la oficina">' +
+      '<div id="compra-error" class="aviso error oculto" style="margin-top:1rem"></div>' +
+      '<button class="btn grande" style="margin-top:1.2rem" type="submit" id="b-compra">Guardar compra</button>' +
+    '</form></div>' +
+    '<div class="tarjeta"><h2>Mis últimas compras</h2><div id="mis-compras"><span class="girando oscuro"></span></div></div>';
+  c.innerHTML = html;
+
+  $('c-prov').onchange = function () { $('c-prov-otro').classList.toggle('oculto', this.value !== '__otro'); if (this.value === '__otro') $('c-prov-otro').focus(); };
+  $('c-pago').onchange = function () {
+    Array.prototype.forEach.call(this.querySelectorAll('.opcion'), function (l) { l.classList.toggle('sel', l.querySelector('input').checked); });
+  };
+  $('c-foto').onchange = function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = '';
+    files.forEach(function (f) {
+      if (estado.fotos.length >= 5) return toast('Máximo 5 fotos por compra.');
+      comprimir(f).then(function (dataUrl) { estado.fotos.push(dataUrl); pintarFotos(); })
+        .catch(function () { toast('Esa foto no se ha podido leer. Prueba con otra.'); });
+    });
+  };
+  $('f-compra').onsubmit = enviarCompra;
+  $('f-compra').addEventListener('change', function () { $('compra-error').classList.add('oculto'); });
+  cargarMisCompras();
+}
+
+function pintarFotos() {
+  var cont = $('c-fotos'); cont.innerHTML = '';
+  estado.fotos.forEach(function (src, i) {
+    var div = document.createElement('div'); div.className = 'foto';
+    var img = document.createElement('img'); img.src = src; img.alt = 'Foto ' + (i + 1);
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.title = 'Quitar foto';
+    b.onclick = function () { estado.fotos.splice(i, 1); pintarFotos(); };
+    div.appendChild(img); div.appendChild(b); cont.appendChild(div);
+  });
+}
+
+/* Reduce la foto (máx. 1600 px, JPEG) para que suba rápido desde la obra. */
+function comprimir(file) {
+  return new Promise(function (ok, mal) {
+    var lector = new FileReader();
+    lector.onerror = mal;
+    lector.onload = function () {
+      var img = new Image();
+      img.onerror = mal;
+      img.onload = function () {
+        var max = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        ok(cv.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = lector.result;
+    };
+    lector.readAsDataURL(file);
+  });
+}
+
+function enviarCompra(ev) {
+  ev.preventDefault();
+  if (estado.ocupado) return;
+  var err = $('compra-error'); err.classList.add('oculto');
+  var prov = $('c-prov').value === '__otro' ? $('c-prov-otro').value.trim() : $('c-prov').value;
+  var pago = (document.querySelector('input[name=pago]:checked') || {}).value || '';
+  var datos = {
+    dr: $('c-obra').value, proveedor: prov, descripcion: $('c-desc').value.trim(), pago: pago,
+    fecha: $('c-fecha').value, notas: $('c-notas').value.trim(),
+    fotos: estado.fotos.map(function (u) { return u.split(',')[1]; })
+  };
+  var falta = !datos.dr ? 'Elige la obra.' : !datos.fotos.length ? 'Falta la foto del ticket.' : datos.proveedor.length < 2 ? 'Elige o escribe el proveedor.'
+    : datos.descripcion.length < 3 ? 'Escribe qué has comprado.' : !datos.pago ? 'Elige cómo se pagó.' : !datos.fecha ? 'Pon la fecha.' : '';
+  if (falta) { err.textContent = falta; err.classList.remove('oculto'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  estado.ocupado = true;
+  var b = $('b-compra'); b.disabled = true; b.innerHTML = '<span class="girando"></span> Guardando… no cierres la app';
+  api('guardarCompra', datos).then(function (r) {
+    estado.ocupado = false;
+    pCompra($('contenido'));
+    var ok = $('compra-ok'); ok.innerHTML = '✓ Compra guardada (<strong>' + esc(r.id) + '</strong>). ¡Gracias! Puedes registrar otra.'; ok.classList.remove('oculto');
+    window.scrollTo(0, 0);
+  }).catch(function (e) {
+    estado.ocupado = false;
+    b.disabled = false; b.textContent = 'Guardar compra';
+    err.textContent = e.mensaje || 'No se ha podido guardar.'; err.classList.remove('oculto');
+  });
+}
+
+function cargarMisCompras() {
+  api('misCompras').then(function (l) {
+    var c = $('mis-compras'); if (!c) return;
+    if (!l.length) { c.innerHTML = '<p class="muted">Todavía no has registrado compras.</p>'; return; }
+    c.innerHTML = l.map(function (x) {
+      return '<div class="item"><div class="fila"><strong>' + esc(x.fecha) + ' · ' + esc(x.dr) + '</strong>' +
+        '<span class="etiqueta ' + (x.estado === 'Revisada' ? 'ok' : 'pend') + '">' + esc(x.estado) + '</span></div>' +
+        '<div>' + esc(x.proveedor) + '</div><div class="muted">' + esc(x.descripcion) + ' · ' + x.numFotos + ' foto(s)</div></div>';
+    }).join('');
+  }).catch(function (e) { var c = $('mis-compras'); if (c) errorEn(c, e); });
+}
+
+/* ================================================================
+   PANTALLA: REVISAR COMPRAS (Fernando / Isa) — poner importes
+   ================================================================ */
+function pRevisar(c) {
+  var filtro = estado.filtroCompras || 'pendientes';
+  api('comprasTodas', { filtro: filtro }).then(function (l) {
+    var html = '<div class="tarjeta"><div class="fila"><h2>Compras</h2><div>' +
+      '<button class="btn peq ' + (filtro === 'pendientes' ? '' : 'sec') + '" data-f="pendientes">Sin importe</button> ' +
+      '<button class="btn peq ' + (filtro === 'todas' ? '' : 'sec') + '" data-f="todas">Todas</button></div></div>' +
+      '<p class="muted">Mira la foto del ticket, escribe el importe total con IVA y pulsa Guardar.</p>';
+    if (!l.length) html += '<p>' + (filtro === 'pendientes' ? '✓ No hay compras pendientes de importe.' : 'No hay compras.') + '</p>';
+    html += l.map(function (x) {
+      return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.fecha) + ' · ' + esc(x.dr) + ' · ' + esc(x.proveedor) + '</strong>' +
+        (x.ejemplo ? '<span class="etiqueta ej">EJEMPLO</span>' : '') + '</div>' +
+        '<div>' + esc(x.descripcion) + '</div>' +
+        '<div class="muted">' + esc(x.id) + ' · ' + esc(x.quien) + ' · ' + esc(x.pago) + (x.notas ? ' · ' + esc(x.notas) : '') + '</div>' +
+        '<div>' + x.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Ver foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
+        (x.importe !== null
+          ? '<div><strong>' + eur(x.importe) + '</strong> <span class="etiqueta ok">' + esc(x.estado) + '</span></div>'
+          : '<form class="importe-form"><input type="text" inputmode="decimal" placeholder="Importe, ej. 125,40" aria-label="Importe"><button class="btn peq" type="submit">Guardar</button></form>') +
+        '</div>';
+    }).join('');
+    c.innerHTML = html + '</div>';
+    Array.prototype.forEach.call(c.querySelectorAll('[data-f]'), function (b) {
+      b.onclick = function () { estado.filtroCompras = b.dataset.f; abrir('revisar'); };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('.importe-form'), function (f) {
+      f.onsubmit = function (ev) {
+        ev.preventDefault();
+        var id = f.closest('.item').dataset.id, v = f.querySelector('input').value.trim();
+        if (!v) return toast('Escribe el importe.');
+        var b = f.querySelector('button'); b.disabled = true;
+        api('ponerImporte', { id: id, importe: v }).then(function (r) {
+          f.outerHTML = '<div><strong>' + eur(r.importe) + '</strong> <span class="etiqueta ok">Revisada</span></div>';
+          toast('Importe guardado');
+        }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+/* ================================================================
+   PANTALLA: PANEL DE FERNANDO
+   ================================================================ */
+function pPanel(c) {
+  api('panel').then(function (p) {
+    var pct = p.meta ? Math.min(100, Math.round(p.vendido / p.meta * 100)) : 0;
+    var html = '';
+    if (p.hayEjemplos) html += '<div class="aviso ejemplo"><strong>Datos de EJEMPLO</strong> (obras ficticias A–D). Sirven para probar; más adelante los archivaremos.</div>';
+    html += '<div class="kpis">' +
+      kpi('Bancos hoy', eur0(p.totalBancos), p.bancos.map(function (b) { return esc(b.banco) + ': ' + eur0(b.saldo); }).join(' · ')) +
+      kpi('Por cobrar', eur0(p.porCobrar), p.vencido > 0 ? '<span class="txt-rojo">Vencido: ' + eur0(p.vencido) + ' (' + p.numVencidos + ')</span>' : '<span class="txt-verde">Nada vencido</span>') +
+      kpi('Vendido en el mes', eur0(p.vendido), '<div class="barra"><div style="width:' + pct + '%"></div></div>' + pct + ' % de la meta de ' + eur0(p.meta)) +
+      kpi('Margen del mes', '—', 'Llega en la segunda tanda') +
+      '</div>';
+
+    html += '<div class="dos">';
+    html += '<div class="tarjeta"><h2>Hoy necesita acción</h2>' +
+      (p.accion.length ? p.accion.map(function (a) {
+        return '<div class="accion"><span class="persona p-' + esc(a.persona) + '">' + esc(a.persona) + '</span><span><span class="punto ' + esc(a.nivel) + '"></span>' +
+          esc(a.texto) + (a.importe ? ' · <strong>' + eur0(a.importe) + '</strong>' : '') + '</span></div>';
+      }).join('') : '<p class="txt-verde">✓ Nada urgente hoy.</p>') + '</div>';
+
+    html += '<div class="tarjeta"><h2>Semáforo de obras</h2><div class="tabla-scroll"><table><thead><tr><th>Obra</th><th class="num">Avance</th><th class="num">Gasto</th><th>Estado</th></tr></thead><tbody>' +
+      p.semaforo.map(function (o) {
+        return '<tr><td><strong>' + esc(o.dr) + '</strong><br><span class="muted">' + esc(o.nombre.split(' · ').slice(1).join(' · ')) + '</span></td>' +
+          '<td class="num">' + o.avance + ' %</td><td class="num">' + (o.pctGasto === null ? '—' : o.pctGasto + ' %') + '</td>' +
+          '<td><span class="punto ' + esc(o.color) + '"></span>' + esc(o.motivo) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="muted">Verde: gasto hasta 5 puntos por encima del avance · Ámbar: de 5 a 15, o cambio sin anexo firmado · Rojo: más de 15, o plazo en riesgo.</p></div>';
+    html += '</div>';
+
+    html += '<div class="tarjeta"><h2>Caja de las próximas 6 semanas</h2><div class="tabla-scroll"><table><thead><tr><th>Semana</th><th class="num">Entra</th><th class="num">Sale</th><th class="num">Saldo al final</th></tr></thead><tbody>' +
+      p.caja.map(function (s) {
+        return '<tr><td>' + esc(s.semana) + '</td><td class="num">' + eur0(s.entradas) + '</td><td class="num">' + eur0(s.salidas) + '</td>' +
+          '<td class="num ' + (s.saldo < 0 ? 'txt-rojo' : '') + '"><strong>' + eur0(s.saldo) + '</strong></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="muted">Parte del saldo de los bancos de hoy. Suma los cobros pendientes y resta los pagos pendientes de cada semana. Lo vencido cuenta en la primera semana.</p></div>';
+    c.innerHTML = html;
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+function kpi(rotulo, cifra, detalle) {
+  return '<div class="tarjeta kpi"><div class="rotulo">' + rotulo + '</div><div class="cifra">' + cifra + '</div><div class="muted">' + detalle + '</div></div>';
+}
+
+/* ================================================================
+   PANTALLA: ACCESOS (solo Fernando)
+   ================================================================ */
+function pAccesos(c) {
+  api('usuarios').then(function (l) {
+    var html = '<div class="tarjeta"><h2>Accesos del equipo</h2>' +
+      '<p class="muted">Las personas, sus roles y quién está activo se cambian en la hoja <strong>Control Dalago · Administración</strong>, pestaña <strong>Usuarios</strong>. Aquí creas los enlaces personales con PIN.</p>' +
+      '<div class="tabla-scroll"><table><thead><tr><th>Persona</th><th>Rol</th><th>Entra con</th><th></th></tr></thead><tbody>' +
+      l.map(function (u) {
+        var accion = '';
+        if (u.acceso === 'enlace' && u.activo) {
+          accion = '<button class="btn peq ' + (u.tieneEnlace ? 'sec' : '') + '" data-id="' + esc(u.id) + '" data-tiene="' + (u.tieneEnlace ? 1 : 0) + '">' +
+            (u.tieneEnlace ? 'Renovar enlace y PIN' : 'Crear enlace y PIN') + '</button>';
+        }
+        return '<tr><td><strong>' + esc(u.nombre) + '</strong> <span class="muted">' + esc(u.id) + '</span>' + (u.activo ? '' : ' <span class="etiqueta">inactivo</span>') + '</td>' +
+          '<td>' + esc(u.rol) + '</td><td>' + (u.acceso === 'cuenta' ? 'Cuenta de empresa' : u.acceso === 'enlace' ? 'Enlace + PIN' + (u.tieneEnlace ? ' ✓' : '') : '—') + '</td><td>' + accion + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    c.innerHTML = html;
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-id]'), function (b) {
+      b.onclick = function () {
+        if (b.dataset.tiene === '1' && !confirm('El enlace y el PIN anteriores dejarán de funcionar. ¿Seguro?')) return;
+        b.disabled = true;
+        api('crearEnlace', { id: b.dataset.id }).then(function (r) { ventanaEnlace(r); abrir('accesos'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido crear.'); });
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+function ventanaEnlace(r) {
+  var velo = document.createElement('div'); velo.className = 'velo';
+  velo.innerHTML = '<div class="ventana"><h2>Acceso de ' + esc(r.nombre) + '</h2>' +
+    '<label class="campo">Enlace personal</label><input type="text" readonly id="v-url">' +
+    '<button class="btn peq sec" style="margin-top:.4rem" id="v-copiar">Copiar enlace</button>' +
+    '<label class="campo">PIN</label><div class="pin-grande" id="v-pin-num"></div>' +
+    '<div class="aviso ejemplo">Apúntalo ahora: por seguridad <strong>no se puede volver a ver</strong>. Envía el enlace y el PIN en <strong>dos mensajes distintos</strong>.</div>' +
+    '<button class="btn grande" id="v-cerrar">Hecho</button></div>';
+  document.body.appendChild(velo);
+  $('v-url').value = r.url;
+  $('v-pin-num').textContent = r.pin;
+  $('v-copiar').onclick = function () {
+    $('v-url').select();
+    try { navigator.clipboard.writeText(r.url).then(function () { toast('Enlace copiado'); }, function () { document.execCommand('copy'); toast('Enlace copiado'); }); }
+    catch (e) { document.execCommand('copy'); toast('Enlace copiado'); }
+  };
+  $('v-cerrar').onclick = function () { velo.remove(); };
+}
+
+arrancar();
+</script>
+</body>
+</html>
