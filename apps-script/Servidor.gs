@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.3 · Primera tanda · saldos de bancos (BBVA, CaixaBank, Santander)';
+var VERSION = '0.4 · Primera tanda · deudas y pagos fijos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -102,10 +102,19 @@ var ESQUEMA = {
       Bancos: [
         ['banco', 'Banco', 't'], ['saldo', 'Saldo (€)', 'e'], ['fecha', 'Actualizado el', 'f'],
         ['notas', 'Notas', 't'], ['ejemplo', 'Ejemplo', 's']
+      ],
+      'Deudas y fijos': [
+        ['id', 'ID', 't'], ['tipo', 'Tipo', 't'], ['entidad', 'Con quién', 't'],
+        ['concepto', 'Concepto', 't'], ['cuota', 'Cuota (€)', 'e'], ['cadaMeses', 'Cada cuántos meses', 'n'],
+        ['proxima', 'Próximo cargo', 'f'], ['cuotas', 'Cuotas que quedan', 'n'], ['banco', 'Banco', 't'],
+        ['notas', 'Notas', 't'], ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
       ]
     }
   }
 };
+
+/* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
+var CREAR_SI_FALTA = ['financiero/Deudas y fijos'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -130,6 +139,8 @@ var ACCIONES = {
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
   saldos:        { roles: ['FINANCIERO'] },
+  guardarFijo:   { roles: ['FINANCIERO'] },
+  archivarFijo:  { roles: ['FINANCIERO'] },
   obras:         { roles: ['TECNICA'] },
   guardarObra:   { roles: ['TECNICA'] },
   panel:         { roles: [] },
@@ -175,7 +186,7 @@ function llamar(ctx, accion, datos) {
       guardarCompra: accGuardarCompra_, comprasTodas: accComprasTodas_,
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -483,6 +494,14 @@ function accFinanzas_() {
 
   var bancos = leer_('financiero', 'Bancos').filter(function (b) { return b.banco; })
     .map(function (b) { return { banco: b.banco, saldo: num_(b.saldo), fecha: fmtFecha_(b.fecha) }; });
+  var fijos = fijosCalculados_(hoy);
+  fijos.forEach(function (x) {
+    x.cargos.forEach(function (c) {
+      if (c <= en7) pagos.push({ id: '', fijo: true, dr: '', proveedor: x.entidad, concepto: x.concepto + (x.tipo === 'Deuda' ? ' (cuota)' : ''),
+        importe: x.cuota, vence: fmtFecha_(parseISO_(c)), iso: c, vencido: false, en7: true, ejemplo: false });
+    });
+  });
+  pagos.sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });
   var porRevisar = leer_('produccion', 'Compras').filter(function (c) { return !siNo_(c.archivado) && c.estado !== 'Revisada'; }).length;
 
   var suma = function (l, k) { return Math.round(l.reduce(function (s, x) { return s + x[k]; }, 0) * 100) / 100; };
@@ -492,9 +511,11 @@ function accFinanzas_() {
       porCobrar: suma(pendientes, 'falta'),
       vencido: suma(pendientes.filter(function (c) { return c.diasVencido > 0; }), 'falta'),
       pagos7: suma(pagos.filter(function (p) { return p.en7; }), 'importe'),
-      porRevisar: porRevisar
+      porRevisar: porRevisar,
+      deudaPendiente: suma(fijos.filter(function (x) { return x.tipo === 'Deuda'; }), 'pendiente')
     },
-    pendientes: pendientes, recibidos: recibidos, pagos: pagos, bancos: bancos
+    pendientes: pendientes, recibidos: recibidos, pagos: pagos, bancos: bancos,
+    fijos: fijos.map(function (x) { var y = {}; Object.keys(x).forEach(function (k) { if (k !== 'cargos') y[k] = x[k]; }); return y; })
   };
 }
 
@@ -553,6 +574,108 @@ function accSaldos_(u, d) {
     });
     registrar_(u.id, 'Saldos de bancos', cambios.map(function (c) { return c.banco; }).join(', '));
     return { guardados: cambios.length };
+  } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* DEUDAS Y PAGOS FIJOS (financiaciones, renting, alquiler)            */
+/* ------------------------------------------------------------------ */
+
+/** Suma meses a 'aaaa-mm-dd' (si el día no existe, usa el último del mes). */
+function sumarMeses_(isoTxt, n) {
+  var a = Number(isoTxt.slice(0, 4)), m = Number(isoTxt.slice(5, 7)) - 1 + n, d = Number(isoTxt.slice(8, 10));
+  a += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  var ultimo = new Date(Date.UTC(a, m + 1, 0)).getUTCDate();
+  var dd = Math.min(d, ultimo);
+  return a + '-' + (m < 9 ? '0' : '') + (m + 1) + '-' + (dd < 10 ? '0' : '') + dd;
+}
+
+/**
+ * Calcula cada deuda o pago fijo sin escribir en la hoja:
+ * los cargos con fecha anterior a hoy se dan por pagados.
+ * Devuelve los próximos cargos (hasta 1 año) y lo que queda por pagar.
+ */
+function fijosCalculados_(hoy) {
+  var hasta = sumarMeses_(hoy, 12);
+  return leer_('financiero', 'Deudas y fijos').filter(function (x) { return x.id && !siNo_(x.archivado); }).map(function (x) {
+    var esDeuda = x.tipo === 'Deuda';
+    var cada = Math.max(1, Math.round(num_(x.cadaMeses)) || 1);
+    var inicio = iso_(x.proxima);
+    var total = esDeuda ? Math.max(0, Math.round(num_(x.cuotas))) : Infinity;
+    var pasados = 0, cargos = [];
+    if (inicio) {
+      for (var i = 0; i < 600 && i < total; i++) {
+        var f = sumarMeses_(inicio, i * cada);
+        if (f < hoy) { pasados++; continue; }
+        if (f > hasta) break;
+        cargos.push(f);
+      }
+    }
+    var quedan = esDeuda ? Math.max(0, total - pasados) : null;
+    var cuota = num_(x.cuota);
+    return {
+      id: x.id, tipo: esDeuda ? 'Deuda' : 'Pago fijo', entidad: x.entidad || '', concepto: x.concepto || '',
+      cuota: cuota, cadaMeses: cada, banco: x.banco || '', notas: x.notas || '',
+      proximaISO: cargos[0] || '', proxima: cargos[0] ? fmtFecha_(parseISO_(cargos[0])) : '',
+      inicioISO: inicio, quedan: quedan, pendiente: esDeuda ? Math.round(quedan * cuota * 100) / 100 : null,
+      terminada: esDeuda && quedan === 0, cargos: cargos, ejemplo: siNo_(x.ejemplo)
+    };
+  });
+}
+
+/** Nueva deuda o pago fijo, o edición de uno existente (con id). */
+function accGuardarFijo_(u, d) {
+  var tipo = d.tipo === 'Deuda' ? 'Deuda' : (d.tipo === 'Pago fijo' ? 'Pago fijo' : '');
+  if (!tipo) throw errorUsuario_('DATOS', 'Elige si es una deuda o un pago fijo.');
+  var entidad = texto_(d.entidad, 80);
+  if (entidad.length < 2) throw errorUsuario_('DATOS', 'Escribe con quién es (banco, financiera, casero…).');
+  var concepto = texto_(d.concepto, 120);
+  if (concepto.length < 2) throw errorUsuario_('DATOS', 'Escribe el concepto (ej.: Furgoneta Transporter).');
+  var cuota = Math.round(num_(d.cuota) * 100) / 100;
+  if (!(cuota > 0 && cuota < 10000000)) throw errorUsuario_('DATOS', 'Escribe la cuota de cada cargo.');
+  var cada = Math.round(num_(d.cadaMeses));
+  if ([1, 2, 3, 4, 6, 12].indexOf(cada) === -1) throw errorUsuario_('DATOS', 'Elige cada cuántos meses se paga.');
+  var proxima = parseISO_(d.proxima);
+  if (!proxima) throw errorUsuario_('DATOS', 'Pon la fecha del próximo cargo.');
+  var cuotas = '';
+  if (tipo === 'Deuda') {
+    cuotas = Math.round(num_(d.cuotas));
+    if (!(cuotas >= 1 && cuotas <= 600)) throw errorUsuario_('DATOS', 'Escribe cuántas cuotas quedan por pagar.');
+  }
+  var banco = String(d.banco || '');
+  if (banco && listas_().banco.indexOf(banco) === -1) throw errorUsuario_('DATOS', 'Elige un banco de la lista.');
+  var datos = { tipo: tipo, entidad: entidad, concepto: concepto, cuota: cuota, cadaMeses: cada,
+    proxima: proxima, cuotas: cuotas, banco: banco, notas: texto_(d.notas || '', 200) };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (d.id) {
+      var x = buscarPorId_('financiero', 'Deudas y fijos', d.id);
+      actualizarFila_('financiero', 'Deudas y fijos', x._fila, datos);
+      registrar_(u.id, 'Deuda/pago fijo editado', x.id);
+      return { id: x.id };
+    }
+    var max = 0;
+    leer_('financiero', 'Deudas y fijos').forEach(function (r) {
+      var m = /^DF-(\d+)$/.exec(String(r.id)); if (m) max = Math.max(max, Number(m[1]));
+    });
+    datos.id = 'DF-' + ('0000' + (max + 1)).slice(-4);
+    datos.ejemplo = 'No'; datos.archivado = 'No';
+    anadir_('financiero', 'Deudas y fijos', datos);
+    registrar_(u.id, 'Deuda/pago fijo nuevo', datos.id);
+    return { id: datos.id };
+  } finally { lock.releaseLock(); }
+}
+
+/** Archivar (nunca borrar) una deuda terminada o un pago fijo que ya no se paga. */
+function accArchivarFijo_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var x = buscarPorId_('financiero', 'Deudas y fijos', d.id);
+    actualizarFila_('financiero', 'Deudas y fijos', x._fila, { archivado: 'Sí' });
+    registrar_(u.id, 'Deuda/pago fijo archivado', x.id);
+    return { id: x.id };
   } finally { lock.releaseLock(); }
 }
 
@@ -719,6 +842,12 @@ function accPanel_() {
   var pagosPend = pagos.filter(function (p) { return !siNo_(p.pagado); })
     .map(function (p) { return { importe: num_(p.importe), fecha: iso_(p.vence), proveedor: p.proveedor }; });
   var en7 = sumarDias_(hoy, 7);
+  var fijos = fijosCalculados_(hoy);
+  var finCaja = sumarDias_(lunesDe_(hoy), 41);
+  fijos.forEach(function (x) {
+    x.cargos.forEach(function (c) { if (c <= finCaja) pagosPend.push({ importe: x.cuota, fecha: c, proveedor: x.entidad }); });
+  });
+  var deudaPendiente = fijos.filter(function (x) { return x.tipo === 'Deuda'; }).reduce(function (t, x) { return t + x.pendiente; }, 0);
   var pagos7 = pagosPend.filter(function (p) { return p.fecha && p.fecha <= en7; });
 
   // Vendido en el mes
@@ -779,7 +908,7 @@ function accPanel_() {
 
   return {
     hoy: fmtFecha_(new Date()),
-    bancos: bancosHoy, totalBancos: totalBancos,
+    bancos: bancosHoy, totalBancos: totalBancos, deudaPendiente: Math.round(deudaPendiente * 100) / 100,
     porCobrar: porCobrar, vencido: totalVencido, numVencidos: vencidos.length,
     vendido: vendido, meta: meta,
     semaforo: semaforo, caja: caja, accion: accion,
@@ -899,6 +1028,10 @@ function libro_(area) {
 
 function hoja_(area, nombre) {
   var sh = libro_(area).getSheetByName(nombre);
+  if (!sh && CREAR_SI_FALTA.indexOf(area + '/' + nombre) !== -1) {
+    sh = libro_(area).insertSheet(nombre);   // pestaña nueva y vacía: no toca nada de lo que ya hay
+    prepararHoja_(sh, ESQUEMA[area].hojas[nombre]);
+  }
   if (!sh) throw errorUsuario_('ESTRUCTURA', 'Falta la pestaña "' + nombre + '". Fernando: ejecuta Control Dalago → Instalar o reparar.');
   return sh;
 }

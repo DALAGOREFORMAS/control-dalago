@@ -148,6 +148,16 @@ async function preparar(pagina, enlace) {
   await pi.waitForFunction(() => document.querySelectorAll('#contenido table tbody tr').length > 0, null, { timeout: 10000 });
   comprobar(true, 'la Isa apunta un cobro y aparece en "Cobrado en los últimos 30 días"');
 
+  await pi.click('#b-nuevo-fijo');
+  await pi.fill('#f-nuevo-fijo input[name=entidad]', 'Volkswagen Financial');
+  await pi.fill('#f-nuevo-fijo input[name=concepto]', 'Furgoneta Transporter');
+  await pi.fill('#f-nuevo-fijo input[name=cuota]', '238,00');
+  await pi.fill('#f-nuevo-fijo input[name=cuotas]', '24');
+  await pi.click('#f-nuevo-fijo button[type=submit]');
+  await pi.waitForSelector('text=Furgoneta Transporter');
+  comprobar(/falta por pagar/.test(await pi.textContent('#contenido')), 'la Isa apunta una deuda y ve lo que falta por pagar');
+  await pi.screenshot({ path: path.join(SALIDA, '9-isa-deudas.png'), fullPage: true });
+
   await nav.close();
   fs.unlinkSync(ticket);
   console.log(fallos ? '\nFALLOS: ' + fallos : '\nPANTALLAS CORRECTAS. Capturas en ' + SALIDA);

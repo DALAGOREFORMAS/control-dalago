@@ -18,6 +18,13 @@ Tu pantalla tiene dos pestañas: **Cobros y pagos** e **Importes de compras**.
 2. En el recuadro **Saldo de los bancos hoy**, escribe el saldo en BBVA, CaixaBank y Santander (ej.: 12.345,67).
 3. Pulsa **Guardar saldos**. Solo cambian los bancos que rellenes; debajo verás el último saldo y su fecha.
 
+## Deudas y pagos fijos (financiaciones, renting, alquiler, Seguridad Social…)
+1. Pulsa **+ Deuda o pago fijo**.
+2. Elige **Deuda** si tiene final (furgoneta, préstamo) o **Pago fijo** si no termina (renting, alquiler, Seguridad Social).
+3. Escribe con quién es, el concepto, la cuota, cada cuánto se paga y la fecha del próximo cargo. Si es deuda, pon cuántas cuotas quedan.
+4. Pulsa **Guardar**. Cada cargo entra solo en los pagos de 7 días y en la caja; no hay que marcarlo como pagado.
+5. Si cambia la cuota, pulsa **Editar**. Si ya no se paga, **Archivar** (no se borra).
+
 ## Cuando entra un cobro en el banco
 1. Busca el cobro en **Cobros pendientes** (obra y concepto).
 2. Comprueba el **importe** (si el cliente pagó solo una parte, escribe lo que entró).

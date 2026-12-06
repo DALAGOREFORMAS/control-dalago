@@ -79,13 +79,39 @@ assert.strictEqual(gas.llamar(s, 'saldos', { saldos: {} }).codigo, 'DATOS');
 assert.strictEqual(gas.llamar(s, 'saldos', { saldos: { BBVA: 'hola' } }).codigo, 'DATOS');
 ok('la Isa pone el saldo de hoy de BBVA y Santander; CaixaBank sin tocar; vacío o texto no se guarda');
 
+// Deudas y pagos fijos
+r = gas.llamar(s, 'guardarFijo', { tipo: 'Deuda', entidad: 'VW Financial', concepto: 'Transporter', cuota: '238', cadaMeses: '1', proxima: gas.sumarDias_(hoy, 5), cuotas: '24', banco: 'BBVA' });
+assert.ok(r.ok, JSON.stringify(r));
+const idDeuda = r.datos.id;
+r = gas.llamar(s, 'guardarFijo', { tipo: 'Pago fijo', entidad: 'Casero', concepto: 'Alquiler nave', cuota: '3.600', cadaMeses: '6', proxima: gas.sumarDias_(hoy, 30), banco: '' });
+assert.ok(r.ok, JSON.stringify(r));
+// Deuda que empezó hace 2 meses: 2 cuotas ya pasadas
+r = gas.llamar(s, 'guardarFijo', { tipo: 'Deuda', entidad: 'Renault', concepto: 'Kangoo', cuota: '198', cadaMeses: '1', proxima: gas.sumarMeses_(gas.sumarDias_(hoy, 1), -2), cuotas: '10' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.llamar(s, 'guardarFijo', { tipo: 'Deuda', entidad: 'X', concepto: 'Sin cuotas', cuota: '10', cadaMeses: '1', proxima: hoy }).codigo, 'DATOS');
+assert.strictEqual(gas.llamar(s, 'guardarFijo', { tipo: 'Pago fijo', entidad: 'X', concepto: 'Cada 5', cuota: '10', cadaMeses: '5', proxima: hoy }).codigo, 'DATOS');
+let fz = gas.llamar(s, 'finanzas', {}).datos;
+const tr = fz.fijos.find((x) => x.id === idDeuda);
+assert.strictEqual(tr.quedan, 24); assert.strictEqual(tr.pendiente, 238 * 24);
+const kg = fz.fijos.find((x) => x.concepto === 'Kangoo');
+assert.strictEqual(kg.quedan, 8); assert.strictEqual(kg.pendiente, 198 * 8);
+assert.strictEqual(fz.resumen.deudaPendiente, 238 * 24 + 198 * 8);
+assert.ok(fz.pagos.some((p) => p.fijo && p.concepto.indexOf('Transporter') === 0), 'la cuota de la Transporter entra en pagos 7 días');
+assert.ok(!fz.pagos.some((p) => p.fijo && p.concepto.indexOf('Alquiler') === 0), 'el alquiler (a 30 días) no entra en 7 días');
+estado.email = gas.__FERNANDO || estado.email;
+ok('deudas y pagos fijos: cuotas pasadas se descuentan solas, deuda pendiente y cuota en pagos de 7 días');
+r = gas.llamar(s, 'archivarFijo', { id: idDeuda });
+assert.ok(r.ok);
+assert.ok(!gas.llamar(s, 'finanzas', {}).datos.fijos.some((x) => x.id === idDeuda));
+ok('archivar una deuda la quita de la pantalla sin borrarla');
+
 console.log('Fabíola: fichas de obra');
 estado.email = FABIOLA;
 r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
 assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras']);
 ok('la Fabíola entra con su cuenta de empresa y solo ve "Fichas de obra"');
-for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'comprasTodas', 'crearEnlace']) {
+for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'guardarFijo', 'archivarFijo', 'comprasTodas', 'crearEnlace']) {
   assert.strictEqual(gas.llamar({}, acc, {}).codigo, 'SIN_PERMISO', acc);
 }
 ok('la Fabíola no puede ver bancos, cobros, panel CEO ni accesos');

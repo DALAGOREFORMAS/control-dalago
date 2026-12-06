@@ -364,8 +364,26 @@ function pCobros(c) {
         return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.proveedor) + (x.dr ? ' · ' + esc(x.dr) : '') + '</strong>' +
           (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
           '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
-          '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form></div>';
+          (x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
+          '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>') + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay pagos pendientes.</p>') + '</div>';
+
+    // Deudas y pagos fijos
+    var fijos = f.fijos || [];
+    html += '<div class="tarjeta"><div class="fila"><h2>Deudas y pagos fijos</h2><button class="btn peq sec" id="b-nuevo-fijo">+ Deuda o pago fijo</button></div>' +
+      '<p class="muted">Financiaciones, renting, alquiler… Se apunta una vez y cada cargo entra solo en los pagos y en la caja.' +
+      (f.resumen.deudaPendiente ? ' <strong>Deudas por pagar: ' + eur(f.resumen.deudaPendiente) + '</strong>' : '') + '</p>' +
+      '<div id="f-nuevo-fijo" class="oculto"></div>' +
+      (fijos.length ? fijos.map(function (x) {
+        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.entidad) + ' · ' + esc(x.concepto) + '</strong>' +
+          '<span class="etiqueta ' + (x.terminada ? '' : 'pend') + '">' + (x.terminada ? 'Terminada' : esc(x.tipo)) + '</span></div>' +
+          '<div><strong>' + eur(x.cuota) + '</strong> ' + (x.cadaMeses === 1 ? 'cada mes' : 'cada ' + x.cadaMeses + ' meses') +
+          (x.proxima ? ' · próximo cargo ' + esc(x.proxima) : '') + (x.banco ? ' · ' + esc(x.banco) : '') + '</div>' +
+          (x.tipo === 'Deuda' ? '<div class="muted">Quedan ' + x.quedan + ' cuota(s) · falta por pagar <strong>' + eur(x.pendiente) + '</strong></div>' : '') +
+          (x.notas ? '<div class="muted">' + esc(x.notas) + '</div>' : '') +
+          '<div style="margin-top:.4rem"><button class="btn peq sec b-edit-fijo" type="button">Editar</button> ' +
+          '<button class="btn peq sec b-arch-fijo" type="button">Archivar</button></div></div>';
+      }).join('') : '<p class="muted">Todavía no hay ninguna.</p>') + '</div>';
 
     // Recibidos
     html += '<div class="tarjeta"><h2>Cobrado en los últimos 30 días</h2>' +
@@ -404,6 +422,50 @@ function pCobros(c) {
         api('pagar', { id: it.dataset.id, fecha: fm.querySelector('input').value })
           .then(function () { toast('Pago marcado como hecho'); abrir('cobros'); })
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+    function formFijo(x) {
+      x = x || { tipo: 'Deuda', cadaMeses: 1 };
+      var box = $('f-nuevo-fijo');
+      var meses = [[1, 'Cada mes'], [2, 'Cada 2 meses'], [3, 'Cada 3 meses'], [4, 'Cada 4 meses'], [6, 'Cada 6 meses'], [12, 'Una vez al año']];
+      box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
+        '<label class="campo">Tipo</label><select name="tipo"><option value="Deuda"' + (x.tipo === 'Deuda' ? ' selected' : '') + '>Deuda o financiación (tiene final)</option>' +
+          '<option value="Pago fijo"' + (x.tipo === 'Pago fijo' ? ' selected' : '') + '>Pago fijo (renting, alquiler…: no termina)</option></select>' +
+        '<label class="campo">Con quién</label><input name="entidad" maxlength="80" placeholder="Ej.: Volkswagen Financial, casero…" value="' + esc(x.entidad || '') + '">' +
+        '<label class="campo">Concepto</label><input name="concepto" maxlength="120" placeholder="Ej.: Furgoneta Transporter" value="' + esc(x.concepto || '') + '">' +
+        '<label class="campo">Cuota de cada cargo (€)</label><input name="cuota" inputmode="decimal" placeholder="Ej.: 238,00" value="' + (x.cuota ? eur(x.cuota).replace(/ €$/, '') : '') + '">' +
+        '<label class="campo">Cada cuánto</label><select name="cadaMeses">' + meses.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === x.cadaMeses ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
+        '<label class="campo">Próximo cargo</label><input name="proxima" type="date" value="' + esc(x.proximaISO || x.inicioISO || hoyISO()) + '">' +
+        '<div id="c-cuotas"><label class="campo">Cuotas que quedan (contando la próxima)</label><input name="cuotas" inputmode="numeric" placeholder="Ej.: 24" value="' + (x.quedan || '') + '"></div>' +
+        '<label class="campo">Banco del cargo <span class="muted">(opcional)</span></label><select name="banco"><option value="">— Sin banco —</option>' +
+          (estado.inicio.bancos || []).map(function (b) { return '<option' + (b === x.banco ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('') + '</select>' +
+        '<label class="campo">Notas <span class="muted">(opcional)</span></label><input name="notas" maxlength="200" placeholder="Ej.: el IVA del alquiler se paga aparte" value="' + esc(x.notas || '') + '">' +
+        '<button class="btn" style="margin-top:.8rem" type="submit">' + (x.id ? 'Guardar cambios' : 'Guardar') + '</button></form>';
+      box.classList.remove('oculto');
+      var fm = box.querySelector('form');
+      var verCuotas = function () { $('c-cuotas').classList.toggle('oculto', fm.tipo.value !== 'Deuda'); };
+      fm.tipo.onchange = verCuotas; verCuotas();
+      fm.onsubmit = function (ev) {
+        ev.preventDefault();
+        var b = fm.querySelector('button'); b.disabled = true;
+        api('guardarFijo', { id: x.id || '', tipo: fm.tipo.value, entidad: fm.entidad.value, concepto: fm.concepto.value, cuota: fm.cuota.value,
+          cadaMeses: fm.cadaMeses.value, proxima: fm.proxima.value, cuotas: fm.cuotas.value, banco: fm.banco.value, notas: fm.notas.value })
+          .then(function () { toast('Guardado'); abrir('cobros'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    $('b-nuevo-fijo').onclick = function () { formFijo(); };
+    Array.prototype.forEach.call(c.querySelectorAll('.b-edit-fijo'), function (bt) {
+      bt.onclick = function () { var id = bt.closest('.item').dataset.id; formFijo(fijos.filter(function (x) { return x.id === id; })[0]); };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('.b-arch-fijo'), function (bt) {
+      bt.onclick = function () {
+        var id = bt.closest('.item').dataset.id;
+        if (!confirm('¿Archivar? Deja de contar en pagos y caja. No se borra: queda en la hoja como archivado.')) return;
+        bt.disabled = true;
+        api('archivarFijo', { id: id }).then(function () { toast('Archivado'); abrir('cobros'); })
+          .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido archivar.'); });
       };
     });
     $('b-nuevo-cobro').onclick = function () {
@@ -703,7 +765,8 @@ function pPanel(c) {
     var html = '';
     if (p.hayEjemplos) html += '<div class="aviso ejemplo"><strong>Datos de EJEMPLO</strong> (obras ficticias A–D). Sirven para probar; más adelante los archivaremos.</div>';
     html += '<div class="kpis">' +
-      kpi('Bancos hoy', eur0(p.totalBancos), p.bancos.map(function (b) { return esc(b.banco) + ': ' + eur0(b.saldo); }).join(' · ')) +
+      kpi('Bancos hoy', eur0(p.totalBancos), p.bancos.map(function (b) { return esc(b.banco) + ': ' + eur0(b.saldo); }).join(' · ') +
+        (p.deudaPendiente ? '<br>Deudas por pagar: <strong>' + eur0(p.deudaPendiente) + '</strong>' : '')) +
       kpi('Por cobrar', eur0(p.porCobrar), p.vencido > 0 ? '<span class="txt-rojo">Vencido: ' + eur0(p.vencido) + ' (' + p.numVencidos + ')</span>' : '<span class="txt-verde">Nada vencido</span>') +
       kpi('Vendido en el mes', eur0(p.vendido), '<div class="barra"><div style="width:' + pct + '%"></div></div>' + pct + ' % de la meta de ' + eur0(p.meta)) +
       kpi('Margen del mes', '—', 'Llega en la segunda tanda') +
