@@ -49,3 +49,9 @@ Pulsa **+ Cobro previsto** → obra, concepto (ej.: *2º hito – fin de fontane
 - **Listo para facturar:** obras con parte de cierre y fotos. Prepara el borrador en Billdu (la app no envía nada) y pulsa **Borrador preparado en Billdu**.
 - **Vacaciones:** derecho, días disfrutados y saldo de cada persona (22 días al año; se cambia en Config: "Días de vacaciones al año").
 - **Peticiones de días:** todas las peticiones y su estado. Las aprueba el Edson o Fernando.
+
+## Registro de jornada (pestaña RRHH)
+- Elige el mes y verás la entrada, la salida y las horas de cada persona y día. En rojo, los días sin salida.
+- Si alguien se olvidó de fichar o se equivocó: **Añadir una corrección**, con la persona, el día, la hora real y el **motivo** (obligatorio).
+- Nada se borra: la corrección queda junto al registro original, con quién la hizo y cuándo. Todo queda en la hoja Administración, pestaña Jornada (guárdala 4 años).
+- Tú también fichas tu entrada y salida en la barra azul de arriba.

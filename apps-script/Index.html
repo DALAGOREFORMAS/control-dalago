@@ -118,6 +118,7 @@
   .girando.oscuro { border-color: rgba(17,78,174,.25); border-top-color: var(--azul); }
   @keyframes g { to { transform: rotate(360deg); } }
   footer { text-align: center; color: var(--gris); font-size: .75rem; padding: 1rem 0 2rem; }
+.barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
 </style>
 </head>
 <body>
@@ -156,6 +157,7 @@
       <button class="btn peq" id="b-actualizar">Actualizar</button>
     </div>
   </header>
+  <div id="jornada" class="oculto"></div>
   <nav id="pestanas" class="oculto"></nav>
   <main id="contenido"></main>
   <footer id="pie"></footer>
@@ -227,9 +229,35 @@ function arrancar() {
   api('inicio').then(function (d) {
     estado.inicio = d;
     pintarApp();
+    barraJornada();
   }).catch(function (e) {
     if (e.codigo !== 'SESION' && e.codigo !== 'SIN_ACCESO') mostrarSinAcceso(e.mensaje);
   });
+}
+
+/* Registro de jornada: barra para fichar entrada y salida (todos menos Fernando) */
+function barraJornada() {
+  var b = $('jornada');
+  if (!b || estado.inicio.usuario.rol === 'ADMIN') return;
+  api('miJornada').then(function (r) {
+    var h = r.hoy;
+    var texto, boton;
+    if (!h || !h.entrada || (h.entrada && h.salida)) {
+      texto = h && h.salida ? 'Hoy: ' + h.entrada + ' → ' + h.salida + ' (' + String(h.horas).replace('.', ',') + ' h)' : 'Todavía no has fichado hoy';
+      boton = h && h.salida ? '' : '<button class="btn peq" type="button" data-t="Entrada">Fichar entrada</button>';
+    } else {
+      texto = 'Entrada a las <strong>' + esc(h.entrada) + '</strong>';
+      boton = '<button class="btn peq" type="button" data-t="Salida">Fichar salida</button>';
+    }
+    b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton + '</div>';
+    b.classList.remove('oculto');
+    var bt = b.querySelector('button');
+    if (bt) bt.onclick = function () {
+      bt.disabled = true;
+      api('fichar', { tipo: bt.dataset.t }).then(function (x) { toast(x.tipo + ' fichada a las ' + x.hora); barraJornada(); })
+        .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
+    };
+  }).catch(function () { b.classList.add('oculto'); });
 }
 
 function mostrarPin(msg) {
@@ -834,6 +862,7 @@ function pRrhh(c) {
           '<div>' + esc(l.trabajo) + '</div><div class="muted">' + l.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
           '<button class="btn peq b-fact" type="button" style="margin-top:.4rem">Borrador preparado en Billdu</button></div>';
       }).join('') : '<p class="txt-verde">✓ Nada pendiente de facturar.</p>') + '</div>';
+    html += '<div class="tarjeta"><div class="fila"><h2>Registro de jornada</h2><input type="month" id="j-mes" style="max-width:180px"></div><div id="j-tabla"><span class="girando oscuro"></span></div></div>';
     html += '<div class="tarjeta"><h2>Vacaciones ' + new Date().getFullYear() + '</h2><p class="muted">Derecho: ' + r.derecho + ' días laborables al año (se cambia en Config: "Días de vacaciones al año").</p>' +
       (r.personas.length ? '<table><thead><tr><th>Persona</th><th class="num">Derecho</th><th class="num">Disfrutadas</th><th class="num">Saldo</th></tr></thead><tbody>' +
         r.personas.map(function (p) { return '<tr><td>' + esc(p.nombre) + '</td><td class="num">' + p.derecho + '</td><td class="num">' + p.disfrutadas + '</td><td class="num ' + (p.saldo < 0 ? 'txt-rojo' : '') + '"><strong>' + p.saldo + '</strong></td></tr>'; }).join('') + '</tbody></table>' : '') + '</div>';
@@ -842,6 +871,32 @@ function pRrhh(c) {
         r.vacaciones.map(function (v) { return '<tr><td>' + esc(v.nombre) + '<br><span class="muted">pedida ' + esc(v.pedida) + '</span></td><td>' + esc(v.tipo) + (v.motivo ? '<br><span class="muted">' + esc(v.motivo) + '</span>' : '') + '</td><td>' + esc(v.desde) + (v.hasta !== v.desde ? ' → ' + esc(v.hasta) : '') + '</td><td class="num">' + v.dias + '</td><td><strong>' + esc(v.estado) + '</strong></td></tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">Todavía no hay peticiones.</p>') + '</div>';
     c.innerHTML = html;
+    var cargarJornada = function (mes) {
+      api('jornadaEquipo', { mes: mes }).then(function (j) {
+        $('j-mes').value = j.mes;
+        $('j-tabla').innerHTML = (j.sinSalida ? '<p class="txt-rojo">' + j.sinSalida + ' día(s) con entrada pero sin salida: corrígelos.</p>' : '') +
+          (j.totales.length ? '<p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
+          (j.dias.length ? '<div class="tabla-scroll"><table><thead><tr><th>Día</th><th>Persona</th><th>Entrada</th><th>Salida</th><th class="num">Horas</th></tr></thead><tbody>' +
+            j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') + '</td></tr>'; }).join('') +
+            '</tbody></table></div>' : '<p class="muted">No hay fichajes este mes.</p>') +
+          '<details style="margin-top:.8rem"><summary>Añadir una corrección (olvido o error)</summary><form id="f-corr" class="tarjeta" style="background:var(--gris-claro)">' +
+            '<div class="dos"><div><label class="campo">Persona</label><select name="usuario">' + j.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
+            '<div><label class="campo">Día</label><input name="fecha" type="date"></div></div>' +
+            '<div class="dos"><div><label class="campo">Entrada o salida</label><select name="tipo"><option>Entrada</option><option>Salida</option></select></div>' +
+            '<div><label class="campo">Hora real</label><input name="hora" placeholder="08:00" maxlength="5"></div></div>' +
+            '<label class="campo">Motivo (obligatorio)</label><input name="motivo" maxlength="200" placeholder="Ej.: se olvidó de fichar la salida; confirmado con el Edson">' +
+            '<button class="btn" style="margin-top:.6rem" type="submit">Guardar corrección</button>' +
+            '<p class="muted">El registro original no se borra: queda en la hoja junto a la corrección, con quién la hizo y cuándo.</p></form></details>';
+        $('f-corr').onsubmit = function (ev) {
+          ev.preventDefault(); var f = ev.target;
+          api('corregirJornada', { usuario: f.usuario.value, fecha: f.fecha.value, tipo: f.tipo.value, hora: f.hora.value.trim(), motivo: f.motivo.value })
+            .then(function () { toast('Corrección guardada'); cargarJornada(j.mes); })
+            .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
+        };
+      }).catch(function (e) { $('j-tabla').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
+    };
+    $('j-mes').onchange = function () { cargarJornada(this.value); };
+    cargarJornada('');
     Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {
       b.onclick = function () {
         if (!confirm('¿Ya has preparado el borrador de esta factura en Billdu?')) return;

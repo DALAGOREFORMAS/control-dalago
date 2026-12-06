@@ -207,6 +207,10 @@ async function preparar(pagina, enlace) {
   await po.click('#f-parte button[type=submit]');
   await po.waitForSelector('#mis-partes .item');
   comprobar(/Alicatado/.test(await po.textContent('#mis-partes')), 'el operario envía su parte con foto y lo ve en "Mis partes"');
+  await po.waitForSelector('#jornada button[data-t=Entrada]');
+  await po.click('#jornada button[data-t=Entrada]');
+  await po.waitForSelector('#jornada button[data-t=Salida]');
+  comprobar(/Entrada a las/.test(await po.textContent('#jornada')), 'el operario ficha la entrada desde la barra de jornada');
   await po.screenshot({ path: path.join(SALIDA, '12-operario-parte.png'), fullPage: true });
 
   // ---------- FERNANDO activa a un operario desde Accesos ----------

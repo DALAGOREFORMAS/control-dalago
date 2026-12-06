@@ -14,3 +14,8 @@ Fernando te manda **un enlace y un PIN** por WhatsApp (en dos mensajes). Guarda 
 ## Pedir vacaciones o días libres
 1. Pulsa **Pedir días**, elige el tipo y las fechas, y envía.
 2. Le llega a la Isa y lo aprueba el Edson o Fernando. Verás si está **Pendiente**, **Aprobada** o **Denegada**.
+
+## Fichar la entrada y la salida (registro de jornada)
+- Arriba del todo tienes la barra azul ⏱. Al llegar a la obra pulsa **Fichar entrada**; al terminar, **Fichar salida**.
+- La hora la pone la app (no se puede cambiar desde el móvil).
+- Pon dos alarmas en tu móvil (entrada y salida) para no olvidarte. Si se te olvida, díselo a la Isa: ella lo corrige.
