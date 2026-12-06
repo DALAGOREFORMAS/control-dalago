@@ -45,6 +45,11 @@ Es la misma pantalla que ve el Edson. Sirve para que tú también puedas apuntar
 4. En **otro mensaje** distinto, envíale el PIN.
 5. Pulsa **Hecho**.
 
+**Dar acceso a un operario (Antonio, Daverson, Samuel, Inácio) o a alguien que sale "inactivo":**
+pulsa **Activar y crear enlace y PIN** en su fila → **Aceptar**. Sale su enlace y su PIN, igual que arriba. No hace falta tocar la hoja.
+
+**Quitar el acceso a alguien:** pulsa **Quitar acceso** (en rojo) → **Aceptar**. Su enlace deja de funcionar. No se borra nada: lo puedes volver a activar cuando quieras.
+
 Si alguien pierde el PIN o el móvil: pulsa **Renovar enlace y PIN**. El anterior deja de funcionar al momento.
 
 **Para ver lo que ve el Edson:** abre su enlace en tu ordenador y escribe su PIN. Para volver a tu panel, pulsa **Salir** y abre tu marcador normal.

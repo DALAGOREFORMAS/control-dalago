@@ -209,6 +209,20 @@ async function preparar(pagina, enlace) {
   comprobar(/Alicatado/.test(await po.textContent('#mis-partes')), 'el operario envía su parte con foto y lo ve en "Mis partes"');
   await po.screenshot({ path: path.join(SALIDA, '12-operario-parte.png'), fullPage: true });
 
+  // ---------- FERNANDO activa a un operario desde Accesos ----------
+  console.log('Fernando activa a Antonio');
+  pf.on('dialog', (d) => d.accept());
+  await pf.click('nav button[data-p=accesos]');
+  await pf.waitForSelector('button[data-activar=U05]');
+  await pf.click('button[data-activar=U05]');
+  await pf.waitForSelector('.velo');
+  comprobar(/Antonio/.test(await pf.textContent('.ventana h2')) && /^\d{6}$/.test((await pf.textContent('#v-pin-num')).trim()), 'botón "Activar y crear enlace y PIN": Antonio recibe enlace y PIN');
+  await pf.screenshot({ path: path.join(SALIDA, '9-fernando-activa-operario.png') });
+  await pf.click('#v-cerrar');
+  await pf.waitForSelector('button[data-quitar=U05]');
+  await pf.screenshot({ path: path.join(SALIDA, '10-fernando-accesos-tras-activar.png'), fullPage: true });
+  comprobar(true, 'Antonio aparece activo con "Renovar" y "Quitar acceso"');
+
   await nav.close();
   fs.unlinkSync(ticket);
   console.log(fallos ? '\nFALLOS: ' + fallos : '\nPANTALLAS CORRECTAS. Capturas en ' + SALIDA);

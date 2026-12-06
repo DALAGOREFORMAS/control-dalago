@@ -27,6 +27,7 @@
   .marca span { color: #7FA6E6; }
   .cab-der { display: flex; align-items: center; gap: .6rem; }
   .quien { font-size: .85rem; opacity: .85; }
+  .salir.quitar { color: var(--rojo); font-size: .85rem; margin-left: .6rem; }
   .salir { background: none; border: none; color: #BBB; font-size: .8rem; text-decoration: underline; cursor: pointer; padding: 0; }
 
   /* Botones */
@@ -1242,17 +1243,20 @@ function kpi(rotulo, cifra, detalle) {
 function pAccesos(c) {
   api('usuarios').then(function (l) {
     var html = '<div class="tarjeta"><h2>Accesos del equipo</h2>' +
-      '<p class="muted">Las personas, sus roles y quién está activo se cambian en la hoja <strong>Control Dalago · Administración</strong>, pestaña <strong>Usuarios</strong>. Aquí creas los enlaces personales con PIN.</p>' +
+      '<p class="muted">Las personas, sus roles y quién está activo se cambian en la hoja <strong>Control Dalago · Administración</strong>, pestaña <strong>Usuarios</strong>. Aquí das o quitas el acceso y creas los enlaces personales con PIN.</p>' +
       '<div class="tabla-scroll"><table><thead><tr><th>Persona</th><th>Rol</th><th>Entra con</th><th></th></tr></thead><tbody>' +
       l.map(function (u) {
         var accion = '';
-        if (u.acceso === 'enlace' && !u.activo) accion = '<span class="muted">Para darle enlace: en la hoja Usuarios pon "Sí" en Activo</span>';
+        if (u.acceso === 'enlace' && !u.activo) {
+          accion = '<button class="btn peq" data-activar="' + esc(u.id) + '" data-nombre="' + esc(u.nombre) + '">Activar y crear enlace y PIN</button>';
+        }
         if (u.acceso === 'enlace' && u.activo) {
           accion = '<button class="btn peq ' + (u.tieneEnlace ? 'sec' : '') + '" data-id="' + esc(u.id) + '" data-tiene="' + (u.tieneEnlace ? 1 : 0) + '">' +
-            (u.tieneEnlace ? 'Renovar enlace y PIN' : 'Crear enlace y PIN') + '</button>';
+            (u.tieneEnlace ? 'Renovar enlace y PIN' : 'Crear enlace y PIN') + '</button>' +
+            ' <button class="salir quitar" data-quitar="' + esc(u.id) + '" data-nombre="' + esc(u.nombre) + '">Quitar acceso</button>';
         }
         return '<tr><td><strong>' + esc(u.nombre) + '</strong> <span class="muted">' + esc(u.id) + '</span>' + (u.activo ? '' : ' <span class="etiqueta">inactivo</span>') + '</td>' +
-          '<td>' + esc(u.rol) + '</td><td>' + (u.acceso === 'cuenta' ? 'Cuenta de empresa' : u.acceso === 'enlace' ? 'Enlace + PIN' + (u.tieneEnlace ? ' ✓' : '') : '—') + '</td><td>' + accion + '</td></tr>';
+          '<td>' + esc(ROLES_TXT[u.rol] || u.rol) + '</td><td>' + (u.acceso === 'cuenta' ? 'Cuenta de empresa' : u.acceso === 'enlace' ? 'Enlace + PIN' + (u.tieneEnlace ? ' ✓' : '') : '—') + '</td><td>' + accion + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
     c.innerHTML = html;
     Array.prototype.forEach.call(c.querySelectorAll('button[data-id]'), function (b) {
@@ -1263,8 +1267,30 @@ function pAccesos(c) {
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido crear.'); });
       };
     });
+    // Activar a alguien (por ejemplo un operario) y darle su enlace en un solo paso
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-activar]'), function (b) {
+      b.onclick = function () {
+        if (!confirm('¿Dar acceso a ' + b.dataset.nombre + '? Verá solo su pantalla.')) return;
+        b.disabled = true; b.textContent = 'Activando…';
+        api('activarUsuario', { id: b.dataset.activar, activo: true })
+          .then(function () { return api('crearEnlace', { id: b.dataset.activar }); })
+          .then(function (r) { ventanaEnlace(r); abrir('accesos'); })
+          .catch(function (e) { toast(e.mensaje || 'No se ha podido activar.'); abrir('accesos'); });
+      };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-quitar]'), function (b) {
+      b.onclick = function () {
+        if (!confirm('¿Quitar el acceso a ' + b.dataset.nombre + '? Su enlace dejará de funcionar. Se puede volver a activar cuando quieras.')) return;
+        b.disabled = true;
+        api('activarUsuario', { id: b.dataset.quitar, activo: false })
+          .then(function () { toast('Acceso quitado'); abrir('accesos'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido quitar.'); });
+      };
+    });
   }).catch(function (e) { errorEn(c, e); });
 }
+
+var ROLES_TXT = { ADMIN: 'Admin', PRODUCCION: 'Producción', TECNICA: 'Técnica', FINANCIERO: 'Financiero', OPERARIO: 'Operario' };
 
 function ventanaEnlace(r) {
   var velo = document.createElement('div'); velo.className = 'velo';

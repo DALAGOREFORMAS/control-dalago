@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.7.1 · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.7.2 · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -201,6 +201,7 @@ var ACCIONES = {
   ganarLead:     { roles: [] },
   importarLeads: { roles: [] },
   usuarios:      { roles: [] },
+  activarUsuario: { roles: [] },
   crearEnlace:   { roles: [] }
 };
 
@@ -241,7 +242,7 @@ function llamar(ctx, accion, datos) {
       inicio: accInicio_, salir: accSalir_, misCompras: accMisCompras_,
       guardarCompra: accGuardarCompra_, comprasTodas: accComprasTodas_,
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
-      crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
+      crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
@@ -1649,12 +1650,37 @@ function calcularSemaforo_(o, pctGasto, avance) {
 
 function accUsuarios_() {
   var props = PropertiesService.getScriptProperties();
+  CacheService.getScriptCache().remove('USUARIOS'); // Fernando siempre ve la hoja al día
   return usuarios_().map(function (u) {
     return {
       id: u.id, nombre: u.nombre, rol: u.rol, acceso: u.acceso, activo: u.activo,
       tieneEnlace: !!props.getProperty('ENL_' + u.id)
     };
   });
+}
+
+/**
+ * Activa o desactiva a una persona (columna Activo de Usuarios) desde la app.
+ * No borra nada: desactivar solo quita el acceso y se puede volver a activar.
+ */
+function accActivarUsuario_(admin, d) {
+  var id = String(d.id || '');
+  var activar = d.activo !== false;
+  if (id === admin.id && !activar) throw errorUsuario_('DATOS', 'No puedes quitarte el acceso a ti mismo.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var filas = leer_('admin', 'Usuarios');
+    var f = null;
+    for (var i = 0; i < filas.length; i++) if (String(filas[i].id).trim() === id) f = filas[i];
+    if (!f) throw errorUsuario_('DATOS', 'No encuentro a esa persona en Usuarios. Pulsa Actualizar.');
+    actualizarFila_('admin', 'Usuarios', f._fila, { activo: activar ? 'Sí' : 'No' });
+    CacheService.getScriptCache().remove('USUARIOS');
+    registrar_(admin.id, activar ? 'Persona activada' : 'Persona desactivada', id);
+    return { id: id, activo: activar };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Crea (o renueva) el enlace personal + PIN. El anterior deja de funcionar. */
