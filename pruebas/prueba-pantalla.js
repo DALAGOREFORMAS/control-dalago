@@ -127,6 +127,19 @@ async function preparar(pagina, enlace) {
   comprobar(/Llamada de seguimiento 1 de 3/.test(await pf.textContent('#contenido')), 'Ventas: crea un lead con presupuesto enviado y sale en "Hoy toca llamar"');
   await pf.screenshot({ path: path.join(SALIDA, '10-fernando-ventas.png'), fullPage: true });
 
+  await pf.click('nav button[data-p=obras]');
+  await pf.waitForSelector('button[data-proy]');
+  await pf.click('button[data-proy] >> nth=0');
+  await pf.waitForSelector('#b-nuevo-mat');
+  await pf.click('#b-nuevo-mat');
+  await pf.fill('#f-mat input[name=material]', 'Porcelánico 60×120 gris');
+  await pf.fill('#f-mat input[name=cantidad]', '12,5');
+  await pf.fill('#f-mat input[name=precio]', '32,40');
+  await pf.click('#f-mat button[type=submit]');
+  await pf.waitForSelector('text=Total materiales');
+  comprobar(/405,00/.test(await pf.textContent('#ficha')), 'Proyecto y materiales: añade un material y calcula el total (405 €)');
+  await pf.screenshot({ path: path.join(SALIDA, '11-proyecto-materiales.png'), fullPage: true });
+
   await pf.click('nav button[data-p=revisar]');
   await pf.waitForSelector('.importe-form');
   comprobar((await pf.inputValue('.importe-form input')) === '23,85', 'la compra llega con el importe que puso el Edson, para que Fernando o la Isa lo confirmen');

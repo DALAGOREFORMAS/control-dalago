@@ -53,7 +53,7 @@
 
   /* Formularios */
   label.campo { display: block; font-weight: 700; margin: .9rem 0 .35rem; }
-  select, input[type=text], input[type=date], input[type=tel], textarea, input[type=number] {
+  select, input:not([type]), input[type=email], input[type=url], input[type=text], input[type=date], input[type=tel], textarea, input[type=number] {
     width: 100%; font-family: inherit; font-size: 1rem; padding: .75rem; border: 1.5px solid #D1D5DB; border-radius: 10px; background: var(--blanco); color: var(--negro); }
   select:focus, input:focus, textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-claro); }
   textarea { min-height: 70px; resize: vertical; }
@@ -677,14 +677,108 @@ function pObras(c) {
           return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
             '<td>' + esc(o.estado) + '</td><td class="muted">' + fechaES(o.inicio) + ' → ' + fechaES(o.fin) + '</td>' +
             '<td class="num">' + (o.avance === '' ? '—' : o.avance + ' %') + '</td>' +
-            '<td><button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button></td></tr>';
+            '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
+              '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
     c.innerHTML = html;
     if ($('b-nueva-obra')) $('b-nueva-obra').onclick = function () { fichaObra(null); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-dr]'), function (b) {
       b.onclick = function () { fichaObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.dr; })[0]); };
     });
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-proy]'), function (b) {
+      b.onclick = function () { proyectoObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.proy; })[0]); };
+    });
   }).catch(function (e) { errorEn(c, e); });
+}
+/* Proyecto técnico y materiales de una obra (Fabíola; Fernando también lo ve) */
+function proyectoObra(o) {
+  var box = $('ficha');
+  box.innerHTML = '<div class="tarjeta"><p class="muted">Cargando…</p></div>';
+  box.classList.remove('oculto');
+  api('proyecto', { dr: o.dr }).then(function (r) {
+    var p = r.proyecto;
+    var v = function (x) { return esc(x === '' || x === null || x === undefined ? '' : String(x)); };
+    var html = '<div class="tarjeta" style="background:var(--gris-claro)">' +
+      '<div class="fila"><h2>' + esc(o.dr) + ' · ' + esc(o.cliente) + '</h2><button class="btn peq sec" type="button" id="b-cerrar-proy">Cerrar</button></div>' +
+      '<p class="muted">Planificación (la decide Fernando): ' + esc(o.estado || 'sin estado') + ' · inicio ' + fechaES(o.inicio) + ' · fin ' + fechaES(o.fin) +
+        (o.horasPrev !== '' ? ' · ' + esc(String(o.horasPrev)) + ' h previstas' : '') + '</p>' +
+      '<form id="f-proy" autocomplete="off"><h2>Proyecto técnico</h2>' +
+      '<div class="dos"><div><label class="campo">Estado del proyecto</label><select name="estado">' +
+        r.estados.map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="campo">Entrega al Edson</label><input name="entrega" type="date" value="' + v(p.entrega) + '"></div></div>' +
+      '<label class="campo">Enlace a planos y detalles (Google Drive)</label><input name="planos" maxlength="500" placeholder="https://drive.google.com/…" value="' + v(p.planos) + '">' +
+      (r.carpeta ? '<p class="muted"><a href="' + esc(r.carpeta) + '" target="_blank" rel="noopener">Abrir la carpeta de la obra</a> para subir los planos.</p>' : '') +
+      '<label class="campo">Notas de ejecución para el Edson</label><textarea name="notas" rows="4" maxlength="2000">' + esc(p.notas) + '</textarea>' +
+      '<button class="btn" style="margin-top:.6rem" type="submit">Guardar proyecto</button>' +
+      (p.actualizado ? ' <span class="muted">Última vez: ' + esc(p.actualizado) + '</span>' : '') + '</form>' +
+      '<div class="fila" style="margin-top:1.2rem"><h2>Materiales elegidos con el cliente</h2><button class="btn peq sec" type="button" id="b-nuevo-mat">+ Material</button></div>' +
+      '<div id="f-mat" class="oculto"></div>' +
+      (r.materiales.length ? '<div class="tabla-scroll"><table><thead><tr><th>Material</th><th>Proveedor</th><th class="num">Cantidad</th><th class="num">Total</th><th>Cliente</th><th></th></tr></thead><tbody>' +
+        r.materiales.map(function (m) {
+          return '<tr data-id="' + esc(m.id) + '"><td><strong>' + esc(m.material) + '</strong>' + (m.estancia ? '<br><span class="muted">' + esc(m.estancia) + '</span>' : '') +
+            (m.referencia ? '<br><span class="muted">' + esc(m.referencia) + '</span>' : '') +
+            (m.ficha ? '<br><a href="' + esc(m.ficha) + '" target="_blank" rel="noopener">Ficha técnica</a>' : '') + '</td>' +
+            '<td>' + esc(m.proveedor) + '</td><td class="num">' + (m.cantidad === '' ? '—' : esc(String(m.cantidad).replace('.', ',')) + ' ' + esc(m.unidad)) +
+            (m.precio !== '' ? '<br><span class="muted">' + eur(m.precio) + '/ud.</span>' : '') + '</td>' +
+            '<td class="num">' + (m.total ? eur(m.total) : '—') + '</td>' +
+            '<td>' + (m.aprobado ? '<span class="txt-verde">✓ Aprobado' + (m.fechaAprobado ? ' ' + esc(m.fechaAprobado) : '') + '</span>' : '<span class="muted">Pendiente</span>') + '</td>' +
+            '<td style="white-space:nowrap"><button class="btn peq sec b-edit-mat" type="button">Editar</button> <button class="btn peq sec b-arch-mat" type="button">Archivar</button></td></tr>';
+        }).join('') + '</tbody></table></div><p><strong>Total materiales: ' + eur(r.totalMateriales) + '</strong></p>' : '<p class="muted">Todavía no hay materiales.</p>') +
+      '</div>';
+    box.innerHTML = html;
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('b-cerrar-proy').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
+    $('f-proy').onsubmit = function (ev) {
+      ev.preventDefault(); var f = ev.target; var b = f.querySelector('button[type=submit]'); b.disabled = true;
+      api('guardarProyecto', { dr: o.dr, estado: f.estado.value, entrega: f.entrega.value, planos: f.planos.value.trim(), notas: f.notas.value })
+        .then(function () { toast('Proyecto guardado'); proyectoObra(o); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
+    var formMat = function (m) {
+      m = m || { id: '', estancia: '', material: '', proveedor: '', referencia: '', cantidad: '', unidad: '', precio: '', aprobado: false, notas: '' };
+      var fb = $('f-mat');
+      fb.innerHTML = '<form class="tarjeta" autocomplete="off">' +
+        '<div class="dos"><div><label class="campo">Estancia / partida</label><input name="estancia" maxlength="80" placeholder="Ej.: Baño principal" value="' + v(m.estancia) + '"></div>' +
+        '<div><label class="campo">Material</label><input name="material" maxlength="160" placeholder="Ej.: Porcelánico 60×120 gris" value="' + v(m.material) + '"></div></div>' +
+        '<div class="dos"><div><label class="campo">Proveedor</label><input name="proveedor" maxlength="80" value="' + v(m.proveedor) + '"></div>' +
+        '<div><label class="campo">Referencia / modelo</label><input name="referencia" maxlength="120" value="' + v(m.referencia) + '"></div></div>' +
+        '<div class="dos"><div><label class="campo">Cantidad</label><input name="cantidad" inputmode="decimal" value="' + v(String(m.cantidad).replace('.', ',')) + '"></div>' +
+        '<div><label class="campo">Unidad</label><input name="unidad" maxlength="20" placeholder="m², ud., ml" value="' + v(m.unidad) + '"></div>' +
+        '<div><label class="campo">Precio por unidad (€)</label><input name="precio" inputmode="decimal" value="' + (m.precio === '' ? '' : v(String(m.precio).replace('.', ','))) + '"></div></div>' +
+        '<label class="opcion" style="margin-top:.6rem"><input type="checkbox" name="aprobado"' + (m.aprobado ? ' checked' : '') + '> Aprobado por el cliente</label>' +
+        '<label class="campo">Ficha técnica (PDF o foto)' + (m.ficha ? ' <span class="muted">· ya tiene una; sube otra solo para cambiarla</span>' : '') + '</label><input name="ficha" type="file" accept="application/pdf,image/*">' +
+        '<label class="campo">Notas</label><input name="notas" maxlength="500" value="' + v(m.notas) + '">' +
+        '<button class="btn" style="margin-top:.6rem" type="submit">' + (m.id ? 'Guardar cambios' : 'Añadir material') + '</button></form>';
+      fb.classList.remove('oculto');
+      var f = fb.querySelector('form');
+      f.onsubmit = function (ev) {
+        ev.preventDefault(); var b = f.querySelector('button[type=submit]'); b.disabled = true;
+        var archivo = f.ficha.files[0];
+        var leer = !archivo ? Promise.resolve('') :
+          (/^image\//.test(archivo.type) ? comprimir(archivo) : new Promise(function (ok, mal) {
+            if (archivo.size > 10 * 1024 * 1024) return mal({ mensaje: 'La ficha técnica es demasiado grande (máx. 10 MB).' });
+            var lr = new FileReader(); lr.onerror = mal; lr.onload = function () { ok(lr.result); }; lr.readAsDataURL(archivo);
+          }));
+        leer.then(function (dataUrl) {
+          return api('guardarMaterial', { dr: o.dr, id: m.id, estancia: f.estancia.value, material: f.material.value, proveedor: f.proveedor.value,
+            referencia: f.referencia.value, cantidad: f.cantidad.value, unidad: f.unidad.value, precio: f.precio.value,
+            aprobado: f.aprobado.checked, notas: f.notas.value, ficha: dataUrl ? String(dataUrl).split(',')[1] : '' });
+        }).then(function () { toast('Material guardado'); proyectoObra(o); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    };
+    $('b-nuevo-mat').onclick = function () { formMat(null); };
+    Array.prototype.forEach.call(box.querySelectorAll('.b-edit-mat'), function (b) {
+      b.onclick = function () { var id = b.closest('tr').dataset.id; formMat(r.materiales.filter(function (x) { return x.id === id; })[0]); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('.b-arch-mat'), function (b) {
+      b.onclick = function () {
+        if (!confirm('¿Archivar este material? No se borra: queda en la hoja como archivado.')) return;
+        api('archivarMaterial', { id: b.closest('tr').dataset.id }).then(function () { toast('Archivado'); proyectoObra(o); })
+          .catch(function (e) { toast(e.mensaje || 'No se ha podido archivar.'); });
+      };
+    });
+  }).catch(function (e) { box.innerHTML = '<div class="tarjeta"><p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p></div>'; });
 }
 function fechaES(iso) { return iso ? iso.split('-').reverse().join('/') : '—'; }
 function fichaObra(o) {

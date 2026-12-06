@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.5.2 · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.6 · Proyecto técnico y materiales · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -65,6 +65,18 @@ var ESQUEMA = {
         ['cambioSinAnexo', 'Cambio sin anexo firmado', 's'], ['plazoRiesgo', 'Plazo en riesgo', 's'],
         ['carpeta', 'Carpeta Drive', 't'], ['notas', 'Notas', 't'],
         ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
+      ],
+      Proyectos: [
+        ['dr', 'Código DR', 't'], ['estado', 'Estado del proyecto', 't'], ['entrega', 'Entrega al Edson', 'f'],
+        ['planos', 'Enlace a planos y detalles', 't'], ['notas', 'Notas de ejecución para el Edson', 't'],
+        ['actualizado', 'Actualizado el', 'fh'], ['usuario', 'Por', 't']
+      ],
+      Materiales: [
+        ['id', 'ID', 't'], ['dr', 'Código DR', 't'], ['estancia', 'Estancia / partida', 't'], ['material', 'Material', 't'],
+        ['proveedor', 'Proveedor', 't'], ['referencia', 'Referencia / modelo', 't'], ['cantidad', 'Cantidad', 'n'],
+        ['unidad', 'Unidad', 't'], ['precio', 'Precio unidad (€)', 'e'], ['aprobado', 'Aprobado por el cliente', 's'],
+        ['fechaAprobado', 'Aprobado el', 'f'], ['ficha', 'Ficha técnica', 't'], ['notas', 'Notas', 't'],
+        ['registro', 'Registrado el', 'fh'], ['usuario', 'Por', 't'], ['archivado', 'Archivado', 's']
       ],
       Leads: [
         ['dr', 'Código DR', 't'], ['alta', 'Fecha de entrada', 'f'], ['nombre', 'Cliente / Lead', 't'],
@@ -128,7 +140,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['financiero/Deudas y fijos', 'ventas/Leads'];
+var CREAR_SI_FALTA = ['financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -157,6 +169,10 @@ var ACCIONES = {
   archivarFijo:  { roles: ['FINANCIERO'] },
   obras:         { roles: ['TECNICA'] },
   guardarObra:   { roles: ['TECNICA'] },
+  proyecto:      { roles: ['TECNICA'] },
+  guardarProyecto: { roles: ['TECNICA'] },
+  guardarMaterial: { roles: ['TECNICA'] },
+  archivarMaterial: { roles: ['TECNICA'] },
   panel:         { roles: [] },
   ventas:        { roles: [] },
   guardarLead:   { roles: [] },
@@ -206,7 +222,8 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_,
+      obras: accObras_, guardarObra: accGuardarObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
+      guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_
     }[accion];
@@ -821,7 +838,8 @@ function accGuardarObra_(u, d) {
   if (!esAdmin) {   // decidido el 06/12/2026: la Fabíola no cambia los datos del cliente
     var actual = leer_('ventas', 'Obras').filter(function (x) { return x.dr === d.dr && !siNo_(x.archivado); })[0];
     if (!actual) throw errorUsuario_('DATOS', 'No encuentro esa obra. Pulsa Actualizar.');
-    d.cliente = actual.cliente; d.direccion = actual.direccion; d.barrio = actual.barrio; d.telefono = undefined;
+    // y desde el mismo día: estado, fechas, horas, costes y presupuesto los decide Fernando en la reunión con el Edson
+    throw errorUsuario_('SIN_PERMISO', 'La ficha de la obra la cambia Fernando. Tú rellenas "Proyecto técnico" y "Materiales".');
   }
   var cliente = texto_(d.cliente, 120);
   if (cliente.length < 3) throw errorUsuario_('DATOS', 'Escribe el cliente como "Apellidos, Nombre".');
@@ -1130,6 +1148,115 @@ function accImportarLeads_(u, d) {
   } finally { lock.releaseLock(); }
   registrar_(u.id, 'Leads importados', String(traidos.length));
   return { traidos: traidos.length, saltados: saltados };
+}
+
+/* ------------------------------------------------------------------ */
+/* PROYECTO TÉCNICO Y MATERIALES (Fabíola)                             */
+/* ------------------------------------------------------------------ */
+
+var ESTADOS_PROYECTO = ['Pendiente', 'En diseño', 'Aprobado por el cliente', 'Entregado al Edson'];
+
+function obraExiste_(dr) {
+  var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === String(dr || '') && !siNo_(x.archivado); })[0];
+  if (!o) throw errorUsuario_('DATOS', 'Elige una obra de la lista.');
+  return o;
+}
+
+/** Proyecto técnico y materiales de una obra. */
+function accProyecto_(u, d) {
+  var o = obraExiste_(d.dr);
+  var p = leer_('ventas', 'Proyectos').filter(function (x) { return x.dr === o.dr; })[0] || {};
+  var mats = leer_('ventas', 'Materiales').filter(function (m) { return m.dr === o.dr && !siNo_(m.archivado); }).map(function (m) {
+    var cant = num_(m.cantidad), precio = num_(m.precio);
+    return { id: m.id, estancia: m.estancia || '', material: m.material || '', proveedor: m.proveedor || '', referencia: m.referencia || '',
+      cantidad: m.cantidad === '' ? '' : cant, unidad: m.unidad || '', precio: m.precio === '' ? '' : precio,
+      total: Math.round(cant * precio * 100) / 100, aprobado: siNo_(m.aprobado), fechaAprobado: fmtFecha_(m.fechaAprobado),
+      ficha: m.ficha || '', notas: m.notas || '' };
+  });
+  return {
+    dr: o.dr, carpeta: o.carpeta || '',
+    proyecto: { estado: p.estado || 'Pendiente', entrega: iso_(p.entrega), planos: p.planos || '', notas: p.notas || '',
+      actualizado: p.actualizado ? Utilities.formatDate(p.actualizado, ZONA, 'dd/MM/yyyy HH:mm') : '' },
+    materiales: mats,
+    totalMateriales: Math.round(mats.reduce(function (t, m) { return t + m.total; }, 0) * 100) / 100,
+    estados: ESTADOS_PROYECTO
+  };
+}
+
+function accGuardarProyecto_(u, d) {
+  var o = obraExiste_(d.dr);
+  var estado = String(d.estado || '');
+  if (ESTADOS_PROYECTO.indexOf(estado) === -1) throw errorUsuario_('DATOS', 'Elige el estado del proyecto.');
+  var entrega = d.entrega ? parseISO_(d.entrega) : '';
+  if (d.entrega && !entrega) throw errorUsuario_('DATOS', 'La fecha de entrega no es correcta.');
+  var planos = texto_(d.planos, 500);
+  if (planos && !/^https:\/\/(drive|docs)\.google\.com\//.test(planos)) throw errorUsuario_('DATOS', 'El enlace de los planos debe ser de Google Drive.');
+  var datos = { estado: estado, entrega: entrega, planos: planos, notas: texto_(d.notas, 2000), actualizado: new Date(), usuario: u.id };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = leer_('ventas', 'Proyectos').filter(function (x) { return x.dr === o.dr; })[0];
+    if (p) actualizarFila_('ventas', 'Proyectos', p._fila, datos);
+    else { datos.dr = o.dr; anadir_('ventas', 'Proyectos', datos); }
+    registrar_(u.id, 'Proyecto técnico', o.dr);
+    return { dr: o.dr };
+  } finally { lock.releaseLock(); }
+}
+
+/** Material elegido con el cliente (con su ficha técnica en la carpeta de la obra). */
+function accGuardarMaterial_(u, d) {
+  var o = obraExiste_(d.dr);
+  var material = texto_(d.material, 160);
+  if (material.length < 2) throw errorUsuario_('DATOS', 'Escribe el material.');
+  var cantidad = d.cantidad === '' || d.cantidad === undefined ? '' : num_(d.cantidad);
+  if (cantidad !== '' && !(cantidad > 0 && cantidad < 1000000)) throw errorUsuario_('DATOS', 'Revisa la cantidad.');
+  var precio = d.precio === '' || d.precio === undefined ? '' : Math.round(num_(d.precio) * 100) / 100;
+  if (precio !== '' && !(precio >= 0 && precio < 1000000)) throw errorUsuario_('DATOS', 'Revisa el precio.');
+  var aprobado = d.aprobado === true || d.aprobado === 'Sí';
+  var bytes = null, tipo = '', ext = '';
+  if (d.ficha) {
+    if (typeof d.ficha !== 'string' || d.ficha.length > 14000000) throw errorUsuario_('DATOS', 'La ficha técnica es demasiado grande (máx. 10 MB).');
+    try { bytes = Utilities.base64Decode(d.ficha); } catch (e) { throw errorUsuario_('DATOS', 'La ficha técnica no se ha podido leer.'); }
+    // Solo PDF (%PDF) o JPEG (FF D8). Se guarda como archivo y nunca se ejecuta.
+    if (bytes.length > 100 && (bytes[0] & 255) === 0x25 && (bytes[1] & 255) === 0x50 && (bytes[2] & 255) === 0x44 && (bytes[3] & 255) === 0x46) { tipo = 'application/pdf'; ext = 'pdf'; }
+    else if (bytes.length > 100 && (bytes[0] & 255) === 0xFF && (bytes[1] & 255) === 0xD8) { tipo = 'image/jpeg'; ext = 'jpg'; }
+    else throw errorUsuario_('DATOS', 'La ficha técnica debe ser un PDF o una foto.');
+  }
+  var datos = { estancia: texto_(d.estancia, 80), material: material, proveedor: texto_(d.proveedor, 80), referencia: texto_(d.referencia, 120),
+    cantidad: cantidad, unidad: texto_(d.unidad, 20), precio: precio, aprobado: aprobado ? 'Sí' : 'No', notas: texto_(d.notas, 500) };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var actual = d.id ? leer_('ventas', 'Materiales').filter(function (m) { return m.id === String(d.id) && m.dr === o.dr && !siNo_(m.archivado); })[0] : null;
+    if (d.id && !actual) throw errorUsuario_('DATOS', 'No encuentro ese material. Pulsa Actualizar.');
+    if (aprobado && !(actual && siNo_(actual.aprobado))) datos.fechaAprobado = parseISO_(iso_(new Date()));
+    if (!aprobado) datos.fechaAprobado = '';
+    var id = actual ? actual.id : 'MT-' + ('0000' + (leer_('ventas', 'Materiales').length + 1)).slice(-5);
+    if (bytes) {
+      var carpeta = subcarpeta_(carpetaObra_(o), 'Materiales');
+      var nombre = o.dr + '_' + id + '_' + (nombreArchivo_(material).slice(0, 40) || 'material') + '.' + ext;
+      datos.ficha = carpeta.createFile(Utilities.newBlob(bytes, tipo, nombre)).getUrl();
+    }
+    if (actual) {
+      actualizarFila_('ventas', 'Materiales', actual._fila, datos);
+    } else {
+      datos.id = id; datos.dr = o.dr; datos.registro = new Date(); datos.usuario = u.id; datos.archivado = 'No';
+      anadir_('ventas', 'Materiales', datos);
+    }
+    registrar_(u.id, actual ? 'Material editado' : 'Material nuevo', id + ' · ' + o.dr);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+function accArchivarMaterial_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var m = buscarPorId_('ventas', 'Materiales', d.id);
+    actualizarFila_('ventas', 'Materiales', m._fila, { archivado: 'Sí' });
+    registrar_(u.id, 'Material archivado', m.id);
+    return { id: m.id };
+  } finally { lock.releaseLock(); }
 }
 
 /** Panel de Fernando. */
