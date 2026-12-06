@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.4 · Primera tanda · deudas y pagos fijos';
+var VERSION = '0.4 · Primera tanda · deudas y pagos fijos · sin datos de ejemplo';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -112,6 +112,9 @@ var ESQUEMA = {
     }
   }
 };
+
+/* Datos de ejemplo: la app ya no los muestra (siguen en la hoja, no se borran). */
+var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
 var CREAR_SI_FALTA = ['financiero/Deudas y fijos'];
@@ -1066,6 +1069,9 @@ function leer_(area, nombre) {
     });
     res.push(o);
   });
+  if (OCULTAR_EJEMPLOS && area !== 'admin' && col.mapa.ejemplo !== undefined) {
+    res = res.filter(function (o) { return !siNo_(o.ejemplo) && !/^DR-EJ-/.test(String(o.dr || '')); });
+  }
   return res;
 }
 

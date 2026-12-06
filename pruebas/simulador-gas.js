@@ -159,6 +159,7 @@ function crearEntorno() {
   for (const f of ['Servidor.gs', 'Instalar.gs']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'apps-script', f), 'utf8'), contexto, { filename: f });
   }
+  contexto.OCULTAR_EJEMPLOS = false; // las pruebas usan las obras de ejemplo A–D
   return { gas: contexto, estado, adminLibro };
 }
 

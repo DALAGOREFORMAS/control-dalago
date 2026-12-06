@@ -105,6 +105,15 @@ assert.ok(r.ok);
 assert.ok(!gas.llamar(s, 'finanzas', {}).datos.fijos.some((x) => x.id === idDeuda));
 ok('archivar una deuda la quita de la pantalla sin borrarla');
 
+gas.OCULTAR_EJEMPLOS = true;
+fz = gas.llamar(s, 'finanzas', {}).datos;
+assert.ok(!fz.pendientes.some((c) => c.ejemplo || /^DR-EJ-/.test(c.dr)), 'sin cobros de ejemplo');
+assert.ok(!fz.pagos.some((p) => p.ejemplo), 'sin pagos de ejemplo');
+assert.ok(fz.pendientes.some((c) => c.concepto === 'Hito final 10 %') === false, 'el cobro de la obra de ejemplo tampoco sale');
+assert.ok(fz.fijos.some((x) => x.concepto === 'Kangoo'), 'lo real (deudas) sigue saliendo');
+gas.OCULTAR_EJEMPLOS = false;
+ok('con los ejemplos ocultos, la pantalla de la Isa sale limpia y lo real se mantiene');
+
 console.log('Fabíola: fichas de obra');
 estado.email = FABIOLA;
 r = gas.llamar({}, 'inicio', {});
