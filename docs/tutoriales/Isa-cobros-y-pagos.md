@@ -47,7 +47,6 @@ Pulsa **+ Cobro previsto** → obra, concepto (ej.: *2º hito – fin de fontane
 
 ## Pestaña RRHH
 Todo lo de personal (fichas, vacaciones, cursos y nóminas) está explicado paso a paso en **Isa-RRHH.md**.
-- **Listo para facturar:** obras con parte de cierre y fotos. Prepara el borrador en Billdu (la app no envía nada) y pulsa **Borrador preparado en Billdu**.
 ## Registro de jornada (pestaña RRHH)
 - Elige el mes y verás la entrada, la salida y las horas de cada persona y día. En rojo, los días sin salida.
 - Si alguien se olvidó de fichar o se equivocó: **Añadir una corrección**, con la persona, el día, la hora real y el **motivo** (obligatorio).
@@ -60,3 +59,7 @@ Todo lo de personal (fichas, vacaciones, cursos y nóminas) está explicado paso
 3. Cuando esté pagado, pulsa **Pagado**.
 4. **Impuestos atrasados o negociados:** pulsa **+ Impuesto atrasado o negociado**, escribe qué es, el importe con recargos y cuándo se va a pagar. Sale el primero, como **PRIORIDAD**, y en rojo en el panel de Fernando. Si Hacienda lo ha dividido en cuotas mensuales, apúntalo en "Deudas y pagos fijos" como deuda.
 5. Las fechas son las habituales para pymes; confírmalas cada año con AMS.
+
+## Listo para facturar (arriba en Cobros y pagos)
+- Aparece cuando el Edson ha validado el parte de cierre con fotos (trabajo terminado).
+- Prepara el borrador en Billdu (la app no envía nada) y pulsa **Borrador preparado en Billdu**.

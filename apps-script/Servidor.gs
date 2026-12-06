@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9 · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.1 · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -211,6 +211,8 @@ var ACCIONES = {
   decidirVacaciones: { roles: ['PRODUCCION'] },
   rrhh:          { roles: ['FINANCIERO'] },
   facturaPreparada: { roles: ['FINANCIERO'] },
+  validarCierre: { roles: ['PRODUCCION'] },
+  cierres:       { roles: ['PRODUCCION'] },
   guardarCompra: { roles: ['PRODUCCION'] },
   comprasTodas:  { roles: ['FINANCIERO'] },
   ponerImporte:  { roles: ['FINANCIERO'] },
@@ -295,7 +297,7 @@ function llamar(ctx, accion, datos) {
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
-      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -646,7 +648,7 @@ function accFinanzas_() {
       porRevisar: porRevisar,
       deudaPendiente: suma(fijos.filter(function (x) { return x.tipo === 'Deuda'; }), 'pendiente')
     },
-    pendientes: pendientes, recibidos: recibidos, pagos: pagos, bancos: bancos,
+    pendientes: pendientes, recibidos: recibidos, pagos: pagos, bancos: bancos, listos: listosParaFacturar_(),
     fijos: fijos.map(function (x) { var y = {}; Object.keys(x).forEach(function (k) { if (k !== 'cargos') y[k] = x[k]; }); return y; })
   };
 }
@@ -1910,10 +1912,37 @@ function accSubirNomina_(u, d) {
   } finally { lock.releaseLock(); }
 }
 
-/** Obras con parte de cierre (con fotos) y factura aún sin preparar: "listo para facturar" (regla de negocio). */
+/*
+ * Facturar (decidido por Fernando el 06/12/2026): el operario manda el parte de cierre con fotos;
+ * el Edson (o Fernando) lo valida: "trabajo terminado"; solo entonces la Isa lo ve "listo para facturar".
+ * Columna "Factura preparada" de Partes: No → Validado → Sí (o Rechazado).
+ */
+function cierresPorValidar_() {
+  var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
+  return leer_('produccion', 'Partes').filter(function (p) {
+    return siNo_(p.cierre) && !siNo_(p.archivado) && num_(p.numFotos) >= 2 && (p.facturado === 'No' || p.facturado === '' || p.facturado === null);
+  }).map(function (p) { var o = obras[p.dr] || {}; return { id: p.id, dr: p.dr, nombre: o.dr ? nombreCortoObra_(o) : p.dr, quien: p.nombre, fecha: fmtFecha_(p.fecha), trabajo: p.trabajo, fotos: String(p.fotos || '').split(' ').filter(String) }; });
+}
+
+/** El Edson (o Fernando) valida o rechaza el parte de cierre. */
+function accValidarCierre_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = buscarPorId_('produccion', 'Partes', d.id);
+    if (!siNo_(p.cierre)) throw errorUsuario_('DATOS', 'Ese parte no es de cierre.');
+    if (p.facturado === 'Validado' || siNo_(p.facturado)) throw errorUsuario_('DATOS', 'Ya está validado.');
+    var ok = d.validar === true;
+    actualizarFila_('produccion', 'Partes', p._fila, { facturado: ok ? 'Validado' : 'Rechazado' });
+    registrar_(u.id, ok ? 'Cierre validado' : 'Cierre rechazado', p.id + ' · ' + p.dr);
+    return { id: p.id, estado: ok ? 'Validado' : 'Rechazado' };
+  } finally { lock.releaseLock(); }
+}
+
+/** Obras con parte de cierre validado por el Edson y factura aún sin preparar: "listo para facturar". */
 function listosParaFacturar_() {
   var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
-  return leer_('produccion', 'Partes').filter(function (p) { return siNo_(p.cierre) && !siNo_(p.facturado) && !siNo_(p.archivado) && num_(p.numFotos) >= 2; })
+  return leer_('produccion', 'Partes').filter(function (p) { return siNo_(p.cierre) && p.facturado === 'Validado' && !siNo_(p.archivado) && num_(p.numFotos) >= 2; })
     .map(function (p) { var o = obras[p.dr] || {}; return { id: p.id, dr: p.dr, nombre: o.dr ? nombreCortoObra_(o) : p.dr, fecha: fmtFecha_(p.fecha), trabajo: p.trabajo, fotos: String(p.fotos || '').split(' ').filter(String) }; });
 }
 
@@ -1924,6 +1953,7 @@ function accFacturaPreparada_(u, d) {
   try {
     var p = buscarPorId_('produccion', 'Partes', d.id);
     if (!siNo_(p.cierre)) throw errorUsuario_('DATOS', 'Solo se factura tras el parte de cierre.');
+    if (p.facturado !== 'Validado') throw errorUsuario_('DATOS', 'El Edson todavía no ha validado este cierre.');
     actualizarFila_('produccion', 'Partes', p._fila, { facturado: 'Sí' });
     registrar_(u.id, 'Factura preparada en Billdu', p.dr);
     return { id: p.id };
@@ -2311,7 +2341,8 @@ function accPanel_() {
   margenes.filter(function (m) { return !m.terminada && m.pct !== null && m.pct < 10; }).forEach(function (m) {
     accion.push({ persona: 'Fernando', texto: m.dr + ': margen previsto del ' + String(m.pct).replace('.', ',') + ' % (coste estimado ' + Math.round(m.costeFinal) + ' €)', nivel: m.pct < 0 ? 'rojo' : 'ambar' });
   });
-  listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (parte de cierre con fotos): preparar borrador en Billdu', nivel: 'ambar' }); });
+  cierresPorValidar_().forEach(function (l) { accion.push({ persona: 'Edson', texto: l.dr + ': parte de cierre de ' + l.quien + ' por validar (¿trabajo terminado?)', nivel: 'ambar' }); });
+  listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (cierre validado por el Edson): preparar borrador en Billdu', nivel: 'ambar' }); });
   var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
   if (vacPend) accion.push({ persona: 'Edson', texto: vacPend + ' petición(es) de días por aprobar', nivel: 'ambar' });
   avisosRrhh_(hoy).forEach(function (a) { accion.push(a); });

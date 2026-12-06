@@ -38,3 +38,9 @@ Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún n
 - **Una obra no aparece en la lista:** avisa a Fernando o a la Fabíola.
 
 **Importante:** tú pones el importe de tus compras; la oficina (Isa o Fernando) lo compara con la foto del ticket y da el OK. La app no te enseña márgenes ni datos de otras áreas.
+
+## Partes de cierre por validar (desde ya, aunque estés en la semana 1)
+- Cuando un operario termina un trabajo y manda el **parte de cierre con fotos**, te sale arriba un recuadro azul: **Partes de cierre por validar**.
+- Mira las fotos. Si está terminado de verdad, pulsa **Terminado: se puede facturar** y le llega a la Isa para preparar la factura.
+- Si falta algo, pulsa **Falta algo**: el operario tendrá que mandar otro parte de cierre cuando lo acabe.
+- Solo tú (o Fernando) podéis dar una obra por terminada para facturar.

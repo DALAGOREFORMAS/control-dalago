@@ -9,7 +9,7 @@ Fernando te manda **un enlace y un PIN** por WhatsApp (en dos mensajes). Guarda 
 4. Pulsa **Enviar parte**. Debajo verás tus partes de los últimos 30 días.
 
 ## Cuando terminas un trabajo
-- Marca **Parte de cierre** y pon **al menos 2 fotos** del trabajo terminado. Sin ese parte no se puede facturar al cliente.
+- Marca **Parte de cierre** y pon **al menos 2 fotos** del trabajo terminado. Le llega al Edson, que lo revisa. Sin ese parte validado no se puede facturar al cliente.
 
 ## Pedir vacaciones o días libres, ver tus cursos y tus nóminas
 1. Pulsa la pestaña **Mis días y nóminas** (o el botón **Pedir vacaciones / días libres** del parte).

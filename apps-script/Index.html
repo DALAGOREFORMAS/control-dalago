@@ -359,6 +359,14 @@ function pCobros(c) {
       kpi('Compras por revisar', String(r.porRevisar), r.porRevisar ? 'Pestaña "Importes de compras"' : '<span class="txt-verde">Todo revisado</span>') +
       '</div>';
 
+    // Listo para facturar (cierre validado por el Edson)
+    if ((f.listos || []).length) html += '<div class="tarjeta" style="border:2px solid var(--azul)"><h2>Listo para facturar</h2><p class="muted">El Edson ha validado que el trabajo está terminado. Prepara el borrador en Billdu (la app no envía nada) y márcalo.</p>' +
+      f.listos.map(function (l) {
+        return '<div class="item" data-id="' + esc(l.id) + '"><div class="fila"><strong>' + esc(l.nombre) + '</strong><span class="etiqueta pend">Cierre ' + esc(l.fecha) + '</span></div>' +
+          '<div>' + esc(l.trabajo) + '</div><div class="muted">' + l.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
+          '<button class="btn peq b-fact" type="button" style="margin-top:.4rem">Borrador preparado en Billdu</button></div>';
+      }).join('') + '</div>';
+
     // Saldos de los bancos
     var ultimo = {}; f.bancos.forEach(function (b) { ultimo[b.banco] = b; });
     html += '<div class="tarjeta"><h2>Saldo de los bancos hoy</h2>' +
@@ -427,6 +435,14 @@ function pCobros(c) {
         '</tbody></table></div>' : '<p class="muted">Todavía nada.</p>') + '</div>';
     c.innerHTML = html;
 
+    Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {
+      b.onclick = function () {
+        if (!confirm('¿Ya has preparado el borrador de esta factura en Billdu?')) return;
+        b.disabled = true;
+        api('facturaPreparada', { id: b.closest('.item').dataset.id }).then(function () { toast('Marcada'); abrir('cobros'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
     $('f-saldos').onsubmit = function (ev) {
       ev.preventDefault();
       var saldos = {}, alguno = false;
@@ -966,7 +982,7 @@ function pPersonal(c) {
 /* ===================== EQUIPO (Edson y Fernando) ===================== */
 function pEquipo(c) {
   api('equipo').then(function (r) {
-    var html = '<div class="tarjeta"><h2>Hoy</h2>' +
+    var html = '<div id="cierres-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
       (r.operarios.length ? r.operarios.map(function (o) { return '<span class="etiqueta" style="margin:.2rem;' + (o.hoy ? 'background:#E6F4EA;color:var(--verde)' : '') + '">' + (o.hoy ? '✓ ' : '… ') + esc(o.nombre) + '</span>'; }).join('') + '<p class="muted">✓ = ya ha enviado el parte de hoy.</p>'
         : '<p class="muted">No hay operarios activos. Se activan en la hoja Usuarios (columna Activo = Sí).</p>') + '</div>';
     if (r.avisosFormacion && r.avisosFormacion.length) {
@@ -994,6 +1010,7 @@ function pEquipo(c) {
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
       }).join('') : '<p class="muted">Todavía no hay partes.</p>') + '</div>';
     c.innerHTML = html;
+    cierresPorValidar($('cierres-val'));
     Array.prototype.forEach.call(c.querySelectorAll('.b-si, .b-no'), function (b) {
       b.onclick = function () {
         var si = b.classList.contains('b-si');
@@ -1059,13 +1076,6 @@ function pRrhh(c) {
         r.vacaciones.map(function (v) { return '<tr><td>' + esc(v.nombre) + '<br><span class="muted">pedida ' + esc(v.pedida) + '</span></td><td>' + esc(v.tipo) + (v.motivo ? '<br><span class="muted">' + esc(v.motivo) + '</span>' : '') + '</td><td>' + esc(v.desde) + (v.hasta !== v.desde ? ' → ' + esc(v.hasta) : '') + '</td><td class="num">' + v.dias + '</td><td><strong>' + esc(v.estado) + '</strong></td></tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">Todavía no hay peticiones.</p>') + '</div>';
 
-    // 6) Listo para facturar
-    html += '<div class="tarjeta"><h2>Listo para facturar</h2><p class="muted">Obras con parte de cierre y fotos. Prepara el borrador en Billdu (la app no envía nada) y márcalo.</p>' +
-      (r.listos.length ? r.listos.map(function (l) {
-        return '<div class="item" data-id="' + esc(l.id) + '"><div class="fila"><strong>' + esc(l.nombre) + '</strong><span class="etiqueta pend">Cierre ' + esc(l.fecha) + '</span></div>' +
-          '<div>' + esc(l.trabajo) + '</div><div class="muted">' + l.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
-          '<button class="btn peq b-fact" type="button" style="margin-top:.4rem">Borrador preparado en Billdu</button></div>';
-      }).join('') : '<p class="txt-verde">✓ Nada pendiente de facturar.</p>') + '</div>';
     html += '<div class="tarjeta"><div class="fila"><h2>Registro de jornada</h2><input type="month" id="j-mes" style="max-width:180px"></div><div id="j-tabla"><span class="girando oscuro"></span></div></div>';
     c.innerHTML = html;
 
@@ -1184,14 +1194,6 @@ function pRrhh(c) {
     };
     $('j-mes').onchange = function () { cargarJornada(this.value); };
     cargarJornada('');
-    Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {
-      b.onclick = function () {
-        if (!confirm('¿Ya has preparado el borrador de esta factura en Billdu?')) return;
-        b.disabled = true;
-        api('facturaPreparada', { id: b.closest('.item').dataset.id }).then(function () { toast('Marcada'); abrir('rrhh'); })
-          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
-      };
-    });
   }).catch(function (e) { errorEn(c, e); });
 }
 
@@ -1358,6 +1360,29 @@ function pPronto(c) {
   c.innerHTML = '<div class="tarjeta"><h2>Hola, ' + esc(u.nombre) + '</h2><p>Ya tienes acceso a Control Dalago.</p><p>' + txt + '</p></div>';
 }
 
+/* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
+function cierresPorValidar(cont) {
+  api('cierres').then(function (r) {
+    if (!r.cierres.length) { cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div class="tarjeta" style="border:2px solid var(--azul)"><h2>Partes de cierre por validar</h2>' +
+      '<p class="muted">Mira las fotos. Si el trabajo está terminado, pulsa "Terminado: se puede facturar" y le llega a la Isa.</p>' +
+      r.cierres.map(function (l) {
+        return '<div class="item" data-id="' + esc(l.id) + '"><div class="fila"><strong>' + esc(l.nombre) + '</strong><span class="muted">' + esc(l.quien) + ' · ' + esc(l.fecha) + '</span></div>' +
+          '<div>' + esc(l.trabajo) + '</div><div class="muted">' + l.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
+          '<div style="margin-top:.4rem"><button class="btn peq b-val" type="button">Terminado: se puede facturar</button> <button class="btn peq sec b-rech" type="button">Falta algo</button></div></div>';
+      }).join('') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-val, .b-rech'), function (b) {
+      b.onclick = function () {
+        var ok = b.classList.contains('b-val');
+        if (!confirm(ok ? '¿El trabajo está terminado y se puede facturar?' : '¿Falta algo? El operario tendrá que mandar otro parte de cierre.')) return;
+        b.disabled = true;
+        api('validarCierre', { id: b.closest('.item').dataset.id, validar: ok }).then(function () { toast(ok ? 'Validado: le llega a la Isa' : 'Marcado: falta algo'); cierresPorValidar(cont); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
 /* ================================================================
    PANTALLA: COMPRAS (Edson) — sin euros
    ================================================================ */
@@ -1365,7 +1390,7 @@ function pCompra(c) {
   var d = estado.inicio;
   estado.fotos = [];
   var obras = d.obras || [];
-  var html = '' +
+  var html = '<div id="cierres-val"></div>' +
     '<div class="tarjeta"><h2>Nueva compra</h2>' +
     '<div id="compra-ok" class="aviso ok oculto"></div>' +
     '<form id="f-compra" autocomplete="off">' +
@@ -1401,6 +1426,7 @@ function pCompra(c) {
     '</form></div>' +
     '<div class="tarjeta"><h2>Mis últimas compras</h2><div id="mis-compras"><span class="girando oscuro"></span></div></div>';
   c.innerHTML = html;
+  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') cierresPorValidar($('cierres-val'));
 
   $('c-prov').onchange = function () { $('c-prov-otro').classList.toggle('oculto', this.value !== '__otro'); if (this.value === '__otro') $('c-prov-otro').focus(); };
   $('c-pago').onchange = function () {
