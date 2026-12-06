@@ -113,6 +113,20 @@ async function preparar(pagina, enlace) {
   comprobar(/Vencido: 16\.420\s€/.test(textoPanel), 'cobros vencidos: 16.420 €');
   await pf.screenshot({ path: path.join(SALIDA, '5-fernando-panel.png'), fullPage: true });
 
+  await pf.click('nav button[data-p=ventas]');
+  await pf.waitForSelector('#b-nuevo-lead');
+  await pf.click('#b-nuevo-lead');
+  await pf.fill('#f-lead input[name=nombre]', 'Cristian Méndez');
+  await pf.selectOption('#f-lead select[name=origen]', 'Kubik');
+  await pf.fill('#f-lead input[name=servicio]', 'Reforma integral');
+  await pf.selectOption('#f-lead select[name=estado]', 'Presupuesto enviado');
+  await pf.fill('#f-lead input[name=fechaEnvio]', gas.sumarDias_(gas.iso_(new Date()), -2));
+  await pf.fill('#f-lead input[name=importe]', '30.250');
+  await pf.click('#f-lead button[type=submit]');
+  await pf.waitForSelector('.b-llamada');
+  comprobar(/Llamada de seguimiento 1 de 3/.test(await pf.textContent('#contenido')), 'Ventas: crea un lead con presupuesto enviado y sale en "Hoy toca llamar"');
+  await pf.screenshot({ path: path.join(SALIDA, '10-fernando-ventas.png'), fullPage: true });
+
   await pf.click('nav button[data-p=revisar]');
   await pf.waitForSelector('.importe-form');
   comprobar((await pf.inputValue('.importe-form input')) === '23,85', 'la compra llega con el importe que puso el Edson, para que Fernando o la Isa lo confirmen');

@@ -120,14 +120,14 @@ r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
 assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras']);
 ok('la Fabíola entra con su cuenta de empresa y solo ve "Fichas de obra"');
-for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'guardarFijo', 'archivarFijo', 'comprasTodas', 'crearEnlace']) {
+for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'guardarFijo', 'archivarFijo', 'comprasTodas', 'crearEnlace', 'ventas', 'guardarLead', 'ganarLead', 'importarLeads']) {
   assert.strictEqual(gas.llamar({}, acc, {}).codigo, 'SIN_PERMISO', acc);
 }
 ok('la Fabíola no puede ver bancos, cobros, panel CEO ni accesos');
 r = gas.llamar({}, 'obras', {});
 assert.ok(r.ok);
 assert.strictEqual(r.datos.obras.length, 4);
-assert.match(r.datos.siguiente, /^DR-\d{4}-001$/);
+assert.match(r.datos.siguiente, /^DR-\d{4}-\d{3}$/);
 const sig = r.datos.siguiente;
 r = gas.llamar({}, 'guardarObra', { cliente: 'Martínez Ruiz, Ana', barrio: 'San Blas', estado: 'Nada' });
 assert.ok(!r.ok && /estado/.test(r.mensaje));

@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.4 · Primera tanda · deudas y pagos fijos · sin datos de ejemplo';
+var VERSION = '0.5 · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -64,6 +64,17 @@ var ESQUEMA = {
         ['otrosGastos', 'Otros gastos (€)', 'e'],
         ['cambioSinAnexo', 'Cambio sin anexo firmado', 's'], ['plazoRiesgo', 'Plazo en riesgo', 's'],
         ['carpeta', 'Carpeta Drive', 't'], ['notas', 'Notas', 't'],
+        ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
+      ],
+      Leads: [
+        ['dr', 'Código DR', 't'], ['alta', 'Fecha de entrada', 'f'], ['nombre', 'Cliente / Lead', 't'],
+        ['telefono', 'Teléfono', 't'], ['email', 'Correo', 't'], ['origen', 'Origen', 't'],
+        ['servicio', 'Obra / Servicio', 't'], ['zona', 'Zona / dirección', 't'], ['valor', 'Valor estimado (€)', 'e'],
+        ['estado', 'Estado', 't'], ['fechaVisita', 'Fecha de visita', 'f'], ['fechaEnvio', 'Presupuesto enviado el', 'f'],
+        ['importe', 'Importe presupuesto (€)', 'e'], ['llamadas', 'Llamadas de seguimiento hechas', 'n'],
+        ['proxima', 'Próxima acción', 't'], ['proximaFecha', 'Fecha próxima acción', 'f'],
+        ['fechaCierre', 'Fecha de cierre', 'f'], ['motivo', 'Motivo si se pierde', 't'],
+        ['observaciones', 'Observaciones', 't'], ['idCliente', 'ID cliente', 't'], ['importado', 'Importado de', 't'],
         ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
       ]
     }
@@ -117,11 +128,11 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['financiero/Deudas y fijos'];
+var CREAR_SI_FALTA = ['financiero/Deudas y fijos', 'ventas/Leads'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
-  ADMIN: ['panel', 'cobros', 'revisar', 'obras', 'compra', 'accesos'],
+  ADMIN: ['panel', 'ventas', 'cobros', 'revisar', 'obras', 'compra', 'accesos'],
   PRODUCCION: ['compra'],
   FINANCIERO: ['cobros', 'revisar'],
   TECNICA: ['obras'],
@@ -147,6 +158,11 @@ var ACCIONES = {
   obras:         { roles: ['TECNICA'] },
   guardarObra:   { roles: ['TECNICA'] },
   panel:         { roles: [] },
+  ventas:        { roles: [] },
+  guardarLead:   { roles: [] },
+  llamadaHecha:  { roles: [] },
+  ganarLead:     { roles: [] },
+  importarLeads: { roles: [] },
   usuarios:      { roles: [] },
   crearEnlace:   { roles: [] }
 };
@@ -190,7 +206,9 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_
+      obras: accObras_, guardarObra: accGuardarObra_,
+      ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
+      ganarLead: accGanarLead_, importarLeads: accImportarLeads_
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
   } catch (err) {
@@ -759,19 +777,28 @@ function accObras_() {
         notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo)
       };
     }),
-    siguiente: siguienteDR_(obras)
+    siguiente: siguienteDR_()
   };
 }
 
-function siguienteDR_(obras) {
-  var hoy = iso_(new Date());
-  var anio = Number(hoy.slice(0, 4));
-  if (hoy.slice(5, 7) === '12') anio = anio + 1; // en diciembre ya se numeran las obras del año siguiente (DR-2027-001)
-  var max = 0;
-  obras.forEach(function (o) {
-    var m = String(o.dr).match(/^DR-(\d{4})-(\d{3})$/);
-    if (m && Number(m[1]) === anio) max = Math.max(max, Number(m[2]));
-  });
+/* Último número DR ya usado fuera de la app (carpetas de Drive creadas a mano). */
+var DR_YA_USADOS = { 2026: 3 };
+
+/**
+ * Siguiente código DR del año en curso (decidido por Fernando el 06/12/2026:
+ * DR-2026 hasta el 31/12 y DR-2027 desde el 1/1). Mira obras y leads, archivados incluidos.
+ */
+function siguienteDR_() {
+  var anio = Number(iso_(new Date()).slice(0, 4));
+  var max = DR_YA_USADOS[anio] || 0;
+  var mirar = function (lista) {
+    lista.forEach(function (o) {
+      var m = String(o.dr).match(/^DR-(\d{4})-(\d{3})$/);
+      if (m && Number(m[1]) === anio) max = Math.max(max, Number(m[2]));
+    });
+  };
+  mirar(leer_('ventas', 'Obras'));
+  mirar(leer_('ventas', 'Leads'));
   return 'DR-' + anio + '-' + ('00' + (max + 1)).slice(-3);
 }
 
@@ -810,12 +837,278 @@ function accGuardarObra_(u, d) {
       registrar_(u.id, 'Ficha de obra editada', o.dr);
       return { dr: o.dr };
     }
-    var dr = siguienteDR_(obras.filter(function (x) { return x.dr; }));
+    var dr = siguienteDR_();
     datos.dr = dr; datos.ejemplo = ''; datos.archivado = '';
     anadir_('ventas', 'Obras', datos);
     registrar_(u.id, 'Ficha de obra nueva', dr);
     return { dr: dr };
   } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* VENTAS (solo Fernando): leads, visitas, presupuestos y seguimiento  */
+/* ------------------------------------------------------------------ */
+
+var ESTADOS_LEAD = ['Lead', 'Visita agendada', 'Visita hecha', 'Proyecto', 'Presupuesto enviado', 'En espera', 'Ganado', 'Perdido'];
+var ORIGENES_LEAD = ['Kubik', 'DAMI', 'Web / landing page', 'Recomendado', 'Instagram', 'Google', 'Cliente anterior', 'Otro'];
+var MOTIVOS_PERDIDO = ['Precio', 'No contesta', 'Se va con otro', 'Lo deja para más adelante', 'No era viable', 'Otro'];
+var SEGUIMIENTO_DIAS = [2, 7, 15];   // llamadas tras enviar el presupuesto (regla de negocio)
+var DIAS_PERDIDO = 30;               // 30 días sin respuesta = proponer perdido
+var HOJA_LEADS_ANTIGUA = '1IQoNe5GndH8jy-RsVrzEzLjiN7RPhs5fPHqjGGLFqqc'; // Control_Leads_Ventas_DALAGO (solo lectura)
+
+/** Próxima llamada de seguimiento, o la próxima acción que puso Fernando. */
+function tocaLead_(l, hoy) {
+  var r = { fecha: '', que: '', perdidoPropuesto: false };
+  if (l.estado === 'Presupuesto enviado' && iso_(l.fechaEnvio)) {
+    var envio = iso_(l.fechaEnvio);
+    var hechas = Math.max(0, Math.round(num_(l.llamadas)));
+    if (hechas < SEGUIMIENTO_DIAS.length) {
+      r.fecha = sumarDias_(envio, SEGUIMIENTO_DIAS[hechas]);
+      r.que = 'Llamada de seguimiento ' + (hechas + 1) + ' de ' + SEGUIMIENTO_DIAS.length + ' (presupuesto)';
+    }
+    if (sumarDias_(envio, DIAS_PERDIDO) <= hoy) r.perdidoPropuesto = true;
+  }
+  var manual = iso_(l.proximaFecha);
+  if (manual && (!r.fecha || manual < r.fecha)) { r.fecha = manual; r.que = l.proxima || 'Próxima acción'; }
+  return r;
+}
+
+function leadParaPantalla_(l, hoy) {
+  var t = tocaLead_(l, hoy);
+  return {
+    dr: l.dr, alta: fmtFecha_(l.alta), altaISO: iso_(l.alta), nombre: l.nombre || '', telefono: l.telefono || '', email: l.email || '',
+    origen: l.origen || '', servicio: l.servicio || '', zona: l.zona || '', valor: num_(l.valor), estado: l.estado || 'Lead',
+    fechaVisita: iso_(l.fechaVisita), fechaEnvio: iso_(l.fechaEnvio), importe: num_(l.importe), llamadas: Math.round(num_(l.llamadas)),
+    proxima: l.proxima || '', proximaFecha: iso_(l.proximaFecha), motivo: l.motivo || '', observaciones: l.observaciones || '',
+    fechaCierre: iso_(l.fechaCierre), toca: t.fecha, tocaTexto: t.fecha ? fmtFecha_(parseISO_(t.fecha)) : '', tocaQue: t.que,
+    perdidoPropuesto: t.perdidoPropuesto, obraCreada: false
+  };
+}
+
+/** Pantalla de Ventas: leads, "hoy toca llamar" y resumen (embudo, cierre, origen, motivos). */
+function accVentas_() {
+  var hoy = iso_(new Date());
+  var mes = hoy.slice(0, 7);
+  var obras = leer_('ventas', 'Obras');
+  var drObras = {}; obras.forEach(function (o) { drObras[o.dr] = true; });
+  var todos = leer_('ventas', 'Leads').filter(function (l) { return l.dr && !siNo_(l.archivado); });
+  var leads = todos.map(function (l) {
+    var x = leadParaPantalla_(l, hoy); x.obraCreada = !!drObras[l.dr]; return x;
+  });
+  var abiertos = leads.filter(function (l) { return l.estado !== 'Ganado' && l.estado !== 'Perdido'; });
+  var hoyToca = abiertos.filter(function (l) { return (l.toca && l.toca <= hoy) || l.perdidoPropuesto; })
+    .sort(function (a, b) { return (a.toca || '9') < (b.toca || '9') ? -1 : 1; });
+  var embudo = ESTADOS_LEAD.map(function (e) {
+    var ls = leads.filter(function (l) { return l.estado === e; });
+    return { estado: e, cantidad: ls.length, valor: ls.reduce(function (t, l) { return t + (l.importe || l.valor); }, 0) };
+  });
+  var ganados = leads.filter(function (l) { return l.estado === 'Ganado'; });
+  var perdidos = leads.filter(function (l) { return l.estado === 'Perdido'; });
+  var delMes = function (l, k) { return String(l[k] || '').slice(0, 7) === mes; };
+  var conVisita = leads.filter(function (l) { return l.fechaVisita && l.fechaVisita <= hoy; });
+  var origenes = {};
+  leads.forEach(function (l) {
+    var o = l.origen || 'Sin origen';
+    origenes[o] = origenes[o] || { origen: o, total: 0, ganados: 0, perdidos: 0 };
+    origenes[o].total++;
+    if (l.estado === 'Ganado') origenes[o].ganados++;
+    if (l.estado === 'Perdido') origenes[o].perdidos++;
+  });
+  var motivos = {};
+  perdidos.forEach(function (l) { var m = l.motivo || 'Sin motivo'; motivos[m] = (motivos[m] || 0) + 1; });
+  return {
+    leads: leads.sort(function (a, b) { return a.altaISO < b.altaISO ? 1 : -1; }),
+    hoyToca: hoyToca,
+    resumen: {
+      abiertos: abiertos.length,
+      nuevosMes: leads.filter(function (l) { return delMes(l, 'altaISO'); }).length,
+      visitasMes: conVisita.filter(function (l) { return delMes(l, 'fechaVisita'); }).length,
+      visitasSinVenta: conVisita.filter(function (l) { return l.estado === 'Perdido'; }).length,
+      ganadosMes: ganados.filter(function (l) { return delMes(l, 'fechaCierre'); }).length,
+      vendidoMes: ganados.filter(function (l) { return delMes(l, 'fechaCierre'); }).reduce(function (t, l) { return t + l.importe; }, 0),
+      cierre: (ganados.length + perdidos.length) ? Math.round(ganados.length / (ganados.length + perdidos.length) * 100) : null,
+      enviadoPendiente: leads.filter(function (l) { return l.estado === 'Presupuesto enviado'; }).reduce(function (t, l) { return t + l.importe; }, 0)
+    },
+    embudo: embudo,
+    origenes: Object.keys(origenes).map(function (k) { return origenes[k]; }).sort(function (a, b) { return b.total - a.total; }),
+    motivos: Object.keys(motivos).map(function (k) { return { motivo: k, cantidad: motivos[k] }; }),
+    listas: { estados: ESTADOS_LEAD, origenes: ORIGENES_LEAD, motivos: MOTIVOS_PERDIDO },
+    siguiente: siguienteDR_()
+  };
+}
+
+/** Nuevo lead (crea también el cliente y su código DR) o edición de uno existente. */
+function accGuardarLead_(u, d) {
+  var nombre = texto_(d.nombre, 120);
+  if (nombre.length < 2) throw errorUsuario_('DATOS', 'Escribe el nombre del cliente.');
+  var estado = String(d.estado || 'Lead');
+  if (ESTADOS_LEAD.indexOf(estado) === -1) throw errorUsuario_('DATOS', 'Elige el estado.');
+  if (estado === 'Ganado') throw errorUsuario_('DATOS', 'Para marcarlo como ganado usa el botón "Ganado → crear obra".');
+  var fecha = function (v, que) {
+    if (!v) return '';
+    var f = parseISO_(v); if (!f) throw errorUsuario_('DATOS', 'La fecha de ' + que + ' no es correcta.'); return f;
+  };
+  var euros = function (v, que) {
+    if (v === '' || v === null || v === undefined) return '';
+    var n = Math.round(num_(v) * 100) / 100; if (!(n >= 0 && n < 100000000)) throw errorUsuario_('DATOS', 'Revisa ' + que + '.'); return n;
+  };
+  var datos = {
+    nombre: nombre, telefono: texto_(d.telefono, 30), email: texto_(d.email, 120), origen: texto_(d.origen, 60),
+    servicio: texto_(d.servicio, 120), zona: texto_(d.zona, 160), valor: euros(d.valor, 'el valor estimado'), estado: estado,
+    fechaVisita: fecha(d.fechaVisita, 'visita'), fechaEnvio: fecha(d.fechaEnvio, 'envío del presupuesto'),
+    importe: euros(d.importe, 'el importe del presupuesto'), proxima: texto_(d.proxima, 160),
+    proximaFecha: fecha(d.proximaFecha, 'la próxima acción'), observaciones: texto_(d.observaciones, 1000)
+  };
+  if (estado === 'Presupuesto enviado' && !datos.fechaEnvio) throw errorUsuario_('DATOS', 'Pon la fecha en que se envió el presupuesto.');
+  if (estado === 'Perdido') {
+    var motivo = String(d.motivo || '');
+    if (MOTIVOS_PERDIDO.indexOf(motivo) === -1) throw errorUsuario_('DATOS', 'Elige por qué se ha perdido.');
+    datos.motivo = motivo;
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (d.dr) {
+      var l = buscarLead_(d.dr);
+      if (l.estado === 'Ganado') throw errorUsuario_('DATOS', 'Este lead ya es obra: cámbialo en Fichas de obra.');
+      if (estado === 'Perdido' && l.estado !== 'Perdido') datos.fechaCierre = parseISO_(iso_(new Date()));
+      if (estado !== 'Perdido') { datos.motivo = ''; datos.fechaCierre = ''; }
+      if (estado === 'Presupuesto enviado' && iso_(l.fechaEnvio) !== iso_(datos.fechaEnvio)) datos.llamadas = 0;
+      actualizarFila_('ventas', 'Leads', l._fila, datos);
+      registrar_(u.id, 'Lead editado', l.dr);
+      return { dr: l.dr };
+    }
+    var dr = siguienteDR_();
+    datos.dr = dr;
+    datos.alta = fecha(d.alta, 'entrada') || parseISO_(iso_(new Date()));
+    datos.llamadas = 0; datos.ejemplo = 'No'; datos.archivado = 'No';
+    if (estado === 'Perdido') datos.fechaCierre = parseISO_(iso_(new Date()));
+    datos.idCliente = nuevoCliente_(datos);
+    anadir_('ventas', 'Leads', datos);
+    registrar_(u.id, 'Lead nuevo', dr);
+    return { dr: dr };
+  } finally { lock.releaseLock(); }
+}
+
+function buscarLead_(dr) {
+  var ls = leer_('ventas', 'Leads');
+  for (var i = 0; i < ls.length; i++) if (ls[i].dr === String(dr) && !siNo_(ls[i].archivado)) return ls[i];
+  throw errorUsuario_('DATOS', 'No encuentro ese lead. Pulsa Actualizar.');
+}
+
+/** Crea la ficha del cliente (pestaña Clientes) y devuelve su ID. */
+function nuevoCliente_(l) {
+  var max = 0;
+  leer_('ventas', 'Clientes').forEach(function (c) { var m = /^CL-(\d+)$/.exec(String(c.id)); if (m) max = Math.max(max, Number(m[1])); });
+  var id = 'CL-' + ('0000' + (max + 1)).slice(-4);
+  anadir_('ventas', 'Clientes', { id: id, apellidos: '', nombre: l.nombre, telefono: l.telefono, email: l.email,
+    barrio: l.zona, origen: l.origen, alta: l.alta, ejemplo: 'No', archivado: 'No' });
+  return id;
+}
+
+/** Fernando apunta que ha hecho la llamada de seguimiento que tocaba. */
+function accLlamadaHecha_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var l = buscarLead_(d.dr);
+    if (l.estado !== 'Presupuesto enviado') throw errorUsuario_('DATOS', 'Solo hay llamadas de seguimiento con el presupuesto enviado.');
+    var n = Math.round(num_(l.llamadas)) + 1;
+    var cambios = { llamadas: n };
+    var nota = texto_(d.nota || '', 300);
+    if (nota) cambios.observaciones = (l.observaciones ? l.observaciones + ' | ' : '') + fmtFecha_(new Date()) + ': ' + nota;
+    actualizarFila_('ventas', 'Leads', l._fila, cambios);
+    registrar_(u.id, 'Llamada de seguimiento', l.dr);
+    return { dr: l.dr, llamadas: n };
+  } finally { lock.releaseLock(); }
+}
+
+/** Ganado: el lead pasa a ficha de obra con el mismo código DR (y su carpeta en Drive). */
+function accGanarLead_(u, d) {
+  var importe = Math.round(num_(d.importe) * 100) / 100;
+  if (!(importe > 0 && importe < 100000000)) throw errorUsuario_('DATOS', 'Escribe el importe aceptado del presupuesto.');
+  var firma = parseISO_(d.firma || iso_(new Date()));
+  if (!firma) throw errorUsuario_('DATOS', 'La fecha de firma no es correcta.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var l = buscarLead_(d.dr);
+    if (l.estado === 'Ganado') throw errorUsuario_('DATOS', 'Este lead ya es obra.');
+    if (leer_('ventas', 'Obras').some(function (o) { return o.dr === l.dr; })) throw errorUsuario_('DATOS', 'Ya hay una obra con el código ' + l.dr + '.');
+    var estados = listas_().estadoObra;
+    var obra = { dr: l.dr, cliente: l.nombre, idCliente: l.idCliente || '', direccion: l.zona || '', tipo: l.servicio || '',
+      estado: estados[0] || 'Pendiente de inicio', firma: firma, presupuesto: importe,
+      notas: 'Viene de Ventas' + (l.origen ? ' (origen: ' + l.origen + ')' : ''), ejemplo: 'No', archivado: 'No' };
+    anadir_('ventas', 'Obras', obra);
+    actualizarFila_('ventas', 'Leads', l._fila, { estado: 'Ganado', importe: importe, fechaCierre: firma, motivo: '' });
+    try {
+      var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === l.dr; })[0];
+      if (o) carpetaObra_(o);
+    } catch (e) { console.error('No se pudo crear la carpeta de la obra'); }
+    registrar_(u.id, 'Lead ganado → obra', l.dr);
+    return { dr: l.dr };
+  } finally { lock.releaseLock(); }
+}
+
+/** Trae los leads de la hoja antigua (solo lectura) desde una fecha. No repite los ya traídos. */
+function accImportarLeads_(u, d) {
+  var desde = String(d.desde || '');
+  if (!parseISO_(desde)) throw errorUsuario_('DATOS', 'Elige desde qué fecha traerlos.');
+  var hoja;
+  try { hoja = SpreadsheetApp.openById(HOJA_LEADS_ANTIGUA).getSheets()[0]; }
+  catch (e) { throw errorUsuario_('DATOS', 'No puedo abrir la hoja antigua de leads.'); }
+  var valores = hoja.getDataRange().getValues();
+  var cab = -1;
+  for (var i = 0; i < valores.length && cab === -1; i++) {
+    if (String(valores[i][0]).trim().toLowerCase() === 'fecha de entrada') cab = i;
+  }
+  if (cab === -1) throw errorUsuario_('DATOS', 'La hoja antigua no tiene la columna "Fecha de entrada".');
+  var ya = {};
+  leer_('ventas', 'Leads').forEach(function (l) { if (l.importado) ya[l.importado] = true; });
+  var mapaEstado = function (t) {
+    t = String(t || '').toUpperCase();
+    if (/AGENDAD|VISITA/.test(t)) return 'Visita agendada';
+    if (/PROJE|PROYEC/.test(t)) return 'Proyecto';
+    if (/PRESUP|ENVIAD/.test(t)) return 'Presupuesto enviado';
+    if (/APROB|GANAD/.test(t)) return 'En espera';
+    if (/DENEG|PERDID/.test(t)) return 'Perdido';
+    if (/AGUARD|ESPER|REUNI/.test(t)) return 'En espera';
+    return 'Lead';
+  };
+  var fechaCelda = function (v) {
+    if (esFecha_(v)) return parseISO_(iso_(v));
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || '').trim());
+    if (!m) return null;
+    return parseISO_(m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2));
+  };
+  var traidos = [], saltados = 0;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    for (var r = cab + 1; r < valores.length; r++) {
+      var f = valores[r];
+      var nombre = texto_(f[1], 120);
+      if (!nombre) continue;
+      var clave = 'Hoja antigua fila ' + (r + 1);
+      if (ya[clave]) continue;
+      var alta = fechaCelda(f[0]);
+      if (!alta || iso_(alta) < desde) { saltados++; continue; }
+      var estadoAntiguo = texto_(f[6], 60);
+      var datos = {
+        dr: siguienteDR_(), alta: alta, nombre: nombre, telefono: texto_(f[2], 30), email: texto_(f[3], 120),
+        origen: texto_(f[4], 60), servicio: texto_(f[5], 120), zona: '', valor: f[7] === '' ? '' : num_(f[7]),
+        estado: mapaEstado(estadoAntiguo), fechaVisita: fechaCelda(f[8]) || '', proximaFecha: fechaCelda(f[9]) || '',
+        proxima: /LLAMAR/i.test(estadoAntiguo) ? 'Llamar' : '', llamadas: 0,
+        observaciones: texto_([estadoAntiguo ? 'Estado en la hoja antigua: ' + estadoAntiguo : '', f[10]].filter(String).join(' · '), 1000),
+        importado: clave, ejemplo: 'No', archivado: 'No'
+      };
+      datos.idCliente = nuevoCliente_(datos);
+      anadir_('ventas', 'Leads', datos);
+      traidos.push(datos.dr);
+    }
+  } finally { lock.releaseLock(); }
+  registrar_(u.id, 'Leads importados', String(traidos.length));
+  return { traidos: traidos.length, saltados: saltados };
 }
 
 /** Panel de Fernando. */

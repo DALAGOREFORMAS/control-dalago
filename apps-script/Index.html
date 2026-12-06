@@ -173,7 +173,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
+var NOMBRES = { panel: 'Panel', ventas: 'Ventas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -298,7 +298,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -507,6 +507,165 @@ function pCobros(c) {
 /* ================================================================
    PANTALLA: FICHAS DE OBRA (Fabíola)
    ================================================================ */
+/* ===================== VENTAS (solo Fernando) ===================== */
+function pVentas(c) {
+  api('ventas').then(function (v) {
+    estado.ventas = v;
+    var r = v.resumen;
+    var html = '<div class="kpis">' +
+      kpi('Leads abiertos', String(r.abiertos), r.nuevosMes + ' nuevo(s) este mes') +
+      kpi('Visitas del mes', String(r.visitasMes), r.visitasSinVenta + ' visita(s) perdidas en total') +
+      kpi('Vendido en el mes', eur0(r.vendidoMes), r.ganadosMes + ' obra(s) ganadas este mes') +
+      kpi('% de cierre', r.cierre === null ? '—' : r.cierre + ' %', 'Presupuestos enviados sin respuesta: ' + eur0(r.enviadoPendiente)) +
+      '</div>';
+
+    // Hoy toca
+    html += '<div class="tarjeta"><h2>Hoy toca llamar</h2>' +
+      (v.hoyToca.length ? v.hoyToca.map(function (l) {
+        return '<div class="item" data-dr="' + esc(l.dr) + '"><div class="fila"><strong>' + esc(l.dr) + ' · ' + esc(l.nombre) + '</strong>' +
+          (l.perdidoPropuesto ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">30 días sin respuesta</span>' :
+            '<span class="etiqueta pend">' + esc(l.tocaTexto) + '</span>') + '</div>' +
+          '<div>' + esc(l.tocaQue || '') + (l.telefono ? ' · <a href="tel:' + esc(l.telefono) + '">' + esc(l.telefono) + '</a>' : '') + '</div>' +
+          '<div style="margin-top:.4rem">' +
+            (l.estado === 'Presupuesto enviado' && !l.perdidoPropuesto ? '<button class="btn peq b-llamada" type="button">Llamada hecha</button> ' : '') +
+            (l.perdidoPropuesto ? '<button class="btn peq sec b-perder" type="button">Dar por perdido</button> ' : '') +
+            '<button class="btn peq sec b-lead" type="button">Abrir</button></div></div>';
+      }).join('') : '<p class="txt-verde">✓ Nada pendiente para hoy.</p>') + '</div>';
+
+    // Lista
+    html += '<div class="tarjeta"><div class="fila"><h2>Leads y presupuestos</h2><span>' +
+      '<button class="btn peq" id="b-nuevo-lead">+ Nuevo lead (' + esc(v.siguiente) + ')</button> ' +
+      '<button class="btn peq sec" id="b-importar">Traer de la hoja antigua</button></span></div>' +
+      '<div id="f-lead" class="oculto"></div>' +
+      '<div class="fila" style="justify-content:flex-start;gap:.4rem;flex-wrap:wrap;margin:.4rem 0">' +
+        ['Abiertos'].concat(v.listas.estados).map(function (e, i) { return '<button class="btn peq ' + (i === 0 ? '' : 'sec') + ' b-filtro" data-f="' + esc(e) + '" type="button">' + esc(e) + '</button>'; }).join('') + '</div>' +
+      '<div id="lista-leads"></div></div>';
+
+    // Resumen
+    html += '<div class="dos"><div class="tarjeta"><h2>Embudo</h2><table><tbody>' +
+      v.embudo.map(function (e) { return '<tr><td>' + esc(e.estado) + '</td><td class="num">' + e.cantidad + '</td><td class="num muted">' + (e.valor ? eur0(e.valor) : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div><div class="tarjeta"><h2>De dónde vienen</h2>' +
+      (v.origenes.length ? '<table><thead><tr><th>Origen</th><th class="num">Leads</th><th class="num">Ganados</th><th class="num">Perdidos</th></tr></thead><tbody>' +
+        v.origenes.map(function (o) { return '<tr><td>' + esc(o.origen) + '</td><td class="num">' + o.total + '</td><td class="num">' + o.ganados + '</td><td class="num">' + o.perdidos + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Todavía nada.</p>') +
+      '<h2 style="margin-top:1rem">Por qué se pierden</h2>' +
+      (v.motivos.length ? '<table><tbody>' + v.motivos.map(function (m) { return '<tr><td>' + esc(m.motivo) + '</td><td class="num">' + m.cantidad + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Ninguno perdido todavía.</p>') +
+      '</div></div>';
+    c.innerHTML = html;
+    pintarLeads('Abiertos');
+
+    Array.prototype.forEach.call(c.querySelectorAll('.b-filtro'), function (b) {
+      b.onclick = function () {
+        Array.prototype.forEach.call(c.querySelectorAll('.b-filtro'), function (x) { x.classList.add('sec'); });
+        b.classList.remove('sec'); pintarLeads(b.dataset.f);
+      };
+    });
+    $('b-nuevo-lead').onclick = function () { formLead(null); };
+    $('b-importar').onclick = function () {
+      var desde = prompt('¿Desde qué fecha traigo los leads de la hoja antigua? (dd/mm/aaaa)', '01/11/2026');
+      if (!desde) return;
+      var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(desde.trim());
+      if (!m) return toast('Escribe la fecha como 01/11/2026.');
+      api('importarLeads', { desde: m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) })
+        .then(function (x) { toast(x.traidos + ' lead(s) traídos' + (x.saltados ? ' · ' + x.saltados + ' más antiguos no' : '')); abrir('ventas'); })
+        .catch(function (e) { toast(e.mensaje || 'No se ha podido traer.'); });
+    };
+    Array.prototype.forEach.call(c.querySelectorAll('.b-llamada'), function (b) {
+      b.onclick = function () {
+        var dr = b.closest('.item').dataset.dr;
+        var nota = prompt('Llamada hecha. ¿Qué te ha dicho? (opcional)', '');
+        if (nota === null) return;
+        b.disabled = true;
+        api('llamadaHecha', { dr: dr, nota: nota }).then(function () { toast('Llamada apuntada'); abrir('ventas'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('.b-perder, .b-lead'), function (b) {
+      b.onclick = function () {
+        var dr = b.closest('.item').dataset.dr;
+        var l = v.leads.filter(function (x) { return x.dr === dr; })[0];
+        if (b.classList.contains('b-perder')) { l = Object.assign({}, l, { estado: 'Perdido', motivo: 'No contesta' }); }
+        formLead(l);
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+function pintarLeads(filtro) {
+  var v = estado.ventas;
+  var ls = v.leads.filter(function (l) {
+    return filtro === 'Abiertos' ? (l.estado !== 'Ganado' && l.estado !== 'Perdido') : l.estado === filtro;
+  });
+  $('lista-leads').innerHTML = ls.length ? '<div class="tabla-scroll"><table><thead><tr><th>Lead</th><th>Estado</th><th>Próximo paso</th><th class="num">Importe</th><th></th></tr></thead><tbody>' +
+    ls.map(function (l) {
+      return '<tr data-dr="' + esc(l.dr) + '"><td><strong>' + esc(l.dr) + '</strong><br>' + esc(l.nombre) +
+        '<br><span class="muted">' + esc([l.servicio, l.origen, l.alta].filter(String).join(' · ')) + '</span></td>' +
+        '<td>' + esc(l.estado) + (l.motivo ? '<br><span class="muted">' + esc(l.motivo) + '</span>' : '') + '</td>' +
+        '<td class="muted">' + (l.tocaTexto ? esc(l.tocaTexto) + ' · ' + esc(l.tocaQue) : '—') + '</td>' +
+        '<td class="num">' + (l.importe ? eur0(l.importe) : (l.valor ? '<span class="muted">~' + eur0(l.valor) + '</span>' : '—')) + '</td>' +
+        '<td>' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="muted">No hay leads en "' + esc(filtro) + '".</p>';
+  Array.prototype.forEach.call(document.querySelectorAll('.b-abrir-lead'), function (b) {
+    b.onclick = function () { var dr = b.closest('tr').dataset.dr; formLead(v.leads.filter(function (x) { return x.dr === dr; })[0]); };
+  });
+}
+
+function formLead(l) {
+  var v = estado.ventas;
+  l = l || { dr: '', nombre: '', telefono: '', email: '', origen: '', servicio: '', zona: '', valor: '', estado: 'Lead', alta: '', altaISO: '',
+    fechaVisita: '', fechaEnvio: '', importe: '', proxima: '', proximaFecha: '', motivo: '', observaciones: '' };
+  var val = function (x) { return esc(x === '' || x === null || x === undefined || x === 0 ? '' : String(x)); };
+  var euros = function (x) { return x ? eur(x).replace(/\s?€$/, '') : ''; };
+  var box = $('f-lead');
+  box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" autocomplete="off">' +
+    '<h2>' + (l.dr ? esc(l.dr) + ' · ' + esc(l.nombre) : 'Nuevo lead · ' + esc(v.siguiente)) + '</h2>' +
+    '<label class="campo">Cliente</label><input name="nombre" maxlength="120" value="' + val(l.nombre) + '">' +
+    '<div class="dos"><div><label class="campo">Teléfono</label><input name="telefono" type="tel" maxlength="30" value="' + val(l.telefono) + '"></div>' +
+    '<div><label class="campo">Correo</label><input name="email" type="email" maxlength="120" value="' + val(l.email) + '"></div></div>' +
+    '<div class="dos"><div><label class="campo">Origen</label><select name="origen"><option value="">— Elige —</option>' +
+      v.listas.origenes.concat(l.origen && v.listas.origenes.indexOf(l.origen) === -1 ? [l.origen] : []).map(function (o) { return '<option' + (o === l.origen ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="campo">Obra / servicio</label><input name="servicio" maxlength="120" placeholder="Ej.: Baño, reforma integral" value="' + val(l.servicio) + '"></div></div>' +
+    '<label class="campo">Zona / dirección</label><input name="zona" maxlength="160" value="' + val(l.zona) + '">' +
+    '<div class="dos"><div><label class="campo">Estado</label><select name="estado">' +
+      v.listas.estados.filter(function (e) { return e !== 'Ganado'; }).map(function (e) { return '<option' + (e === l.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="campo">Valor estimado (€)</label><input name="valor" inputmode="decimal" value="' + euros(l.valor) + '"></div></div>' +
+    '<div class="dos"><div><label class="campo">Fecha de visita</label><input name="fechaVisita" type="date" value="' + val(l.fechaVisita) + '"></div>' +
+    '<div id="c-envio"><label class="campo">Presupuesto enviado el</label><input name="fechaEnvio" type="date" value="' + val(l.fechaEnvio) + '"></div></div>' +
+    '<div id="c-importe-lead"><label class="campo">Importe del presupuesto (€, con IVA)</label><input name="importe" inputmode="decimal" value="' + euros(l.importe) + '"></div>' +
+    '<div id="c-motivo"><label class="campo">¿Por qué se ha perdido?</label><select name="motivo"><option value="">— Elige —</option>' +
+      v.listas.motivos.map(function (m) { return '<option' + (m === l.motivo ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="dos"><div><label class="campo">Próxima acción</label><input name="proxima" maxlength="160" placeholder="Ej.: Llamar, enviar planos" value="' + val(l.proxima) + '"></div>' +
+    '<div><label class="campo">Fecha próxima acción</label><input name="proximaFecha" type="date" value="' + val(l.proximaFecha) + '"></div></div>' +
+    '<label class="campo">Observaciones</label><textarea name="observaciones" rows="3" maxlength="1000">' + esc(l.observaciones || '') + '</textarea>' +
+    '<div style="margin-top:.8rem"><button class="btn" type="submit">' + (l.dr ? 'Guardar cambios' : 'Crear lead y cliente') + '</button> ' +
+    (l.dr ? '<button class="btn sec" type="button" id="b-ganar">Ganado → crear obra</button>' : '') + '</div>' +
+    '<p class="muted">Al marcar "Presupuesto enviado", la app te pondrá las llamadas a los 2, 7 y 15 días. A los 30 días sin respuesta te propone darlo por perdido.</p>' +
+    '</form>';
+  box.classList.remove('oculto');
+  var fm = box.querySelector('form');
+  var ver = function () {
+    var e = fm.estado.value;
+    $('c-motivo').classList.toggle('oculto', e !== 'Perdido');
+  };
+  fm.estado.onchange = ver; ver();
+  fm.onsubmit = function (ev) {
+    ev.preventDefault();
+    var b = fm.querySelector('button[type=submit]'); b.disabled = true;
+    var d = { dr: l.dr || '' };
+    ['nombre', 'telefono', 'email', 'origen', 'servicio', 'zona', 'estado', 'valor', 'fechaVisita', 'fechaEnvio', 'importe', 'motivo', 'proxima', 'proximaFecha', 'observaciones']
+      .forEach(function (k) { d[k] = fm[k].value; });
+    api('guardarLead', d).then(function (r) { toast((l.dr ? 'Guardado ' : 'Creado ') + r.dr); abrir('ventas'); })
+      .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+  };
+  if ($('b-ganar')) $('b-ganar').onclick = function () {
+    var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€, con IVA):', l.importe ? euros(l.importe) : '');
+    if (!imp) return;
+    if (!confirm('Se crea la ficha de obra ' + l.dr + ' con su carpeta en Drive. ¿Seguimos?')) return;
+    api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada'); abrir('ventas'); })
+      .catch(function (e) { toast(e.mensaje || 'No se ha podido crear la obra.'); });
+  };
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function pObras(c) {
   api('obras').then(function (r) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
