@@ -28,7 +28,7 @@ r = gas.entrar(r.datos.url.split('?u=')[1], r.datos.pin);
 assert.ok(r.ok, JSON.stringify(r));
 const s = { s: r.datos.s };
 r = gas.llamar(s, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['cobros', 'revisar', 'rrhh']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['cobros', 'revisar', 'rrhh', 'personal']);
 assert.ok(r.datos.bancos.length > 0 && r.datos.obrasLista.length === 4);
 ok('la Isa entra con enlace + PIN y ve "Cobros y pagos" e "Importes de compras"');
 for (const acc of ['panel', 'usuarios', 'crearEnlace', 'guardarObra', 'guardarCompra']) {
@@ -118,7 +118,7 @@ console.log('Fabíola: fichas de obra');
 estado.email = FABIOLA;
 r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras', 'personal']);
 ok('la Fabíola entra con su cuenta de empresa y solo ve "Fichas de obra"');
 for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'guardarFijo', 'archivarFijo', 'comprasTodas', 'crearEnlace', 'ventas', 'guardarLead', 'ganarLead', 'importarLeads']) {
   assert.strictEqual(gas.llamar({}, acc, {}).codigo, 'SIN_PERMISO', acc);

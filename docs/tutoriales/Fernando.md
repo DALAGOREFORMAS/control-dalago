@@ -54,6 +54,9 @@ Si alguien pierde el PIN o el móvil: pulsa **Renovar enlace y PIN**. El anterio
 
 **Para ver lo que ve el Edson:** abre su enlace en tu ordenador y escribe su PIN. Para volver a tu panel, pulsa **Salir** y abre tu marcador normal.
 
+## 5. RRHH (versión 0.8)
+En tu pestaña **RRHH** ves lo mismo que la Isa: avisos de cursos y contratos, nóminas subidas (y si la persona ya la ha abierto), saldo de vacaciones de cada uno y cursos con su caducidad. Los avisos también salen en tu panel, en "Hoy necesita acción". La explicación completa está en **Isa-RRHH.md**.
+
 ## Qué puedes cambiar tú en las hojas (sin miedo)
 
 - **Usuarios:** nombre, rol y **Activo** (Sí/No) de cada persona.

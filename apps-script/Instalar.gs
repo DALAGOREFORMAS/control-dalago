@@ -88,6 +88,7 @@ function instalar() {
     leer_('ventas', 'Obras').forEach(function (o) { carpetaObra_(o); });
   }
 
+  asegurarConfigRrhh_();
   CacheService.getScriptCache().remove('USUARIOS');
   var msg = 'Instalación terminada.\n\n' +
     (creadas.length ? 'He creado ' + creadas.length + ' pestañas con datos de ejemplo.\n' : 'No había nada nuevo que crear.\n') +
@@ -162,7 +163,7 @@ function rellenarDatosIniciales_(creadas, emailDueno) {
 
   poner('admin/Config', [
     { clave: 'Meta de ventas del mes (€)', valor: '70000', nota: 'Objetivo mensual que aparece en el panel de Fernando.' },
-    { clave: 'Etapa de Edson', valor: '1', nota: '1 = compras · 2 = + horas del equipo · 3 = + revisiones y semáforo.' },
+    { clave: 'Etapa del Edson', valor: '1', nota: '1 = compras · 2 = + horas del equipo · 3 = + revisiones y semáforo.' },
     { clave: 'URL de la app', valor: '', nota: 'Pega aquí la dirección que termina en /exec (paso Implementar).' }
   ]);
 

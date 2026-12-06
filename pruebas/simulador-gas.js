@@ -66,6 +66,7 @@ function crearEntorno() {
     getUrl() { return 'https://drive.google.com/file/d/' + this.id + '/view'; }
     getParents() { const l = this.carpeta ? [this.carpeta] : []; return iter(l); }
     moveTo(c) { this.carpeta = c; }
+    getBlob() { const a = this; return { getBytes: () => a.bytes, getContentType: () => a.tipo }; }
   }
   class Carpeta {
     constructor(nombre, padre) { this.id = nuevoId('fo'); this.nombre = nombre; this.padre = padre; this.archivos = []; estado.carpetas[this.id] = this; }
@@ -73,7 +74,7 @@ function crearEntorno() {
     getUrl() { return 'https://drive.google.com/drive/folders/' + this.id; }
     createFolder(n) { return new Carpeta(n, this); }
     getFoldersByName(n) { return iter(Object.values(estado.carpetas).filter((c) => c.padre === this && c.nombre === n)); }
-    createFile(blob) { const a = new Archivo(nuevoId('fi'), blob.nombre, this); a.bytes = blob.bytes; this.archivos.push(a); estado.archivos[a.id] = a; return a; }
+    createFile(blob) { const a = new Archivo(nuevoId('fi'), blob.nombre, this); a.bytes = blob.bytes; a.tipo = blob.tipo; this.archivos.push(a); estado.archivos[a.id] = a; return a; }
   }
   const iter = (l) => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
   const validacion = () => { const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; };
@@ -135,6 +136,7 @@ function crearEntorno() {
       if (!/^[A-Za-z0-9+/=]*$/.test(b64)) throw new Error('base64');
       return Array.from(Buffer.from(b64, 'base64')).map((b) => (b > 127 ? b - 256 : b));
     },
+    base64Encode: (bytes) => Buffer.from(bytes.map((b) => b & 255)).toString('base64'),
     newBlob: (bytes, tipo, nombre) => ({ bytes, tipo, nombre })
   };
   const HtmlService = {

@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.7.2 · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.8 · RRHH: fichas, vacaciones con saldo, cursos con caducidad y nóminas · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -48,6 +48,28 @@ var ESQUEMA = {
         ['desde', 'Desde', 'f'], ['hasta', 'Hasta', 'f'], ['dias', 'Días laborables', 'n'], ['tipo', 'Tipo', 't'],
         ['motivo', 'Comentario', 't'], ['estado', 'Estado', 't'], ['decidePor', 'Decidido por (ID)', 't'],
         ['decision', 'Decidido el', 'fh'], ['archivado', 'Archivado', 's']
+      ],
+      // RRHH (12/2026): ficha de cada empleado con su contrato y sus días de vacaciones.
+      Empleados: [
+        ['id', 'ID', 't'], ['nombre', 'Nombre', 't'], ['contrato', 'Tipo de contrato', 't'], ['categoria', 'Categoría', 't'],
+        ['jornada', 'Jornada', 't'], ['horasSemana', 'Horas a la semana', 'n'], ['alta', 'Fecha de alta', 'f'],
+        ['finPrueba', 'Fin del periodo de prueba', 'f'], ['finContrato', 'Fin de contrato', 'f'],
+        ['diasVac', 'Días de vacaciones al año', 'n'], ['pendAnt', 'Días que quedaron del año anterior', 'n'],
+        ['anioPend', 'Año en que se usan esos días', 'n'], ['notas', 'Notas', 't'], ['actualizado', 'Actualizado el', 'fh'],
+        ['archivado', 'Archivado', 's']
+      ],
+      // Cursos de seguridad y documentos con caducidad (aviso 30 días antes).
+      'Formación': [
+        ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['tipo', 'Curso o documento', 't'],
+        ['realizado', 'Fecha de realización', 'f'], ['caduca', 'Caduca el', 'f'], ['archivo', 'Certificado (enlace)', 't'],
+        ['notas', 'Notas', 't'], ['registro', 'Apuntado el', 'fh'], ['registradoPor', 'Apuntado por (ID)', 't'],
+        ['archivado', 'Archivado', 's']
+      ],
+      // Nóminas en PDF: solo las ven la persona, la Isa y Fernando.
+      'Nóminas': [
+        ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['mes', 'Mes (aaaa-mm)', 't'],
+        ['archivo', 'Archivo (enlace)', 't'], ['subida', 'Subida el', 'fh'], ['subidaPor', 'Subida por (ID)', 't'],
+        ['vista', 'Descargada por la persona el', 'fh'], ['archivado', 'Archivado', 's']
       ]
     }
   },
@@ -152,15 +174,15 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Vacaciones', 'produccion/Partes', 'financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
+var CREAR_SI_FALTA = ['admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
-  ADMIN: ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'equipo', 'compra', 'accesos'],
-  PRODUCCION: ['compra', 'equipo', 'parte', 'obras'],
-  FINANCIERO: ['cobros', 'revisar', 'rrhh'],
-  TECNICA: ['obras'],
-  OPERARIO: ['parte']
+  ADMIN: ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'equipo', 'rrhh', 'compra', 'accesos'],
+  PRODUCCION: ['compra', 'equipo', 'parte', 'obras', 'personal'],
+  FINANCIERO: ['cobros', 'revisar', 'rrhh', 'personal'],
+  TECNICA: ['obras', 'personal'],
+  OPERARIO: ['parte', 'personal']
 };
 
 /* Qué acciones puede pedir cada rol (ADMIN puede todas) */
@@ -200,6 +222,12 @@ var ACCIONES = {
   llamadaHecha:  { roles: [] },
   ganarLead:     { roles: [] },
   importarLeads: { roles: [] },
+  misDias:       { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  verArchivo:    { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  guardarEmpleado: { roles: ['FINANCIERO'] },
+  guardarFormacion: { roles: ['FINANCIERO'] },
+  archivarFormacion: { roles: ['FINANCIERO'] },
+  subirNomina:   { roles: ['FINANCIERO'] },
   usuarios:      { roles: [] },
   activarUsuario: { roles: [] },
   crearEnlace:   { roles: [] }
@@ -242,7 +270,8 @@ function llamar(ctx, accion, datos) {
       inicio: accInicio_, salir: accSalir_, misCompras: accMisCompras_,
       guardarCompra: accGuardarCompra_, comprasTodas: accComprasTodas_,
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
-      crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, finanzas: accFinanzas_, cobrar: accCobrar_,
+      crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
+      guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
@@ -407,8 +436,10 @@ function accInicio_(u) {
 function pantallasDe_(u) {
   var p = (PANTALLAS[u.rol] || ['pronto']).slice();
   if (u.rol === 'PRODUCCION') {
-    var etapa = num_(config_()['Etapa del Edson']) || 1;
-    if (etapa < 2) p = p.filter(function (x) { return x === 'compra'; });
+    var cfg = config_();
+    // La instalación antigua escribía "Etapa de Edson": se aceptan las dos formas.
+    var etapa = num_(cfg['Etapa del Edson']) || num_(cfg['Etapa de Edson']) || 1;
+    if (etapa < 2) p = p.filter(function (x) { return x === 'compra' || x === 'personal'; });
     else if (etapa < 3) p = p.filter(function (x) { return x !== 'obras'; });
   }
   return p;
@@ -1395,15 +1426,6 @@ function accMisPartes_(u) {
   return { partes: partes, vacaciones: vac, tipos: TIPOS_AUSENCIA };
 }
 
-function diasLaborables_(desdeIso, hastaIso) {
-  var n = 0, f = desdeIso;
-  for (var i = 0; i < 400 && f <= hastaIso; i++) {
-    var dia = parseISO_(f).getDay();
-    if (dia !== 0 && dia !== 6) n++;
-    f = sumarDias_(f, 1);
-  }
-  return n;
-}
 
 /** "Pedir vacaciones / días libres": le llega a la Isa; lo aprueba el Edson o Fernando. */
 function accPedirVacaciones_(u, d) {
@@ -1422,7 +1444,13 @@ function accPedirVacaciones_(u, d) {
     anadir_('admin', 'Vacaciones', { id: id, registro: new Date(), usuario: u.id, nombre: u.nombre, desde: desde, hasta: hasta,
       dias: dias, tipo: tipo, motivo: texto_(d.motivo, 200), estado: 'Pendiente', archivado: 'No' });
     registrar_(u.id, 'Petición de días', id);
-    return { id: id, dias: dias };
+    var aviso = '';
+    if (tipo === 'Vacaciones') {
+      var hoyTxt = iso_(new Date());
+      var sv = saldoVacaciones_(u.id, Number(iso_(desde).slice(0, 4)), empleados_()[u.id] || null, leer_('admin', 'Vacaciones'), hoyTxt, config_());
+      if (sv.saldo - sv.pendientesAprobar < 0) aviso = 'Ojo: con esta petición pides más días de los que te quedan (' + (sv.saldo) + '). Lo decidirá el Edson o Fernando.';
+    }
+    return { id: id, dias: dias, aviso: aviso };
   } finally { lock.releaseLock(); }
 }
 
@@ -1450,8 +1478,18 @@ function accEquipo_() {
   var conParte = {}; partes.filter(function (p) { return p.iso === hoy; }).forEach(function (p) { conParte[p.nombre] = true; });
   var operarios = usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO'; }).map(function (x) { return { nombre: x.nombre, hoy: !!conParte[x.nombre] }; });
   var vac = leer_('admin', 'Vacaciones').filter(function (v) { return !siNo_(v.archivado) && (v.estado === 'Pendiente' || iso_(v.hasta) >= hoy); })
-    .map(function (v) { return { id: v.id, nombre: v.nombre, desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta), dias: num_(v.dias), tipo: v.tipo, motivo: v.motivo || '', estado: v.estado }; });
+    .map(function (v) { return { id: v.id, usuario: v.usuario, nombre: v.nombre, desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta), dias: num_(v.dias), tipo: v.tipo, motivo: v.motivo || '', estado: v.estado }; });
+  // Para aprobar con criterio: días de vacaciones que le quedan a cada persona que pide.
+  var todasVac = leer_('admin', 'Vacaciones'), emps = empleados_(), cfg = config_(), anio = Number(hoy.slice(0, 4));
+  vac.forEach(function (v) {
+    if (v.tipo === 'Vacaciones') v.saldo = saldoVacaciones_(v.usuario, anio, emps[v.usuario] || null, todasVac, hoy, cfg).saldo;
+    delete v.usuario;
+  });
+  // El Edson solo ve QUIÉN tiene un curso caducado o a punto de caducar (para no mandarle a obra), sin más datos.
+  var avisosFormacion = formacionVigente_(hoy).filter(function (f) { return f.color !== 'verde'; })
+    .map(function (f) { return { nombre: f.nombre, tipo: f.tipo, estado: f.estado, color: f.color }; });
   return {
+    avisosFormacion: avisosFormacion,
     partes: partes,
     porPersona: Object.keys(porPersona).map(function (k) { return { nombre: k, horas: porPersona[k] }; }),
     obras: obras, operarios: operarios, vacaciones: vac,
@@ -1474,22 +1512,377 @@ function accDecidirVacaciones_(u, d) {
   } finally { lock.releaseLock(); }
 }
 
-/** RRHH de la Isa: peticiones de días y saldo de vacaciones por persona (año en curso). */
-function accRrhh_() {
-  var anio = iso_(new Date()).slice(0, 4);
-  var derecho = num_(config_()['Días de vacaciones al año']) || 22;
-  var vac = leer_('admin', 'Vacaciones').filter(function (v) { return !siNo_(v.archivado); });
-  var personas = usuarios_().filter(function (x) { return x.activo && x.rol !== 'ADMIN'; }).map(function (x) {
-    var disfrutadas = vac.filter(function (v) { return v.usuario === x.id && v.estado === 'Aprobada' && v.tipo === 'Vacaciones' && iso_(v.desde).slice(0, 4) === anio; })
-      .reduce(function (t, v) { return t + num_(v.dias); }, 0);
-    return { nombre: x.nombre, derecho: derecho, disfrutadas: disfrutadas, saldo: derecho - disfrutadas };
+/* ------------------------------------------------------------------ */
+/* RRHH: FICHA DE EMPLEADO, SALDO DE VACACIONES, CURSOS Y NÓMINAS      */
+/* (decidido con Fernando el 06/12/2026)                               */
+/* ------------------------------------------------------------------ */
+
+var TIPOS_CONTRATO = ['Indefinido', 'Indefinido adscrito a obra', 'Temporal (circunstancias de la producción)', 'Fijo discontinuo', 'Formación', 'Otro'];
+var CATEGORIAS = ['Encargado', 'Oficial 1ª', 'Oficial 2ª', 'Ayudante', 'Peón', 'Técnico', 'Administrativo', 'Otro'];
+var JORNADAS = ['Completa', 'Parcial'];
+var TIPOS_FORMACION = ['Curso PRL 20 h del oficio', 'Reciclaje PRL', 'Reconocimiento médico', 'Tarjeta Profesional de la Construcción (TPC)',
+  'Trabajos en altura', 'Plataformas elevadoras (PEMP)', 'Carretilla elevadora', 'Entrega de EPIs', 'DNI / NIE (solo la fecha)', 'Permiso de trabajo (solo la fecha)'];
+var DIAS_AVISO = 30;
+var CONFIG_RRHH = [
+  ['Días de vacaciones al año', '22', 'Días laborables de vacaciones por persona (convenio). En la ficha de cada empleado se puede poner otro número.'],
+  ['Festivos (dd/mm/aaaa, separados por comas)', '', 'Festivos de Alicante del año. No cuentan como días de vacaciones. Ej.: 01/01/2027, 06/01/2027'],
+  ['Días del año anterior: se pueden usar hasta (dd/mm)', '31/03', 'Los días que sobran de un año se pueden gastar hasta esta fecha del año siguiente.']
+];
+
+/** Añade a Config los ajustes de RRHH que falten (solo filas nuevas; no cambia nada de lo que ya hay). */
+function asegurarConfigRrhh_() {
+  var c = config_();
+  CONFIG_RRHH.forEach(function (x) {
+    if (!(x[0] in c)) anadir_('admin', 'Config', { clave: x[0], valor: x[1], nota: x[2] });
   });
-  var lista = vac.map(function (v) {
+}
+
+var _festivos = null;
+function festivos_() {
+  if (_festivos) return _festivos;
+  _festivos = {};
+  String(config_()[CONFIG_RRHH[1][0]] || '').split(/[,;\s]+/).forEach(function (t) {
+    var m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) _festivos[m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2)] = true;
+  });
+  return _festivos;
+}
+
+/** Días laborables entre dos fechas (sin sábados, domingos ni festivos de Config). */
+function diasLaborables_(desdeIso, hastaIso) {
+  var n = 0, f = desdeIso, fest = festivos_();
+  for (var i = 0; i < 400 && f <= hastaIso; i++) {
+    var dia = parseISO_(f).getDay();
+    if (dia !== 0 && dia !== 6 && !fest[f]) n++;
+    f = sumarDias_(f, 1);
+  }
+  return n;
+}
+
+function diasEntre_(v, desdeIso, hastaIso) {
+  var a = iso_(v.desde), b = iso_(v.hasta) || a;
+  if (!a) return 0;
+  if (a < desdeIso) a = desdeIso;
+  if (b > hastaIso) b = hastaIso;
+  return a > b ? 0 : diasLaborables_(a, b);
+}
+
+function empleados_() {
+  var m = {};
+  leer_('admin', 'Empleados').forEach(function (e) { if (e.id && !siNo_(e.archivado)) m[String(e.id).trim()] = e; });
+  return m;
+}
+
+/**
+ * Saldo de vacaciones de una persona en un año:
+ * derecho (ficha o Config) + días del año anterior (válidos hasta la fecha de Config) − vacaciones aprobadas.
+ * Los días libres, de médico u otros se cuentan aparte y NO descuentan (decisión de Fernando).
+ */
+function saldoVacaciones_(uid, anio, emp, vacs, hoy, cfg) {
+  var derecho = emp && emp.diasVac !== '' && emp.diasVac !== null ? num_(emp.diasVac) : (num_(cfg[CONFIG_RRHH[0][0]]) || 22);
+  var anterior = emp && num_(emp.anioPend) === anio ? num_(emp.pendAnt) : 0;
+  var lim = String(cfg[CONFIG_RRHH[2][0]] || '31/03').match(/^(\d{1,2})\/(\d{1,2})$/) || [0, '31', '03'];
+  var limite = anio + '-' + ('0' + lim[2]).slice(-2) + '-' + ('0' + lim[1]).slice(-2);
+  var ini = anio + '-01-01', fin = anio + '-12-31';
+  var propias = vacs.filter(function (v) { return v.usuario === uid && !siNo_(v.archivado); });
+  var vacAprob = propias.filter(function (v) { return v.estado === 'Aprobada' && v.tipo === 'Vacaciones'; });
+  var aprobadas = 0, disfrutadas = 0, antesLimite = 0, pendientes = 0, otros = {};
+  vacAprob.forEach(function (v) {
+    aprobadas += diasEntre_(v, ini, fin);
+    disfrutadas += diasEntre_(v, ini, hoy < fin ? hoy : fin);
+    antesLimite += diasEntre_(v, ini, limite);
+  });
+  propias.forEach(function (v) {
+    if (v.estado === 'Pendiente' && v.tipo === 'Vacaciones') pendientes += diasEntre_(v, ini, fin);
+    if (v.estado === 'Aprobada' && v.tipo !== 'Vacaciones') otros[v.tipo] = (otros[v.tipo] || 0) + diasEntre_(v, ini, fin);
+  });
+  var anteriorUsados = Math.min(anterior, antesLimite);
+  var anteriorValidos = (hoy > limite && String(anio) === hoy.slice(0, 4)) || String(anio) < hoy.slice(0, 4) ? anteriorUsados : anterior;
+  return {
+    anio: anio, derecho: derecho, anterior: anterior, anteriorHasta: fmtFecha_(parseISO_(limite)),
+    anteriorPerdidos: anterior - anteriorValidos, aprobadas: aprobadas, disfrutadas: disfrutadas,
+    pendientesAprobar: pendientes, saldo: derecho + anteriorValidos - aprobadas,
+    otros: Object.keys(otros).map(function (k) { return { tipo: k, dias: otros[k] }; })
+  };
+}
+
+/** Estado de un curso o documento según su fecha de caducidad. */
+function estadoFormacion_(f, hoy) {
+  var c = iso_(f.caduca);
+  if (!c) return { color: 'verde', texto: 'Sin caducidad' };
+  if (c < hoy) return { color: 'rojo', texto: 'Caducado el ' + fmtFecha_(f.caduca) };
+  if (c <= sumarDias_(hoy, DIAS_AVISO)) return { color: 'ambar', texto: 'Caduca el ' + fmtFecha_(f.caduca) };
+  return { color: 'verde', texto: 'Al día hasta ' + fmtFecha_(f.caduca) };
+}
+
+function formacionVigente_(hoy) {
+  return leer_('admin', 'Formación').filter(function (f) { return f.id && !siNo_(f.archivado); }).map(function (f) {
+    var e = estadoFormacion_(f, hoy);
+    return { id: f.id, usuario: f.usuario, nombre: f.nombre, tipo: f.tipo, realizado: fmtFecha_(f.realizado), caduca: fmtFecha_(f.caduca),
+      cadIso: iso_(f.caduca), color: e.color, estado: e.texto, tieneArchivo: /^https:\/\//.test(String(f.archivo || '')), notas: f.notas || '' };
+  }).sort(function (a, b) { return (a.cadIso || '9999') < (b.cadIso || '9999') ? -1 : 1; });
+}
+
+/** Avisos de RRHH (cursos, contratos, periodo de prueba) para la Isa y el panel de Fernando. Sin datos personales de más. */
+function avisosRrhh_(hoy) {
+  var av = [];
+  formacionVigente_(hoy).forEach(function (f) {
+    if (f.color !== 'verde') av.push({ persona: 'Isa', nivel: f.color, texto: f.nombre + ': ' + f.tipo + ' · ' + f.estado.toLowerCase() });
+  });
+  var lim = sumarDias_(hoy, DIAS_AVISO);
+  var activos = {}; usuarios_().forEach(function (u) { if (u.activo) activos[u.id] = u; });
+  var emps = empleados_();
+  Object.keys(emps).forEach(function (id) {
+    var e = emps[id];
+    if (!activos[id]) return;
+    var fc = iso_(e.finContrato), fp = iso_(e.finPrueba);
+    if (fc && fc <= lim) av.push({ persona: 'Isa', nivel: fc < hoy ? 'rojo' : 'ambar', texto: 'Contrato de ' + e.nombre + (fc < hoy ? ' terminó el ' : ' termina el ') + fmtFecha_(e.finContrato) });
+    if (fp && fp >= hoy && fp <= lim) av.push({ persona: 'Isa', nivel: 'ambar', texto: 'Periodo de prueba de ' + e.nombre + ' acaba el ' + fmtFecha_(e.finPrueba) });
+  });
+  return av;
+}
+
+/** Carpeta privada de RRHH en Drive (dentro de "Control Dalago"); nunca se comparte. */
+function carpetaRrhh_(sub) {
+  var raiz = DriveApp.getFolderById(prop_('CARPETA_RAIZ'));
+  var c = subcarpeta_(raiz, 'RRHH');
+  (sub || []).forEach(function (n) { c = subcarpeta_(c, n); });
+  return c;
+}
+
+/** Comprueba el archivo subido: solo PDF (empieza por %PDF) o, si se permite, foto JPEG. */
+function archivoSubido_(b64, permitirFoto, maxMb) {
+  if (typeof b64 !== 'string' || b64.length > maxMb * 1400000) throw errorUsuario_('DATOS', 'El archivo es demasiado grande (máx. ' + maxMb + ' MB).');
+  var bytes;
+  try { bytes = Utilities.base64Decode(b64); } catch (e) { throw errorUsuario_('DATOS', 'El archivo no se ha podido leer.'); }
+  if (bytes.length > 100 && (bytes[0] & 255) === 0x25 && (bytes[1] & 255) === 0x50 && (bytes[2] & 255) === 0x44 && (bytes[3] & 255) === 0x46) return { bytes: bytes, tipo: 'application/pdf', ext: 'pdf' };
+  if (permitirFoto && bytes.length > 100 && (bytes[0] & 255) === 0xFF && (bytes[1] & 255) === 0xD8) return { bytes: bytes, tipo: 'image/jpeg', ext: 'jpg' };
+  throw errorUsuario_('DATOS', permitirFoto ? 'El certificado debe ser un PDF o una foto.' : 'La nómina debe ser un archivo PDF.');
+}
+
+function personaRrhh_(id) {
+  var u = buscarUsuario_(String(id || ''));
+  if (!u || u.rol === 'ADMIN') throw errorUsuario_('DATOS', 'Elige una persona de la lista.');
+  return u;
+}
+
+/** Comprueba otra vez el PIN de quien entra con enlace (antes de abrir una nómina). */
+function verificarPin_(uid, pin) {
+  pin = String(pin || '');
+  if (!/^\d{6}$/.test(pin)) throw errorUsuario_('PIN', 'Escribe tu PIN de 6 números.');
+  var reg = JSON.parse(PropertiesService.getScriptProperties().getProperty('ENL_' + uid) || 'null');
+  if (!reg) throw errorUsuario_('SESION', 'Vuelve a escribir tu PIN.');
+  var cache = CacheService.getScriptCache();
+  var clave = 'FALLOS_' + uid;
+  var fallos = Number(cache.get(clave) || 0);
+  if (fallos >= MAX_FALLOS_PIN) throw errorUsuario_('BLOQUEO', 'Demasiados intentos. Espera 15 minutos y vuelve a probar.');
+  if (huella_(reg.salt + pin) !== reg.pin) {
+    cache.put(clave, String(fallos + 1), 900);
+    registrar_(uid, 'PIN incorrecto (nómina)', '');
+    throw errorUsuario_('PIN', 'PIN incorrecto. Te quedan ' + (MAX_FALLOS_PIN - fallos - 1) + ' intentos.');
+  }
+  cache.remove(clave);
+}
+
+function idDrive_(url) {
+  var m = String(url || '').match(/[-\w]{25,}/);
+  return m ? m[0] : '';
+}
+
+/* ---------- Pantalla "Mis días y nóminas" (cada persona, solo lo suyo) ---------- */
+function accMisDias_(u) {
+  asegurarConfigRrhh_();
+  var hoy = iso_(new Date());
+  var anio = Number(hoy.slice(0, 4));
+  var cfg = config_();
+  var vacs = leer_('admin', 'Vacaciones');
+  var emp = empleados_()[u.id] || null;
+  var peticiones = vacs.filter(function (v) { return v.usuario === u.id && !siNo_(v.archivado); })
+    .map(function (v) { return { id: v.id, desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta), dias: num_(v.dias), tipo: v.tipo, estado: v.estado }; })
+    .reverse().slice(0, 15);
+  var cursos = formacionVigente_(hoy).filter(function (f) { return f.usuario === u.id; })
+    .map(function (f) { return { id: f.id, tipo: f.tipo, realizado: f.realizado, caduca: f.caduca, color: f.color, estado: f.estado, tieneArchivo: f.tieneArchivo }; });
+  var nominas = leer_('admin', 'Nóminas').filter(function (n) { return n.usuario === u.id && !siNo_(n.archivado); })
+    .map(function (n) { return { id: n.id, mes: String(n.mes), vista: !!n.vista }; })
+    .sort(function (a, b) { return a.mes < b.mes ? 1 : -1; }).slice(0, 24);
+  return {
+    saldo: saldoVacaciones_(u.id, anio, emp, vacs, hoy, cfg),
+    peticiones: peticiones, tipos: TIPOS_AUSENCIA, cursos: cursos, nominas: nominas,
+    pidePin: !!u.sesion
+  };
+}
+
+/** Descarga de un certificado o una nómina. El servidor comprueba quién puede verlo. */
+function accVerArchivo_(u, d) {
+  var clase = String(d.clase || '');
+  var hoja = clase === 'nomina' ? 'Nóminas' : (clase === 'formacion' ? 'Formación' : '');
+  if (!hoja) throw errorUsuario_('DATOS', 'Archivo no disponible.');
+  var fila = buscarPorId_('admin', hoja, d.id);
+  var esSuyo = fila.usuario === u.id;
+  var esRrhh = u.rol === 'ADMIN' || u.rol === 'FINANCIERO';
+  if (siNo_(fila.archivado) || !(esSuyo || esRrhh)) throw errorUsuario_('SIN_PERMISO', 'No tienes permiso para ver este archivo.');
+  // Nóminas: quien entra con enlace vuelve a escribir su PIN (por si pierde el móvil).
+  if (clase === 'nomina' && u.sesion) verificarPin_(u.id, d.pin);
+  var idArchivo = idDrive_(fila.archivo);
+  if (!idArchivo) throw errorUsuario_('DATOS', 'Este registro no tiene archivo.');
+  var blob = DriveApp.getFileById(idArchivo).getBlob();
+  if (clase === 'nomina' && esSuyo && !fila.vista) actualizarFila_('admin', 'Nóminas', fila._fila, { vista: new Date() });
+  registrar_(u.id, clase === 'nomina' ? 'Nómina descargada' : 'Certificado descargado', fila.id);
+  var ext = /pdf/.test(blob.getContentType()) ? 'pdf' : 'jpg';
+  var nombre = clase === 'nomina' ? 'Nomina_' + String(fila.mes) + '.' + ext : nombreArchivo_(fila.tipo) + '.' + ext;
+  return { nombre: nombre, mime: blob.getContentType(), b64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+/* ---------- Pantalla RRHH (Isa y Fernando) ---------- */
+function accRrhh_() {
+  asegurarConfigRrhh_();
+  var hoy = iso_(new Date());
+  var anio = Number(hoy.slice(0, 4));
+  var cfg = config_();
+  var vacs = leer_('admin', 'Vacaciones');
+  var emps = empleados_();
+  var gente = usuarios_().filter(function (x) { return x.activo && x.rol !== 'ADMIN'; });
+  var personas = gente.map(function (x) {
+    var e = emps[x.id] || null;
+    var s = saldoVacaciones_(x.id, anio, e, vacs, hoy, cfg);
+    return {
+      id: x.id, nombre: x.nombre, saldo: s,
+      ficha: e ? {
+        contrato: e.contrato || '', categoria: e.categoria || '', jornada: e.jornada || '', horasSemana: e.horasSemana === '' ? '' : num_(e.horasSemana),
+        alta: iso_(e.alta), finPrueba: iso_(e.finPrueba), finContrato: iso_(e.finContrato),
+        diasVac: e.diasVac === '' ? '' : num_(e.diasVac), pendAnt: e.pendAnt === '' ? '' : num_(e.pendAnt), anioPend: e.anioPend === '' ? '' : num_(e.anioPend),
+        notas: e.notas || ''
+      } : null
+    };
+  });
+  var lista = vacs.filter(function (v) { return !siNo_(v.archivado); }).map(function (v) {
     return { id: v.id, nombre: v.nombre, pedida: v.registro ? Utilities.formatDate(v.registro, ZONA, 'dd/MM/yyyy') : '', desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta),
       dias: num_(v.dias), tipo: v.tipo, motivo: v.motivo || '', estado: v.estado };
   }).reverse().slice(0, 60);
-  var listos = listosParaFacturar_();
-  return { personas: personas, vacaciones: lista, derecho: derecho, listos: listos };
+  // Nóminas de los últimos 3 meses: quién la tiene subida y quién la ha descargado.
+  var meses = [];
+  var y = Number(hoy.slice(0, 4)), mm = Number(hoy.slice(5, 7));
+  for (var i = 0; i < 3; i++) { meses.push(y + '-' + ('0' + mm).slice(-2)); mm--; if (mm === 0) { mm = 12; y--; } }
+  var nom = leer_('admin', 'Nóminas').filter(function (n) { return !siNo_(n.archivado); });
+  var tabla = gente.map(function (x) {
+    return { id: x.id, nombre: x.nombre, meses: meses.map(function (m) {
+      var n = nom.filter(function (y) { return y.usuario === x.id && String(y.mes) === m; })[0];
+      return n ? { id: n.id, vista: n.vista ? fmtFecha_(n.vista) : '' } : null;
+    }) };
+  });
+  return {
+    personas: personas, vacaciones: lista, listos: listosParaFacturar_(),
+    formacion: formacionVigente_(hoy), tiposFormacion: TIPOS_FORMACION,
+    contratos: TIPOS_CONTRATO, categorias: CATEGORIAS, jornadas: JORNADAS,
+    nominas: { meses: meses, tabla: tabla }, avisos: avisosRrhh_(hoy),
+    festivos: String(cfg[CONFIG_RRHH[1][0]] || ''), anio: anio
+  };
+}
+
+function fechaOpcional_(v, nombre) {
+  if (v === '' || v === null || v === undefined) return '';
+  var f = parseISO_(v);
+  if (!f) throw errorUsuario_('DATOS', 'La fecha "' + nombre + '" no es correcta.');
+  return f;
+}
+
+function numeroOpcional_(v, min, max, nombre) {
+  if (v === '' || v === null || v === undefined) return '';
+  var n = num_(v);
+  if (!(n >= min && n <= max)) throw errorUsuario_('DATOS', 'Revisa "' + nombre + '".');
+  return n;
+}
+
+/** Ficha del empleado (contrato y días de vacaciones). Sin DNI, cuenta ni Seguridad Social: eso queda en la gestoría. */
+function accGuardarEmpleado_(u, d) {
+  var p = personaRrhh_(d.id);
+  var contrato = String(d.contrato || ''), categoria = String(d.categoria || ''), jornada = String(d.jornada || '');
+  if (contrato && TIPOS_CONTRATO.indexOf(contrato) === -1) throw errorUsuario_('DATOS', 'Elige el tipo de contrato.');
+  if (categoria && CATEGORIAS.indexOf(categoria) === -1) throw errorUsuario_('DATOS', 'Elige la categoría.');
+  if (jornada && JORNADAS.indexOf(jornada) === -1) throw errorUsuario_('DATOS', 'Elige la jornada.');
+  var datos = {
+    nombre: p.nombre, contrato: contrato, categoria: categoria, jornada: jornada,
+    horasSemana: numeroOpcional_(d.horasSemana, 1, 60, 'Horas a la semana'),
+    alta: fechaOpcional_(d.alta, 'Fecha de alta'), finPrueba: fechaOpcional_(d.finPrueba, 'Fin del periodo de prueba'),
+    finContrato: fechaOpcional_(d.finContrato, 'Fin de contrato'),
+    diasVac: numeroOpcional_(d.diasVac, 0, 60, 'Días de vacaciones al año'),
+    pendAnt: numeroOpcional_(d.pendAnt, 0, 60, 'Días del año anterior'),
+    anioPend: numeroOpcional_(d.anioPend, 2026, 2100, 'Año en que se usan esos días'),
+    notas: texto_(d.notas, 500), actualizado: new Date()
+  };
+  if (datos.pendAnt !== '' && datos.anioPend === '') datos.anioPend = Number(iso_(new Date()).slice(0, 4));
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var actual = leer_('admin', 'Empleados').filter(function (e) { return String(e.id).trim() === p.id && !siNo_(e.archivado); })[0];
+    if (actual) actualizarFila_('admin', 'Empleados', actual._fila, datos);
+    else { datos.id = p.id; datos.archivado = 'No'; anadir_('admin', 'Empleados', datos); }
+    registrar_(u.id, 'Ficha de empleado', p.id);
+    return { id: p.id };
+  } finally { lock.releaseLock(); }
+}
+
+/** Curso o documento con caducidad. Si ya había uno del mismo tipo para esa persona, el anterior se archiva (no se borra). */
+function accGuardarFormacion_(u, d) {
+  var p = personaRrhh_(d.usuario);
+  var tipo = texto_(d.tipo, 80);
+  if (tipo.length < 3) throw errorUsuario_('DATOS', 'Elige o escribe el curso o documento.');
+  var realizado = fechaOpcional_(d.realizado, 'Fecha de realización');
+  var caduca = fechaOpcional_(d.caduca, 'Caduca el');
+  if (realizado && caduca && iso_(caduca) < iso_(realizado)) throw errorUsuario_('DATOS', 'La caducidad es anterior a la fecha de realización.');
+  var arch = d.archivo ? archivoSubido_(d.archivo, true, 10) : null;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var filas = leer_('admin', 'Formación');
+    var id = 'FO-' + ('0000' + (filas.length + 1)).slice(-5);
+    var url = '';
+    if (arch) {
+      var carpeta = carpetaRrhh_(['Formación', p.id + '_' + nombreArchivo_(p.nombre)]);
+      var nombre = p.id + '_' + nombreArchivo_(p.nombre) + '_' + (nombreArchivo_(tipo).slice(0, 40) || 'documento') + '_' + (realizado ? iso_(realizado) : iso_(new Date())) + '.' + arch.ext;
+      url = carpeta.createFile(Utilities.newBlob(arch.bytes, arch.tipo, nombre)).getUrl();
+    }
+    var archivados = 0;
+    filas.forEach(function (f) {
+      if (f.usuario === p.id && String(f.tipo) === tipo && !siNo_(f.archivado)) { actualizarFila_('admin', 'Formación', f._fila, { archivado: 'Sí' }); archivados++; }
+    });
+    anadir_('admin', 'Formación', { id: id, usuario: p.id, nombre: p.nombre, tipo: tipo, realizado: realizado, caduca: caduca, archivo: url,
+      notas: texto_(d.notas, 300), registro: new Date(), registradoPor: u.id, archivado: 'No' });
+    registrar_(u.id, 'Curso o documento', id + ' · ' + p.id);
+    return { id: id, renovado: archivados > 0 };
+  } finally { lock.releaseLock(); }
+}
+
+function accArchivarFormacion_(u, d) {
+  var f = buscarPorId_('admin', 'Formación', d.id);
+  actualizarFila_('admin', 'Formación', f._fila, { archivado: 'Sí' });
+  registrar_(u.id, 'Curso archivado', f.id);
+  return { id: f.id };
+}
+
+/** La Isa sube la nómina (un PDF por persona y mes). Si ya había una, la anterior se archiva (no se borra). */
+function accSubirNomina_(u, d) {
+  var p = personaRrhh_(d.usuario);
+  var mes = String(d.mes || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw errorUsuario_('DATOS', 'Elige el mes de la nómina.');
+  var hoyMes = iso_(new Date()).slice(0, 7);
+  if (mes > sumarDias_(hoyMes + '-01', 40).slice(0, 7) || mes < '2026-01') throw errorUsuario_('DATOS', 'Revisa el mes de la nómina.');
+  var arch = archivoSubido_(d.pdf, false, 10);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var filas = leer_('admin', 'Nóminas');
+    var previas = filas.filter(function (n) { return n.usuario === p.id && String(n.mes) === mes && !siNo_(n.archivado); });
+    if (previas.length && d.reemplazar !== true) throw errorUsuario_('YA_EXISTE', 'Ya hay una nómina de ' + p.nombre + ' de ese mes. ¿Quieres cambiarla?');
+    var carpeta = carpetaRrhh_(['Nóminas', mes]);
+    var nombre = mes + '_' + p.id + '_' + nombreArchivo_(p.nombre) + '_nomina.pdf';
+    var url = carpeta.createFile(Utilities.newBlob(arch.bytes, arch.tipo, nombre)).getUrl();
+    previas.forEach(function (n) { actualizarFila_('admin', 'Nóminas', n._fila, { archivado: 'Sí' }); });
+    var id = 'NO-' + ('0000' + (filas.length + 1)).slice(-5);
+    anadir_('admin', 'Nóminas', { id: id, usuario: p.id, nombre: p.nombre, mes: mes, archivo: url, subida: new Date(), subidaPor: u.id, vista: '', archivado: 'No' });
+    registrar_(u.id, 'Nómina subida', id + ' · ' + p.id);
+    return { id: id, reemplazada: previas.length > 0 };
+  } finally { lock.releaseLock(); }
 }
 
 /** Obras con parte de cierre (con fotos) y factura aún sin preparar: "listo para facturar" (regla de negocio). */
@@ -1610,6 +2003,7 @@ function accPanel_() {
   listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (parte de cierre con fotos): preparar borrador en Billdu', nivel: 'ambar' }); });
   var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
   if (vacPend) accion.push({ persona: 'Edson', texto: vacPend + ' petición(es) de días por aprobar', nivel: 'ambar' });
+  avisosRrhh_(hoy).forEach(function (a) { accion.push(a); });
   semaforo.forEach(function (o) {
     if (o.color === 'rojo') accion.push({ persona: 'Edson', texto: o.dr + ' en rojo: ' + o.motivo, nivel: 'rojo' });
   });

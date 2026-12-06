@@ -72,7 +72,7 @@ async function preparar(pagina, enlace) {
   await pe.fill('#pin', pinEdson);
   await pe.click('#b-pin');
   await pe.waitForSelector('#f-compra');
-  comprobar(await pe.isHidden('#pestanas'), 'Edson solo tiene una pantalla (Compras), sin pestañas');
+  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'compra,personal', 'Edson (etapa 1) solo tiene Nueva compra y Mis días y nóminas');
   comprobar(!/€/.test(await pe.innerText('body')), 'no aparece ningún euro en su pantalla');
   await pe.screenshot({ path: path.join(SALIDA, '2-edson-compra-vacia.png'), fullPage: true });
 
@@ -198,7 +198,7 @@ async function preparar(pagina, enlace) {
   await po.fill('#pin', enlDav.pin);
   await po.click('#b-pin');
   await po.waitForSelector('#f-parte');
-  comprobar(await po.isHidden('#pestanas'), 'el operario solo tiene su parte diario, sin pestañas');
+  comprobar((await po.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'parte,personal', 'el operario solo tiene su parte diario y Mis días y nóminas');
   await po.selectOption('#f-parte select[name=dr]', { index: 1 });
   await po.fill('#f-parte input[name=horas]', '8');
   await po.fill('#f-parte textarea[name=trabajo]', 'Alicatado de la pared de la ducha');
@@ -208,6 +208,45 @@ async function preparar(pagina, enlace) {
   await po.waitForSelector('#mis-partes .item');
   comprobar(/Alicatado/.test(await po.textContent('#mis-partes')), 'el operario envía su parte con foto y lo ve en "Mis partes"');
   await po.screenshot({ path: path.join(SALIDA, '12-operario-parte.png'), fullPage: true });
+
+  // ---------- RRHH: la Isa sube la nómina del Daverson y apunta un curso ----------
+  console.log('RRHH');
+  await pi.click('nav button[data-p=rrhh]');
+  await pi.waitForSelector('#f-nom');
+  const pdf = { name: 'nomina-daverson.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(400, 32)]) };
+  await pi.selectOption('#f-nom select[name=usuario]', 'U06');
+  await pi.setInputFiles('#f-nom input[name=pdf]', pdf);
+  await pi.click('#f-nom button[type=submit]');
+  await pi.waitForSelector('.b-ver-nom');
+  comprobar(/sin abrir/.test(await pi.textContent('#contenido')), 'la Isa sube la nómina (PDF) y ve "Subida · sin abrir"');
+  await pi.click('#b-nuevo-curso');
+  await pi.waitForSelector('#f-curso form');
+  await pi.selectOption('#f-curso select[name=usuario]', 'U06');
+  await pi.selectOption('#f-curso select[name=tipo]', { index: 1 });
+  await pi.fill('#f-curso input[name=caduca]', gas.sumarDias_(gas.iso_(new Date()), 15));
+  await pi.click('#f-curso button[type=submit]');
+  await pi.waitForFunction(() => /Daverson/.test((document.querySelector('#contenido') || {}).textContent || '') && document.querySelectorAll('.b-arch-curso').length > 0);
+  comprobar(/caduca|Caduca/.test(await pi.textContent('#contenido')), 'la Isa apunta un curso que caduca en 15 días y sale en Avisos');
+  await pi.screenshot({ path: path.join(SALIDA, '13-isa-rrhh.png'), fullPage: true });
+
+  // ---------- el Daverson: Mis días y nóminas ----------
+  await po.click('nav button[data-p=personal]');
+  await po.waitForSelector('.b-nom');
+  comprobar(/Te quedan 22 días/.test(await po.textContent('#contenido')), 'el operario ve "Te quedan 22 días"');
+  comprobar(/Mis cursos/.test(await po.textContent('#contenido')) && (await po.$$('.punto.ambar')).length > 0, 've su curso en ámbar (caduca pronto)');
+  await po.screenshot({ path: path.join(SALIDA, '14-operario-mis-dias.png'), fullPage: true });
+  await po.click('.b-nom');
+  await po.waitForSelector('.velo input.pin');
+  await po.screenshot({ path: path.join(SALIDA, '15-operario-pin-nomina.png') });
+  await po.fill('.velo input.pin', enlDav.pin);
+  const [descarga] = await Promise.all([po.waitForEvent('download'), po.click('.velo button[type=submit]')]);
+  comprobar(/\.pdf$/.test(descarga.suggestedFilename()), 'pide el PIN otra vez y descarga la nómina (' + descarga.suggestedFilename() + ')');
+  await po.click('#b-pedir-dias');
+  await po.waitForSelector('#f-vac form');
+  comprobar(true, 'el botón "Pedir vacaciones / días libres" abre el formulario');
+  await pi.click('nav button[data-p=rrhh]');
+  await pi.waitForFunction(() => /vista/.test(document.querySelector('#contenido').textContent));
+  comprobar(true, 'la Isa ve "✓ vista" (acuse de recibo)');
 
   // ---------- FERNANDO activa a un operario desde Accesos ----------
   console.log('Fernando activa a Antonio');

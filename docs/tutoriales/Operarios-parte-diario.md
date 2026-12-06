@@ -11,6 +11,11 @@ Fernando te manda **un enlace y un PIN** por WhatsApp (en dos mensajes). Guarda 
 ## Cuando terminas un trabajo
 - Marca **Parte de cierre** y pon **al menos 2 fotos** del trabajo terminado. Sin ese parte no se puede facturar al cliente.
 
-## Pedir vacaciones o días libres
-1. Pulsa **Pedir días**, elige el tipo y las fechas, y envía.
-2. Le llega a la Isa y lo aprueba el Edson o Fernando. Verás si está **Pendiente**, **Aprobada** o **Denegada**.
+## Pedir vacaciones o días libres, ver tus cursos y tus nóminas
+1. Pulsa la pestaña **Mis días y nóminas** (o el botón **Pedir vacaciones / días libres** del parte).
+2. Arriba verás **"Te quedan N días"** de vacaciones.
+3. Pulsa **Pedir vacaciones / días libres**, elige el tipo y las fechas, y pulsa **Enviar petición**. Le llega a la Isa y lo aprueba el Edson o Fernando. Verás si está **Pendiente**, **Aprobada** o **Denegada**.
+4. Solo las **Vacaciones** descuentan días. Los días libres y los de médico se apuntan aparte.
+5. Más abajo están **tus cursos** (verde = al día, ámbar = caduca pronto, rojo = caducado) y **tus nóminas**: pulsa **Descargar**, escribe otra vez tu PIN y la nómina se guarda en el móvil.
+
+Más detalle en **Todos-mis-dias-y-nominas.md**.

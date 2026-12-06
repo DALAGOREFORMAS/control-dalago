@@ -29,7 +29,7 @@ const entrar = (id) => {
 console.log('Operario (Daverson)');
 const sd = entrar('U06');
 let r = gas.llamar(sd, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['parte']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['parte', 'personal']);
 const dr = r.datos.obras[0].dr;
 for (const acc of ['panel', 'finanzas', 'comprasTodas', 'equipo', 'ventas', 'obras', 'misCompras', 'decidirVacaciones', 'rrhh']) {
   assert.strictEqual(gas.llamar(sd, acc, {}).codigo, 'SIN_PERMISO', acc);
@@ -57,11 +57,11 @@ ok('pide 5 días de vacaciones (laborables) y los ve como Pendiente');
 console.log('Edson: equipo');
 const se = entrar('U03');
 r = gas.llamar(se, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'personal']);
 const cfg = gas.leer_('admin', 'Config');
-gas.anadir_('admin', 'Config', { clave: 'Etapa del Edson', valor: '2', nota: 'Semana 2: horas del equipo' });
+gas.actualizarFila_('admin', 'Config', gas.leer_('admin', 'Config').find((x) => x.clave === 'Etapa del Edson')._fila, { valor: '2' });
 r = gas.llamar(se, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'equipo', 'parte']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'equipo', 'parte', 'personal']);
 ok('el Edson va paso a paso: etapa 1 solo compras; con "Etapa del Edson" = 2 ve también equipo y su parte');
 r = gas.llamar(se, 'equipo', {});
 assert.ok(r.ok, JSON.stringify(r));
@@ -77,7 +77,7 @@ ok('el Edson ve quién ha enviado parte y las horas por obra; aprueba días, per
 const filaEtapa = gas.leer_('admin', 'Config').find((x) => x.clave === 'Etapa del Edson');
 gas.actualizarFila_('admin', 'Config', filaEtapa._fila, { valor: '3' });
 r = gas.llamar(se, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'equipo', 'parte', 'obras']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'equipo', 'parte', 'obras', 'personal']);
 r = gas.llamar(se, 'obras', {});
 assert.ok(r.ok, JSON.stringify(r));
 const ob = r.datos.obras.find((x) => x.dr === dr);
@@ -94,7 +94,7 @@ console.log('Isa: RRHH y listo para facturar');
 const si = entrar('U04');
 r = gas.llamar(si, 'rrhh', {});
 assert.ok(r.ok, JSON.stringify(r));
-assert.strictEqual(r.datos.personas.find((p) => p.nombre === 'Daverson').disfrutadas, 0); // aprobadas para 2027
+assert.strictEqual(r.datos.personas.find((p) => p.nombre === 'Daverson').saldo.disfrutadas, 0); // aprobadas para 2027
 assert.ok(r.datos.vacaciones.some((v) => v.id === idVac && v.estado === 'Aprobada'));
 assert.strictEqual(r.datos.listos.length, 0);
 r = gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '4', trabajo: 'Baño terminado y limpio', cierre: true, fotos: [jpg, jpg, jpg] });
