@@ -53,3 +53,10 @@ Todo lo de personal (fichas, vacaciones, cursos y nóminas) está explicado paso
 - Si alguien se olvidó de fichar o se equivocó: **Añadir una corrección**, con la persona, el día, la hora real y el **motivo** (obligatorio).
 - Nada se borra: la corrección queda junto al registro original, con quién la hizo y cuándo. Todo queda en la hoja Administración, pestaña Jornada (guárdala 4 años).
 - Tú también fichas tu entrada y salida en la barra azul de arriba.
+
+## Impuestos (Cobros y pagos)
+1. La primera vez pulsa **Crear calendario 12 meses**: aparecen IVA (303), retenciones de nóminas (111) y de alquiler (115), pagos a cuenta (202) y Sociedades (200) con su último día.
+2. Cuando María José (AMS) te diga el importe, escríbelo y pulsa **Guardar importe**: entra solo en la caja y en los pagos.
+3. Cuando esté pagado, pulsa **Pagado**.
+4. **Impuestos atrasados o negociados:** pulsa **+ Impuesto atrasado o negociado**, escribe qué es, el importe con recargos y cuándo se va a pagar. Sale el primero, como **PRIORIDAD**, y en rojo en el panel de Fernando. Si Hacienda lo ha dividido en cuotas mensuales, apúntalo en "Deudas y pagos fijos" como deuda.
+5. Las fechas son las habituales para pymes; confírmalas cada año con AMS.

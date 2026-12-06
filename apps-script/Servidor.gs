@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.8 · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9 · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -165,6 +165,11 @@ var ESQUEMA = {
         ['banco', 'Banco', 't'], ['saldo', 'Saldo (€)', 'e'], ['fecha', 'Actualizado el', 'f'],
         ['notas', 'Notas', 't'], ['ejemplo', 'Ejemplo', 's']
       ],
+      Impuestos: [
+        ['id', 'ID', 't'], ['tipo', 'Tipo', 't'], ['modelo', 'Modelo', 't'], ['concepto', 'Concepto', 't'], ['periodo', 'Periodo', 't'],
+        ['vence', 'Último día para pagar', 'f'], ['importe', 'Importe (€)', 'e'], ['pagado', 'Pagado', 's'],
+        ['fechaPago', 'Fecha de pago', 'f'], ['notas', 'Notas', 't'], ['archivado', 'Archivado', 's']
+      ],
       'Deudas y fijos': [
         ['id', 'ID', 't'], ['tipo', 'Tipo', 't'], ['entidad', 'Con quién', 't'],
         ['concepto', 'Concepto', 't'], ['cuota', 'Cuota (€)', 'e'], ['cadaMeses', 'Cada cuántos meses', 'n'],
@@ -179,7 +184,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -215,6 +220,9 @@ var ACCIONES = {
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
   saldos:        { roles: ['FINANCIERO'] },
+  impuestos:     { roles: ['FINANCIERO'] },
+  crearCalendarioFiscal: { roles: ['FINANCIERO'] },
+  guardarImpuesto: { roles: ['FINANCIERO'] },
   guardarFijo:   { roles: ['FINANCIERO'] },
   archivarFijo:  { roles: ['FINANCIERO'] },
   obras:         { roles: ['TECNICA', 'PRODUCCION'] },
@@ -281,7 +289,7 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
@@ -621,6 +629,10 @@ function accFinanzas_() {
         importe: x.cuota, vence: fmtFecha_(parseISO_(c)), iso: c, vencido: false, en7: true, ejemplo: false });
     });
   });
+  impuestosPendientes_().forEach(function (x) {
+    if (x.importe && x.iso <= en7) pagos.push({ id: '', fijo: true, dr: '', proveedor: 'Hacienda', concepto: 'Modelo ' + x.modelo + ' · ' + x.periodo,
+      importe: x.importe, vence: x.vence, iso: x.iso, vencido: x.iso < hoy, en7: true, ejemplo: false });
+  });
   pagos.sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });
   var porRevisar = leer_('produccion', 'Compras').filter(function (c) { return !siNo_(c.archivado) && c.estado !== 'Revisada'; }).length;
 
@@ -868,6 +880,7 @@ function accObras_(u) {
   var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado); });
   var gasto = {};
   leer_('produccion', 'Compras').forEach(function (c) { if (!siNo_(c.archivado) && c.importe !== '') gasto[c.dr] = (gasto[c.dr] || 0) + num_(c.importe); });
+  var costes = costesObras_();
   var tel = {};
   leer_('ventas', 'Clientes').forEach(function (c) { if (c.id) tel[c.id] = c.telefono || ''; });
   return {
@@ -878,13 +891,15 @@ function accObras_(u) {
         avance: o.avance === '' ? '' : num_(o.avance), horasPrev: o.horasPrev === '' ? '' : num_(o.horasPrev),
         presupuesto: o.presupuesto === '' ? '' : num_(o.presupuesto), costePrev: o.costePrev === '' ? '' : num_(o.costePrev),
         notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo), telefono: tel[o.idCliente] || '',
-        gasto: Math.round(((gasto[o.dr] || 0) + num_(o.otrosGastos)) * 100) / 100
+        gasto: Math.round(((gasto[o.dr] || 0) + num_(o.otrosGastos)) * 100) / 100,
+        costes: costes[o.dr] || { compras: 0, facturas: 0, horas: 0, horasEur: 0, otros: 0, total: 0 },
+        margen: margenObra_(o, costes[o.dr])
       };
     }).map(function (x) {
       if (u && u.rol === 'PRODUCCION') {   // el Edson: sin importe del presupuesto ni margen (decidido el 06/12/2026)
         var coste = x.costePrev === '' ? 0 : x.costePrev;
         x.pctGasto = coste > 0 ? Math.round(x.gasto / coste * 100) : null;
-        delete x.presupuesto; delete x.costePrev; delete x.notas;
+        delete x.presupuesto; delete x.costePrev; delete x.notas; delete x.costes; delete x.margen;
       }
       return x;
     }),
@@ -2026,6 +2041,171 @@ function accCorregirJornada_(u, d) {
   } finally { lock.releaseLock(); }
 }
 
+/* ------------------------------------------------------------------ */
+/* COSTE COMPLETO Y MARGEN DE CADA OBRA · PUNTO DE EQUILIBRIO          */
+/* Coste real = compras (tickets) + facturas de proveedores con su DR  */
+/*   + horas de los partes × coste por hora + otros gastos.            */
+/* Los importes de tickets y facturas llevan IVA: se quita para        */
+/* compararlos con el presupuesto, que va sin IVA (Config).            */
+/* ------------------------------------------------------------------ */
+
+function parametrosCoste_() {
+  var c = config_();
+  var iva = num_(c['IVA de compras y facturas (%)']);
+  return {
+    costeHora: num_(c['Coste por hora del equipo (€)']) || 20,
+    divisorIva: 1 + (c['IVA de compras y facturas (%)'] === undefined || c['IVA de compras y facturas (%)'] === '' ? 21 : iva) / 100,
+    fijosExtra: num_(c['Otros gastos fijos al mes (€)']),
+    margenObjetivo: num_(c['Margen bruto objetivo (%)']) || 30
+  };
+}
+
+/** Coste completo de todas las obras (por DR), sin IVA. */
+function costesObras_() {
+  var par = parametrosCoste_();
+  var r = {};
+  var de = function (dr) { return r[dr] = r[dr] || { compras: 0, facturas: 0, horas: 0, horasEur: 0, otros: 0, total: 0 }; };
+  leer_('produccion', 'Compras').forEach(function (c) {
+    if (!siNo_(c.archivado) && c.dr && c.importe !== '' && c.importe !== null) de(c.dr).compras += num_(c.importe) / par.divisorIva;
+  });
+  leer_('financiero', 'Pagos').forEach(function (p) {
+    if (!siNo_(p.archivado) && p.dr) de(p.dr).facturas += num_(p.importe) / par.divisorIva;
+  });
+  leer_('produccion', 'Partes').forEach(function (p) {
+    if (!siNo_(p.archivado) && p.dr) de(p.dr).horas += num_(p.horas);
+  });
+  leer_('ventas', 'Obras').forEach(function (o) { if (o.dr) de(o.dr).otros += num_(o.otrosGastos); });
+  Object.keys(r).forEach(function (k) {
+    var x = r[k];
+    x.horasEur = x.horas * par.costeHora;
+    ['compras', 'facturas', 'horasEur', 'otros'].forEach(function (f) { x[f] = Math.round(x[f] * 100) / 100; });
+    x.total = Math.round((x.compras + x.facturas + x.horasEur + x.otros) * 100) / 100;
+  });
+  return r;
+}
+
+/** Margen de una obra: real hasta hoy y previsto al final (si el gasto sigue al ritmo del avance). */
+function margenObra_(o, coste) {
+  coste = coste || { total: 0 };
+  var presupuesto = num_(o.presupuesto), costePrev = num_(o.costePrev), avance = num_(o.avance);
+  var estimadoFinal = avance >= 10 ? coste.total / avance * 100 : costePrev;
+  var costeFinal = Math.max(costePrev, estimadoFinal, coste.total);
+  var sinDatos = !costePrev && avance < 10;   // sin coste previsto ni avance: no se puede estimar
+  var margenPrevisto = presupuesto && !sinDatos ? presupuesto - costeFinal : null;
+  return {
+    costeReal: coste.total, costeEstimadoFinal: Math.round(costeFinal * 100) / 100,
+    margenPrevisto: margenPrevisto === null ? null : Math.round(margenPrevisto * 100) / 100,
+    pctMargen: margenPrevisto !== null ? Math.round(margenPrevisto / presupuesto * 1000) / 10 : null
+  };
+}
+
+/** Gastos fijos de un mes: deudas y pagos fijos mensualizados + otros gastos fijos (Config). */
+function gastosFijosMes_(hoy) {
+  var par = parametrosCoste_();
+  var fijos = fijosCalculados_(hoy).filter(function (x) { return !x.terminada; });
+  var detalle = fijos.map(function (x) { return { concepto: x.entidad + ' · ' + x.concepto, mes: Math.round(x.cuota / x.cadaMeses * 100) / 100 }; });
+  if (par.fijosExtra) detalle.push({ concepto: 'Otros gastos fijos (Config)', mes: par.fijosExtra });
+  return { total: Math.round(detalle.reduce(function (t, x) { return t + x.mes; }, 0) * 100) / 100, detalle: detalle };
+}
+
+/* ------------------------------------------------------------------ */
+/* CALENDARIO DE IMPUESTOS (pymes, presentación trimestral)            */
+/* Fechas habituales; si caen en fin de semana pasan al lunes.         */
+/* Confirmar cada año con la gestoría (AMS).                           */
+/* ------------------------------------------------------------------ */
+
+function vencimientosFiscales_(desdeIso, hastaIso) {
+  var lista = [];
+  var a0 = Number(desdeIso.slice(0, 4));
+  for (var a = a0; a <= a0 + 1; a++) {
+    var trimestres = [['4T ' + (a - 1), a + '-01-30'], ['1T ' + a, a + '-04-20'], ['2T ' + a, a + '-07-20'], ['3T ' + a, a + '-10-20']];
+    trimestres.forEach(function (t) {
+      lista.push({ modelo: '303', concepto: 'IVA trimestral', periodo: t[0], vence: t[1] });
+      lista.push({ modelo: '111', concepto: 'Retenciones de nóminas y profesionales', periodo: t[0], vence: t[1] });
+      lista.push({ modelo: '115', concepto: 'Retenciones del alquiler', periodo: t[0], vence: t[1] });
+    });
+    [['1P ' + a, a + '-04-20'], ['2P ' + a, a + '-10-20'], ['3P ' + a, a + '-12-20']].forEach(function (p) {
+      lista.push({ modelo: '202', concepto: 'Pago a cuenta del Impuesto de Sociedades', periodo: p[0], vence: p[1] });
+    });
+    lista.push({ modelo: '200', concepto: 'Impuesto de Sociedades (anual)', periodo: 'Ejercicio ' + (a - 1), vence: a + '-07-25' });
+  }
+  return lista.map(function (x) {
+    var d = parseISO_(x.vence);
+    while (d.getDay() === 0 || d.getDay() === 6) d = parseISO_(sumarDias_(iso_(d), 1));
+    x.vence = iso_(d);
+    return x;
+  }).filter(function (x) { return x.vence >= desdeIso && x.vence <= hastaIso; })
+    .sort(function (a, b) { return a.vence < b.vence ? -1 : 1; });
+}
+
+/** Crea los vencimientos de los próximos 12 meses que aún no estén (sin importe: lo pone la Isa con la gestoría). */
+function accCrearCalendarioFiscal_(u) {
+  var hoy = iso_(new Date());
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ya = {};
+    var actuales = leer_('financiero', 'Impuestos');
+    actuales.forEach(function (x) { ya[x.modelo + '|' + x.periodo] = true; });
+    var n = actuales.length, nuevos = 0;
+    vencimientosFiscales_(hoy, sumarDias_(hoy, 366)).forEach(function (v) {
+      if (ya[v.modelo + '|' + v.periodo]) return;
+      n++; nuevos++;
+      anadir_('financiero', 'Impuestos', { id: 'IM-' + ('0000' + n).slice(-4), tipo: 'Calendario', modelo: v.modelo, concepto: v.concepto, periodo: v.periodo,
+        vence: parseISO_(v.vence), importe: '', pagado: 'No', notas: '', archivado: 'No' });
+    });
+    registrar_(u.id, 'Calendario de impuestos', String(nuevos));
+    return { nuevos: nuevos };
+  } finally { lock.releaseLock(); }
+}
+
+function impuestosPendientes_() {
+  return leer_('financiero', 'Impuestos').filter(function (x) { return x.id && !siNo_(x.archivado) && !siNo_(x.pagado); })
+    .map(function (x) { return { id: x.id, tipo: x.tipo || 'Calendario', prioridad: x.tipo === 'Atrasado' || x.tipo === 'Negociado', modelo: x.modelo, concepto: x.concepto, periodo: x.periodo, iso: iso_(x.vence), vence: fmtFecha_(x.vence),
+      importe: x.importe === '' || x.importe === null ? null : num_(x.importe), notas: x.notas || '' }; })
+    .sort(function (a, b) { return a.prioridad !== b.prioridad ? (a.prioridad ? -1 : 1) : (a.iso < b.iso ? -1 : 1); });
+}
+
+function accImpuestos_() {
+  var hoy = iso_(new Date());
+  var pend = impuestosPendientes_().map(function (x) { x.vencido = x.iso < hoy; x.pronto = !x.vencido && x.iso <= sumarDias_(hoy, 15); return x; });
+  return { pendientes: pend, hayCalendario: leer_('financiero', 'Impuestos').length > 0 };
+}
+
+/** La Isa pone el importe (que le da la gestoría) o lo marca como pagado; o apunta un impuesto atrasado o negociado (prioridad). */
+function accGuardarImpuesto_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (!d.id) {
+      var tipo = d.tipo === 'Negociado' ? 'Negociado' : 'Atrasado';
+      var concepto = texto_(d.concepto, 120);
+      if (concepto.length < 3) throw errorUsuario_('DATOS', 'Escribe qué impuesto es (ej.: IVA 3T 2026, retenciones de octubre).');
+      var vence = parseISO_(d.vence);
+      if (!vence) throw errorUsuario_('DATOS', 'Pon la fecha en que hay que pagarlo (si ya pasó, pon la de hoy).');
+      var imp0 = Math.round(num_(d.importe) * 100) / 100;
+      if (!(imp0 > 0 && imp0 < 10000000)) throw errorUsuario_('DATOS', 'Escribe el importe (con recargos si los hay).');
+      var nId = 'IM-' + ('0000' + (leer_('financiero', 'Impuestos').length + 1)).slice(-4);
+      anadir_('financiero', 'Impuestos', { id: nId, tipo: tipo, modelo: texto_(d.modelo, 20), concepto: concepto, periodo: texto_(d.periodo, 40),
+        vence: vence, importe: imp0, pagado: 'No', notas: texto_(d.notas || '', 200), archivado: 'No' });
+      registrar_(u.id, 'Impuesto ' + tipo.toLowerCase(), nId);
+      return { id: nId };
+    }
+    var x = buscarPorId_('financiero', 'Impuestos', d.id);
+    var cambios = {};
+    if (d.importe !== undefined && d.importe !== '') {
+      var imp = Math.round(num_(d.importe) * 100) / 100;
+      if (!(imp >= 0 && imp < 10000000)) throw errorUsuario_('DATOS', 'Revisa el importe.');
+      cambios.importe = imp;
+    }
+    if (d.notas !== undefined) cambios.notas = texto_(d.notas, 200);
+    if (d.pagado === true) { cambios.pagado = 'Sí'; cambios.fechaPago = parseISO_(iso_(new Date())); }
+    actualizarFila_('financiero', 'Impuestos', x._fila, cambios);
+    registrar_(u.id, d.pagado ? 'Impuesto pagado' : 'Importe de impuesto', x.id);
+    return { id: x.id };
+  } finally { lock.releaseLock(); }
+}
+
 /** Panel de Fernando. */
 function accPanel_() {
   var hoy = iso_(new Date());
@@ -2059,6 +2239,8 @@ function accPanel_() {
     x.cargos.forEach(function (c) { if (c <= finCaja) pagosPend.push({ importe: x.cuota, fecha: c, proveedor: x.entidad }); });
   });
   var deudaPendiente = fijos.filter(function (x) { return x.tipo === 'Deuda'; }).reduce(function (t, x) { return t + x.pendiente; }, 0);
+  var impuestos = impuestosPendientes_();
+  impuestos.forEach(function (x) { if (x.importe) pagosPend.push({ importe: x.importe, fecha: x.iso, proveedor: 'Hacienda (' + x.modelo + ')' }); });
   var pagos7 = pagosPend.filter(function (p) { return p.fecha && p.fecha <= en7; });
 
   // Vendido en el mes
@@ -2072,6 +2254,22 @@ function accPanel_() {
   compras.forEach(function (c) {
     if (c.importe !== '' && c.importe !== null) gastoCompras[c.dr] = (gastoCompras[c.dr] || 0) + num_(c.importe);
   });
+  // Margen (coste completo sin IVA) y punto de equilibrio
+  var costes = costesObras_();
+  var margenes = obras.filter(function (o) { return num_(o.presupuesto) > 0; }).map(function (o) {
+    var m = margenObra_(o, costes[o.dr]);
+    return { dr: o.dr, nombre: nombreCortoObra_(o), presupuesto: num_(o.presupuesto), costeReal: m.costeReal, costeFinal: m.costeEstimadoFinal,
+      margen: m.margenPrevisto, pct: m.pctMargen, terminada: /terminad/i.test(String(o.estado)), ejemplo: siNo_(o.ejemplo) };
+  });
+  var enMarcha = margenes.filter(function (m) { return !m.terminada && m.margen !== null; });
+  var margenEnMarcha = enMarcha.reduce(function (t, m) { return t + m.margen; }, 0);
+  var ventaEnMarcha = enMarcha.reduce(function (t, m) { return t + m.presupuesto; }, 0);
+  var parC = parametrosCoste_();
+  var pctMargenMedio = ventaEnMarcha > 0 ? margenEnMarcha / ventaEnMarcha * 100 : parC.margenObjetivo;
+  var fijosMes = gastosFijosMes_(hoy);
+  var pctParaEquilibrio = pctMargenMedio > 1 ? pctMargenMedio : parC.margenObjetivo;
+  var equilibrio = Math.round(fijosMes.total / (pctParaEquilibrio / 100));
+
   var semaforo = obras.filter(function (o) { return !/terminad/i.test(String(o.estado)); }).map(function (o) {
     var gasto = num_(o.otrosGastos) + (gastoCompras[o.dr] || 0);
     var coste = num_(o.costePrev);
@@ -2105,6 +2303,14 @@ function accPanel_() {
   if (vencidos.length) accion.push({ persona: 'Isa', texto: vencidos.length + ' cobro(s) vencido(s)', importe: totalVencido, nivel: 'rojo' });
   if (pagos7.length) accion.push({ persona: 'Isa', texto: pagos7.length + ' pago(s) en los próximos 7 días', importe: pagos7.reduce(function (s, p) { return s + p.importe; }, 0), nivel: 'ambar' });
   if (sinImporte) accion.push({ persona: 'Isa', texto: sinImporte + ' compra(s) por revisar (comparar importe con el ticket)', nivel: 'ambar' });
+  impuestos.forEach(function (x) {
+    if (x.iso > sumarDias_(hoy, 15) && !x.prioridad) return;
+    var vencido = x.iso < hoy || x.tipo === 'Atrasado';
+    accion.push({ persona: 'Isa', texto: (x.prioridad ? 'PRIORIDAD · ' + x.concepto + ' ' : 'Modelo ' + x.modelo + ' (' + x.periodo + ') ') + (vencido ? 'vencido · pagar el ' : 'vence el ') + x.vence + (x.importe === null ? ': pedir el importe a la gestoría' : ''), nivel: vencido ? 'rojo' : 'ambar', importe: x.importe || 0 });
+  });
+  margenes.filter(function (m) { return !m.terminada && m.pct !== null && m.pct < 10; }).forEach(function (m) {
+    accion.push({ persona: 'Fernando', texto: m.dr + ': margen previsto del ' + String(m.pct).replace('.', ',') + ' % (coste estimado ' + Math.round(m.costeFinal) + ' €)', nivel: m.pct < 0 ? 'rojo' : 'ambar' });
+  });
   listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (parte de cierre con fotos): preparar borrador en Billdu', nivel: 'ambar' }); });
   var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
   if (vacPend) accion.push({ persona: 'Edson', texto: vacPend + ' petición(es) de días por aprobar', nivel: 'ambar' });
@@ -2127,6 +2333,8 @@ function accPanel_() {
     porCobrar: porCobrar, vencido: totalVencido, numVencidos: vencidos.length,
     vendido: vendido, meta: meta,
     semaforo: semaforo, caja: caja, accion: accion,
+    margen: { enMarcha: Math.round(margenEnMarcha), pct: Math.round(pctMargenMedio * 10) / 10, obras: margenes, costeHora: parC.costeHora },
+    equilibrio: { fijosMes: fijosMes.total, detalle: fijosMes.detalle, pctMargen: Math.round(pctParaEquilibrio * 10) / 10, ventasNecesarias: equilibrio },
     hayEjemplos: obras.some(function (o) { return siNo_(o.ejemplo); })
   };
 }

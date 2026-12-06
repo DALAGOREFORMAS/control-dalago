@@ -65,3 +65,14 @@ En tu pestaña **RRHH** ves lo mismo que la Isa: avisos de cursos y contratos, n
 - **Bancos** (hoja Financiero): saldos de hoy, hasta que la Isa lo haga.
 
 **No cambies los títulos de las columnas** (fila negra de arriba): la app los usa para encontrar los datos. Para **quitar** algo, no borres la fila: pon **Sí** en **Archivado**.
+
+## Margen, punto de equilibrio e impuestos (versión 0.9)
+- **Margen previsto en obras** (arriba en el panel) y **Margen por obra**: coste = compras + facturas de proveedores con su código DR + horas de los partes × coste por hora, todo **sin IVA**. "Coste al final" estima lo que costará la obra si el gasto sigue al ritmo del avance. Si una obra baja del 10 % de margen te sale en "Hoy necesita acción" (en rojo si pierde dinero).
+- En **Ventas aprobadas** ves en cada obra el coste real, las horas y el margen previsto. Sin coste previsto la app no puede estimarlo: pon el coste previsto en la ficha.
+- **Punto de equilibrio**: lo mínimo que hay que vender al mes para cubrir los gastos fijos (todo lo que la Isa apunta en "Deudas y pagos fijos": nóminas, Seguridad Social, alquiler, renting, cuotas…).
+- **Ajustes** (hoja Administración, pestaña Config; añade la fila si no está):
+  - `Coste por hora del equipo (€)` → por defecto 20 (sueldo + Seguridad Social por hora trabajada; pídeselo a AMS).
+  - `IVA de compras y facturas (%)` → por defecto 21.
+  - `Otros gastos fijos al mes (€)` → gestoría, seguros, móviles, gasoil… lo que no esté en "Deudas y pagos fijos".
+  - `Margen bruto objetivo (%)` → por defecto 30 (se usa mientras no haya obras con datos).
+- **Impuestos**: la Isa los ve en Cobros y pagos. Con el importe puesto entran solos en la caja; los atrasados salen como PRIORIDAD en rojo en tu panel.

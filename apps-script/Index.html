@@ -397,6 +397,12 @@ function pCobros(c) {
           '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>') + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay pagos pendientes.</p>') + '</div>';
 
+    // Impuestos
+    html += '<div class="tarjeta"><div class="fila"><h2>Impuestos</h2><span><button class="btn peq sec" id="b-imp-nuevo" type="button">+ Impuesto atrasado o negociado</button> ' +
+      '<button class="btn peq sec" id="b-imp-cal" type="button">Crear calendario 12 meses</button></span></div>' +
+      '<p class="muted">IVA, retenciones y Sociedades. Pide el importe a la gestoría (AMS) y escríbelo: entra solo en la caja y en los pagos. Los atrasados y negociados salen primero, como prioridad.</p>' +
+      '<div id="f-imp" class="oculto"></div><div id="lista-imp"><span class="girando oscuro"></span></div></div>';
+
     // Deudas y pagos fijos
     var fijos = f.fijos || [];
     html += '<div class="tarjeta"><div class="fila"><h2>Deudas y pagos fijos</h2><button class="btn peq sec" id="b-nuevo-fijo">+ Deuda o pago fijo</button></div>' +
@@ -453,6 +459,26 @@ function pCobros(c) {
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
       };
     });
+    var cargarImp = function () {
+      api('impuestos').then(function (im) {
+        $('lista-imp').innerHTML = im.pendientes.length ? im.pendientes.map(function (x) {
+          return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + (x.prioridad ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">PRIORIDAD · ' + esc(x.tipo) + '</span> ' : '') +
+            esc(x.modelo ? 'Modelo ' + x.modelo + ' · ' : '') + esc(x.concepto) + (x.periodo ? ' · ' + esc(x.periodo) : '') + '</strong>' +
+            '<span class="' + (x.vencido ? 'txt-rojo' : x.pronto ? '' : 'muted') + '">' + (x.vencido ? 'Vencido · ' : 'Hasta el ') + esc(x.vence) + '</span></div>' +
+            (x.notas ? '<div class="muted">' + esc(x.notas) + '</div>' : '') +
+            '<form class="importe-form imp" style="max-width:none"><input type="text" inputmode="decimal" placeholder="Importe (€)" aria-label="Importe" value="' + (x.importe === null ? '' : esc(eur(x.importe).replace(/\s?€$/, ''))) + '">' +
+            '<button class="btn peq sec" type="submit">Guardar importe</button><button class="btn peq b-imp-pag" type="button">Pagado</button></form></div>';
+        }).join('') : (im.hayCalendario ? '<p class="txt-verde">✓ Nada pendiente.</p>' : '<p class="muted">Pulsa "Crear calendario 12 meses" para tener todos los vencimientos.</p>');
+        Array.prototype.forEach.call($('lista-imp').querySelectorAll('form.imp'), function (fm) {
+          var id = fm.closest('.item').dataset.id;
+          fm.onsubmit = function (ev) { ev.preventDefault(); api('guardarImpuesto', { id: id, importe: fm.querySelector('input').value }).then(function () { toast('Importe guardado'); cargarImp(); }).catch(function (e) { toast(e.mensaje || 'Error'); }); };
+          fm.querySelector('.b-imp-pag').onclick = function () {
+            if (!confirm('¿Está pagado?')) return;
+            api('guardarImpuesto', { id: id, importe: fm.querySelector('input').value, pagado: true }).then(function () { toast('Marcado como pagado'); cargarImp(); }).catch(function (e) { toast(e.mensaje || 'Error'); });
+          };
+        });
+      }).catch(function (e) { $('lista-imp').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
+    };
     function formFijo(x) {
       x = x || { tipo: 'Deuda', cadaMeses: 1 };
       var box = $('f-nuevo-fijo');
@@ -485,6 +511,30 @@ function pCobros(c) {
       box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     $('b-nuevo-fijo').onclick = function () { formFijo(); };
+    cargarImp();
+    $('b-imp-cal').onclick = function () {
+      api('crearCalendarioFiscal').then(function (x) { toast(x.nuevos + ' vencimiento(s) añadidos'); cargarImp(); }).catch(function (e) { toast(e.mensaje || 'Error'); });
+    };
+    $('b-imp-nuevo').onclick = function () {
+      var box = $('f-imp');
+      box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
+        '<label class="campo">Tipo</label><select name="tipo"><option value="Atrasado">Atrasado (sin pagar, con recargo)</option><option value="Negociado">Negociado (pago único acordado)</option></select>' +
+        '<label class="campo">Qué impuesto es</label><input name="concepto" maxlength="120" placeholder="Ej.: Retenciones de nóminas 3T 2026">' +
+        '<div class="dos"><div><label class="campo">Modelo <span class="muted">(opcional)</span></label><input name="modelo" maxlength="20" placeholder="111"></div>' +
+        '<div><label class="campo">Periodo <span class="muted">(opcional)</span></label><input name="periodo" maxlength="40" placeholder="3T 2026"></div></div>' +
+        '<div class="dos"><div><label class="campo">Importe con recargos (€)</label><input name="importe" inputmode="decimal"></div>' +
+        '<div><label class="campo">Fecha en que se va a pagar</label><input name="vence" type="date" value="' + hoyISO() + '"></div></div>' +
+        '<label class="campo">Notas</label><input name="notas" maxlength="200" placeholder="Ej.: recargo del 20 %; lo lleva María José">' +
+        '<button class="btn" style="margin-top:.6rem" type="submit">Guardar como prioridad</button>' +
+        '<p class="muted">Si Hacienda lo ha dividido en cuotas mensuales, apúntalo mejor en "Deudas y pagos fijos" como deuda.</p></form>';
+      box.classList.remove('oculto');
+      box.querySelector('form').onsubmit = function (ev) {
+        ev.preventDefault(); var fm = ev.target;
+        api('guardarImpuesto', { tipo: fm.tipo.value, concepto: fm.concepto.value, modelo: fm.modelo.value, periodo: fm.periodo.value, importe: fm.importe.value, vence: fm.vence.value, notas: fm.notas.value })
+          .then(function () { toast('Guardado como prioridad'); box.classList.add('oculto'); cargarImp(); })
+          .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    };
     Array.prototype.forEach.call(c.querySelectorAll('.b-edit-fijo'), function (bt) {
       bt.onclick = function () { var id = bt.closest('.item').dataset.id; formFijo(fijos.filter(function (x) { return x.id === id; })[0]); };
     });
@@ -728,11 +778,14 @@ function pObras(c) {
     var esAdmin = estado.inicio.usuario.rol === 'ADMIN';
     var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
       '<div id="ficha" class="oculto"></div>' +
-      (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th><th></th></tr></thead><tbody>' +
+      (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th>' + (esAdmin ? '<th class="num">Coste real</th><th class="num">Margen previsto</th>' : '') + '<th></th></tr></thead><tbody>' +
         r.obras.map(function (o) {
           return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
             '<td>' + esc(o.estado) + '</td><td class="muted">' + fechaES(o.inicio) + ' → ' + fechaES(o.fin) + '</td>' +
             '<td class="num">' + (o.avance === '' ? '—' : o.avance + ' %') + '</td>' +
+            (esAdmin ? '<td class="num" title="Compras ' + eur(o.costes.compras) + ' · Facturas ' + eur(o.costes.facturas) + ' · ' + o.costes.horas + ' h = ' + eur(o.costes.horasEur) + ' (sin IVA)">' + eur0(o.costes.total) +
+              '<br><span class="muted">' + o.costes.horas + ' h</span></td><td class="num ' + (o.margen.pctMargen === null ? '' : o.margen.pctMargen < 0 ? 'txt-rojo' : o.margen.pctMargen < 10 ? '' : 'txt-verde') + '">' +
+              (o.margen.margenPrevisto === null ? '—' : eur0(o.margen.margenPrevisto) + '<br><span class="muted">' + String(o.margen.pctMargen).replace('.', ',') + ' %</span>') + '</td>' : '') +
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
               '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
@@ -1493,7 +1546,7 @@ function pPanel(c) {
         (p.deudaPendiente ? '<br>Deudas por pagar: <strong>' + eur0(p.deudaPendiente) + '</strong>' : '')) +
       kpi('Por cobrar', eur0(p.porCobrar), p.vencido > 0 ? '<span class="txt-rojo">Vencido: ' + eur0(p.vencido) + ' (' + p.numVencidos + ')</span>' : '<span class="txt-verde">Nada vencido</span>') +
       kpi('Vendido en el mes', eur0(p.vendido), '<div class="barra"><div style="width:' + pct + '%"></div></div>' + pct + ' % de la meta de ' + eur0(p.meta)) +
-      kpi('Margen del mes', '—', 'Llega en la segunda tanda') +
+      kpi('Margen previsto en obras', eur0(p.margen.enMarcha), String(p.margen.pct).replace('.', ',') + ' % de lo que hay en marcha (coste completo, sin IVA)') +
       '</div>';
 
     html += '<div class="dos">';
@@ -1512,6 +1565,17 @@ function pPanel(c) {
       '<p class="muted">Verde: gasto hasta 5 puntos por encima del avance · Ámbar: de 5 a 15, o cambio sin anexo firmado · Rojo: más de 15, o plazo en riesgo.</p></div>';
     html += '</div>';
 
+    var eq = p.equilibrio, faltaEq = eq.ventasNecesarias - p.vendido;
+    html += '<div class="dos"><div class="tarjeta"><h2>Punto de equilibrio</h2>' +
+      '<p>Para cubrir los gastos fijos tenéis que vender cada mes al menos <strong style="font-size:1.3rem">' + eur0(eq.ventasNecesarias) + '</strong> (sin IVA).</p>' +
+      '<p class="muted">Gastos fijos al mes: ' + eur0(eq.fijosMes) + ' · con un margen medio del ' + String(eq.pctMargen).replace('.', ',') + ' %.</p>' +
+      (eq.fijosMes > 0 ? '<p class="' + (faltaEq > 0 ? 'txt-rojo' : 'txt-verde') + '">' + (faltaEq > 0 ? 'Este mes faltan ' + eur0(faltaEq) + ' de ventas para no perder dinero.' : '✓ Este mes ya está cubierto.') + '</p>' : '') +
+      (eq.detalle.length ? '<details><summary>Ver los gastos fijos</summary><table><tbody>' + eq.detalle.map(function (x) { return '<tr><td>' + esc(x.concepto) + '</td><td class="num">' + eur(x.mes) + '</td></tr>'; }).join('') + '</tbody></table></details>' :
+        '<p class="muted">Todavía no hay gastos fijos: la Isa los apunta en "Deudas y pagos fijos" (nóminas, Seguridad Social, alquiler, renting…).</p>') +
+      '</div><div class="tarjeta"><h2>Margen por obra</h2>' +
+      (p.margen.obras.length ? '<table><thead><tr><th>Obra</th><th class="num">Venta</th><th class="num">Coste al final</th><th class="num">Margen</th></tr></thead><tbody>' +
+        p.margen.obras.map(function (m) { return '<tr><td>' + esc(m.dr) + (m.terminada ? ' <span class="muted">(terminada)</span>' : '') + '</td><td class="num">' + eur0(m.presupuesto) + '</td><td class="num">' + (m.margen === null ? '—' : eur0(m.costeFinal)) + '</td><td class="num ' + (m.margen === null ? 'muted' : m.pct < 0 ? 'txt-rojo' : m.pct < 10 ? '' : 'txt-verde') + '">' + (m.margen === null ? 'falta coste previsto' : eur0(m.margen) + ' · ' + String(m.pct).replace('.', ',') + ' %') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">Sin obras con presupuesto.</p>') +
+      '<p class="muted">Coste = compras + facturas de proveedores con su DR + horas de los partes × ' + eur(p.margen.costeHora) + '/h, todo sin IVA. "Coste al final" estima lo que costará si el gasto sigue al ritmo del avance.</p></div></div>';
     html += '<div class="tarjeta"><h2>Caja de las próximas 6 semanas</h2><div class="tabla-scroll"><table><thead><tr><th>Semana</th><th class="num">Entra</th><th class="num">Sale</th><th class="num">Saldo al final</th></tr></thead><tbody>' +
       p.caja.map(function (s) {
         return '<tr><td>' + esc(s.semana) + '</td><td class="num">' + eur0(s.entradas) + '</td><td class="num">' + eur0(s.salidas) + '</td>' +
