@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.5 · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.5.1 · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -767,6 +767,8 @@ function accNuevoPago_(u, d) {
 
 function accObras_() {
   var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado); });
+  var tel = {};
+  leer_('ventas', 'Clientes').forEach(function (c) { if (c.id) tel[c.id] = c.telefono || ''; });
   return {
     obras: obras.map(function (o) {
       return {
@@ -774,7 +776,7 @@ function accObras_() {
         oficios: o.oficios || '', estado: o.estado || '', firma: iso_(o.firma), inicio: iso_(o.inicio), fin: iso_(o.fin),
         avance: o.avance === '' ? '' : num_(o.avance), horasPrev: o.horasPrev === '' ? '' : num_(o.horasPrev),
         presupuesto: o.presupuesto === '' ? '' : num_(o.presupuesto), costePrev: o.costePrev === '' ? '' : num_(o.costePrev),
-        notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo)
+        notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo), telefono: tel[o.idCliente] || ''
       };
     }),
     siguiente: siguienteDR_()
@@ -802,8 +804,25 @@ function siguienteDR_() {
   return 'DR-' + anio + '-' + ('00' + (max + 1)).slice(-3);
 }
 
+/** Guarda el teléfono en la ficha del cliente (pestaña Clientes); la crea si la obra no tenía. Devuelve el ID. */
+function telefonoCliente_(obra, nombre, telefono, datos) {
+  telefono = texto_(telefono, 30);
+  var id = obra.idCliente || '';
+  var c = id ? leer_('ventas', 'Clientes').filter(function (x) { return x.id === id; })[0] : null;
+  if (c) { actualizarFila_('ventas', 'Clientes', c._fila, { telefono: telefono }); return id; }
+  if (!telefono) return id;
+  return nuevoCliente_({ nombre: nombre, telefono: telefono, email: '', zona: datos.barrio || datos.direccion || '', origen: '', alta: parseISO_(iso_(new Date())) });
+}
+
 /** La Fabíola crea o edita una ficha de obra. Nunca se borra: se puede archivar desde la hoja. */
 function accGuardarObra_(u, d) {
+  var esAdmin = u.rol === 'ADMIN';
+  if (!esAdmin && !d.dr) throw errorUsuario_('SIN_PERMISO', 'Las obras nuevas las crea Fernando desde Ventas.');
+  if (!esAdmin) {   // decidido el 06/12/2026: la Fabíola no cambia los datos del cliente
+    var actual = leer_('ventas', 'Obras').filter(function (x) { return x.dr === d.dr && !siNo_(x.archivado); })[0];
+    if (!actual) throw errorUsuario_('DATOS', 'No encuentro esa obra. Pulsa Actualizar.');
+    d.cliente = actual.cliente; d.direccion = actual.direccion; d.barrio = actual.barrio; d.telefono = undefined;
+  }
   var cliente = texto_(d.cliente, 120);
   if (cliente.length < 3) throw errorUsuario_('DATOS', 'Escribe el cliente como "Apellidos, Nombre".');
   var estados = listas_().estadoObra;
@@ -833,12 +852,14 @@ function accGuardarObra_(u, d) {
       var o = null;
       for (var i = 0; i < obras.length; i++) if (obras[i].dr === d.dr && !siNo_(obras[i].archivado)) o = obras[i];
       if (!o) throw errorUsuario_('DATOS', 'No encuentro esa obra. Pulsa Actualizar.');
+      if (esAdmin && d.telefono !== undefined) datos.idCliente = telefonoCliente_(o, cliente, d.telefono, datos);
       actualizarFila_('ventas', 'Obras', o._fila, datos);
       registrar_(u.id, 'Ficha de obra editada', o.dr);
       return { dr: o.dr };
     }
     var dr = siguienteDR_();
     datos.dr = dr; datos.ejemplo = ''; datos.archivado = '';
+    if (d.telefono !== undefined) datos.idCliente = telefonoCliente_({}, cliente, d.telefono, datos);
     anadir_('ventas', 'Obras', datos);
     registrar_(u.id, 'Ficha de obra nueva', dr);
     return { dr: dr };

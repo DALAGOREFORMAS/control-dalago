@@ -15,7 +15,7 @@
 - A los 30 días sin respuesta te propone **Dar por perdido**: elige el motivo.
 
 ## Cuando el cliente acepta
-- **Abrir** → **Ganado → crear obra**: escribe el importe aceptado (con IVA).
+- **Abrir** → **Ganado → crear obra**: escribe el importe aceptado (sin IVA, como en las fichas de obra y la meta de 70.000 €).
 - Se crea la ficha de obra con el mismo DR y su carpeta en Drive. Ya la ven el Edson (compras), la Isa (cobros) y la Fabíola (ficha).
 
 ## Tus leads antiguos

@@ -630,7 +630,7 @@ function formLead(l) {
     '<div><label class="campo">Valor estimado (€)</label><input name="valor" inputmode="decimal" value="' + euros(l.valor) + '"></div></div>' +
     '<div class="dos"><div><label class="campo">Fecha de visita</label><input name="fechaVisita" type="date" value="' + val(l.fechaVisita) + '"></div>' +
     '<div id="c-envio"><label class="campo">Presupuesto enviado el</label><input name="fechaEnvio" type="date" value="' + val(l.fechaEnvio) + '"></div></div>' +
-    '<div id="c-importe-lead"><label class="campo">Importe del presupuesto (€, con IVA)</label><input name="importe" inputmode="decimal" value="' + euros(l.importe) + '"></div>' +
+    '<div id="c-importe-lead"><label class="campo">Importe del presupuesto (€ sin IVA)</label><input name="importe" inputmode="decimal" value="' + euros(l.importe) + '"></div>' +
     '<div id="c-motivo"><label class="campo">¿Por qué se ha perdido?</label><select name="motivo"><option value="">— Elige —</option>' +
       v.listas.motivos.map(function (m) { return '<option' + (m === l.motivo ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
     '<div class="dos"><div><label class="campo">Próxima acción</label><input name="proxima" maxlength="160" placeholder="Ej.: Llamar, enviar planos" value="' + val(l.proxima) + '"></div>' +
@@ -657,7 +657,7 @@ function formLead(l) {
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
   if ($('b-ganar')) $('b-ganar').onclick = function () {
-    var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€, con IVA):', l.importe ? euros(l.importe) : '');
+    var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€ sin IVA):', l.importe ? euros(l.importe) : '');
     if (!imp) return;
     if (!confirm('Se crea la ficha de obra ' + l.dr + ' con su carpeta en Drive. ¿Seguimos?')) return;
     api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada'); abrir('ventas'); })
@@ -669,7 +669,8 @@ function formLead(l) {
 function pObras(c) {
   api('obras').then(function (r) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
-    var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2><button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button></div>' +
+    var esAdmin = estado.inicio.usuario.rol === 'ADMIN';
+    var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
       '<div id="ficha" class="oculto"></div>' +
       (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th><th></th></tr></thead><tbody>' +
         r.obras.map(function (o) {
@@ -679,7 +680,7 @@ function pObras(c) {
             '<td><button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
     c.innerHTML = html;
-    $('b-nueva-obra').onclick = function () { fichaObra(null); };
+    if ($('b-nueva-obra')) $('b-nueva-obra').onclick = function () { fichaObra(null); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-dr]'), function (b) {
       b.onclick = function () { fichaObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.dr; })[0]); };
     });
@@ -687,16 +688,21 @@ function pObras(c) {
 }
 function fechaES(iso) { return iso ? iso.split('-').reverse().join('/') : '—'; }
 function fichaObra(o) {
-  o = o || { dr: '', cliente: '', direccion: '', barrio: '', tipo: '', oficios: '', estado: '', firma: '', inicio: '', fin: '', avance: '', horasPrev: '', presupuesto: '', costePrev: '', notas: '' };
+  o = o || { dr: '', cliente: '', telefono: '', direccion: '', barrio: '', tipo: '', oficios: '', estado: '', firma: '', inicio: '', fin: '', avance: '', horasPrev: '', presupuesto: '', costePrev: '', notas: '' };
   var ofSel = String(o.oficios || '').split(',').map(function (x) { return x.trim(); });
   var v = function (x) { return esc(x === '' || x === null || x === undefined ? '' : String(x)); };
   var num = function (x) { return x === '' ? '' : String(x).replace('.', ','); };
   var box = $('ficha');
   box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" id="f-obra" autocomplete="off">' +
     '<h2>' + (o.dr ? 'Editar ' + esc(o.dr) : 'Nueva obra · ' + esc(estado.siguienteDR)) + '</h2>' +
-    '<label class="campo">Cliente <span class="muted">(Apellidos, Nombre)</span></label><input name="cliente" maxlength="120" value="' + v(o.cliente) + '">' +
-    '<label class="campo">Dirección</label><input name="direccion" maxlength="160" value="' + v(o.direccion) + '">' +
-    '<label class="campo">Barrio / población</label><input name="barrio" maxlength="60" value="' + v(o.barrio) + '">' +
+    (estado.inicio.usuario.rol === 'ADMIN' ?
+      '<label class="campo">Cliente <span class="muted">(Apellidos, Nombre)</span></label><input name="cliente" maxlength="120" value="' + v(o.cliente) + '">' +
+      '<label class="campo">Teléfono del cliente</label><input name="telefono" type="tel" maxlength="30" value="' + v(o.telefono) + '">' +
+      '<label class="campo">Dirección</label><input name="direccion" maxlength="160" value="' + v(o.direccion) + '">' +
+      '<label class="campo">Barrio / población</label><input name="barrio" maxlength="60" value="' + v(o.barrio) + '">'
+    : '<div class="aviso">Cliente: <strong>' + v(o.cliente) + '</strong>' + (o.telefono ? ' · ' + v(o.telefono) : '') + '<br>' + v([o.direccion, o.barrio].filter(String).join(', ')) +
+      '<br><span class="muted">Los datos del cliente solo los cambia Fernando.</span></div>' +
+      '<input type="hidden" name="cliente" value=""><input type="hidden" name="direccion" value=""><input type="hidden" name="barrio" value="">') +
     '<label class="campo">Tipo de obra</label><input name="tipo" maxlength="60" placeholder="Ej.: Baño completo, Reforma integral" value="' + v(o.tipo) + '">' +
     '<label class="campo">Oficios</label><div class="opciones" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
       (estado.inicio.oficios || []).map(function (of) { return '<label class="opcion"><input type="checkbox" name="oficio" value="' + esc(of) + '"' + (ofSel.indexOf(of) !== -1 ? ' checked' : '') + '> ' + esc(of) + '</label>'; }).join('') + '</div>' +
@@ -719,7 +725,7 @@ function fichaObra(o) {
     var oficios = Array.prototype.filter.call(f.querySelectorAll('input[name=oficio]'), function (x) { return x.checked; }).map(function (x) { return x.value; }).join(', ');
     var b = f.querySelector('button[type=submit]'); b.disabled = true;
     api('guardarObra', {
-      dr: o.dr, cliente: f.cliente.value, direccion: f.direccion.value, barrio: f.barrio.value, tipo: f.tipo.value, oficios: oficios,
+      dr: o.dr, cliente: f.cliente.value, direccion: f.direccion.value, barrio: f.barrio.value, telefono: f.telefono ? f.telefono.value : undefined, tipo: f.tipo.value, oficios: oficios,
       estado: f.estado.value, firma: f.firma.value, inicio: f.inicio.value, fin: f.fin.value, avance: f.avance.value,
       horasPrev: f.horasPrev.value, presupuesto: f.presupuesto.value, costePrev: f.costePrev.value, notas: f.notas.value
     }).then(function (r) { toast('Ficha ' + r.dr + ' guardada'); abrir('obras'); })
@@ -971,6 +977,7 @@ function pAccesos(c) {
       '<div class="tabla-scroll"><table><thead><tr><th>Persona</th><th>Rol</th><th>Entra con</th><th></th></tr></thead><tbody>' +
       l.map(function (u) {
         var accion = '';
+        if (u.acceso === 'enlace' && !u.activo) accion = '<span class="muted">Para darle enlace: en la hoja Usuarios pon "Sí" en Activo</span>';
         if (u.acceso === 'enlace' && u.activo) {
           accion = '<button class="btn peq ' + (u.tieneEnlace ? 'sec' : '') + '" data-id="' + esc(u.id) + '" data-tiene="' + (u.tieneEnlace ? 1 : 0) + '">' +
             (u.tieneEnlace ? 'Renovar enlace y PIN' : 'Crear enlace y PIN') + '</button>';
