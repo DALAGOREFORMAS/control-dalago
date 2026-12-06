@@ -21,13 +21,13 @@ Pulsa el botón azul **Actualizar** (arriba a la derecha) para ver los últimos 
 
 ## 2. Importes de compras
 
-Aquí aparecen las compras que registra el Edson **sin importe** (él no ve euros).
+Aquí aparecen las compras **por revisar**, con el importe que escribió el Edson.
 
 ![Importes de compras](../imagenes/fernando-importes.png)
 
 1. Pulsa **Ver foto 1** para abrir el ticket.
-2. Escribe el **importe total con IVA** (por ejemplo `125,40`).
-3. Pulsa **Guardar**. La compra pasa a **Revisada** y su gasto se suma al semáforo de la obra.
+2. Compara el importe con el **total del ticket (con IVA)**. Si está mal, corrígelo en la casilla.
+3. Pulsa **OK · Revisada**. Su gasto se suma al semáforo de la obra.
 
 (A partir del lunes 14, esto lo hará la Isa.)
 

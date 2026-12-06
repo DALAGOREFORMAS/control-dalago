@@ -99,7 +99,7 @@ for (const acc of ['panel', 'comprasTodas', 'ponerImporte', 'usuarios', 'crearEn
 ok('Edson no puede pedir panel, importes, usuarios ni enlaces (bloqueado en el servidor)');
 
 console.log('Compras del Edson');
-const compra = { dr: 'DR-EJ-A', fecha: hoy, proveedor: 'Ferretería de barrio (ejemplo)', descripcion: '=IMPORTXML("http://x";"//a") cola y tornillos', pago: 'Tarjeta de empresa', notas: '', fotos: [jpegFalso(), jpegFalso()] };
+const compra = { dr: 'DR-EJ-A', fecha: hoy, proveedor: 'Ferretería de barrio (ejemplo)', descripcion: '=IMPORTXML("http://x";"//a") cola y tornillos', pago: 'Tarjeta de empresa', notas: '', importe: '98,50', fotos: [jpegFalso(), jpegFalso()] };
 r = gas.llamar({ s: sesion }, 'guardarCompra', Object.assign({}, compra, { fotos: [] }));
 assert.ok(!r.ok && /foto/.test(r.mensaje));
 ok('sin foto del ticket: no se guarda');
@@ -109,6 +109,9 @@ ok('un archivo que no es foto: rechazado');
 r = gas.llamar({ s: sesion }, 'guardarCompra', Object.assign({}, compra, { dr: 'DR-INVENTADA' }));
 assert.ok(!r.ok);
 ok('obra que no existe: rechazada');
+r = gas.llamar({ s: sesion }, 'guardarCompra', Object.assign({}, compra, { importe: '' }));
+assert.ok(!r.ok && /importe/.test(r.mensaje));
+ok('sin importe del ticket: no se guarda');
 r = gas.llamar({ s: sesion }, 'guardarCompra', compra);
 assert.ok(r.ok, JSON.stringify(r));
 const idCompra = r.datos.id;
@@ -120,14 +123,16 @@ assert.deepStrictEqual(carpetaA.archivos.map((a) => a.nombre), ['DR-EJ-A_' + hoy
 ok('fotos en OBRAS/DR-EJ-A_Garcia-Lopez-Marta_Benalua/Tickets de compras/DR-EJ-A_' + hoy + '_ticket-Edson_1.jpg');
 r = gas.llamar({ s: sesion }, 'misCompras', {});
 assert.strictEqual(r.datos.length, 1);
-assert.ok(!('importe' in r.datos[0]));
-ok('"Mis compras" del Edson: sin importes');
+assert.strictEqual(r.datos[0].importe, 98.5);
+assert.strictEqual(r.datos[0].estado, 'Pendiente de revisar');
+ok('"Mis compras" del Edson: con el importe que él puso, pendiente de revisar');
 
-console.log('Fernando pone el importe');
+console.log('Fernando revisa y confirma (o corrige) el importe');
 estado.email = FERNANDO;
 r = gas.llamar({}, 'comprasTodas', { filtro: 'pendientes' });
 assert.strictEqual(r.datos.length, 1);
 assert.strictEqual(r.datos[0].fotos.length, 2);
+assert.strictEqual(r.datos[0].importe, 98.5);
 r = gas.llamar({}, 'ponerImporte', { id: idCompra, importe: 'hola' });
 assert.ok(!r.ok);
 r = gas.llamar({}, 'ponerImporte', { id: idCompra, importe: '1.125,40' });

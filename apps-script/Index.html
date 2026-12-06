@@ -353,6 +353,8 @@ function pCompra(c) {
       '</div>' +
       '<label class="campo" for="c-fecha">6. Fecha de la compra</label>' +
       '<input id="c-fecha" type="date" value="' + esc(d.hoy) + '" max="' + esc(d.hoy) + '">' +
+      '<label class="campo" for="c-importe">7. Importe total del ticket (con IVA)</label>' +
+      '<input id="c-importe" type="text" inputmode="decimal" maxlength="12" placeholder="Ej.: 125,40">' +
       '<label class="campo" for="c-notas">Notas <span class="muted">(opcional)</span></label>' +
       '<input id="c-notas" type="text" maxlength="300" placeholder="Algo que deba saber la oficina">' +
       '<div id="compra-error" class="aviso error oculto" style="margin-top:1rem"></div>' +
@@ -418,11 +420,11 @@ function enviarCompra(ev) {
   var pago = (document.querySelector('input[name=pago]:checked') || {}).value || '';
   var datos = {
     dr: $('c-obra').value, proveedor: prov, descripcion: $('c-desc').value.trim(), pago: pago,
-    fecha: $('c-fecha').value, notas: $('c-notas').value.trim(),
+    fecha: $('c-fecha').value, notas: $('c-notas').value.trim(), importe: $('c-importe').value.trim(),
     fotos: estado.fotos.map(function (u) { return u.split(',')[1]; })
   };
   var falta = !datos.dr ? 'Elige la obra.' : !datos.fotos.length ? 'Falta la foto del ticket.' : datos.proveedor.length < 2 ? 'Elige o escribe el proveedor.'
-    : datos.descripcion.length < 3 ? 'Escribe qué has comprado.' : !datos.pago ? 'Elige cómo se pagó.' : !datos.fecha ? 'Pon la fecha.' : '';
+    : datos.descripcion.length < 3 ? 'Escribe qué has comprado.' : !datos.pago ? 'Elige cómo se pagó.' : !datos.fecha ? 'Pon la fecha.' : !datos.importe ? 'Escribe el importe del ticket.' : '';
   if (falta) { err.textContent = falta; err.classList.remove('oculto'); err.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   estado.ocupado = true;
   var b = $('b-compra'); b.disabled = true; b.innerHTML = '<span class="girando"></span> Guardando… no cierres la app';
@@ -445,7 +447,7 @@ function cargarMisCompras() {
     c.innerHTML = l.map(function (x) {
       return '<div class="item"><div class="fila"><strong>' + esc(x.fecha) + ' · ' + esc(x.dr) + '</strong>' +
         '<span class="etiqueta ' + (x.estado === 'Revisada' ? 'ok' : 'pend') + '">' + esc(x.estado) + '</span></div>' +
-        '<div>' + esc(x.proveedor) + '</div><div class="muted">' + esc(x.descripcion) + ' · ' + x.numFotos + ' foto(s)</div></div>';
+        '<div>' + esc(x.proveedor) + (typeof x.importe === 'number' ? ' · <strong>' + eur(x.importe) + '</strong>' : '') + '</div><div class="muted">' + esc(x.descripcion) + ' · ' + x.numFotos + ' foto(s)</div></div>';
     }).join('');
   }).catch(function (e) { var c = $('mis-compras'); if (c) errorEn(c, e); });
 }
@@ -457,19 +459,20 @@ function pRevisar(c) {
   var filtro = estado.filtroCompras || 'pendientes';
   api('comprasTodas', { filtro: filtro }).then(function (l) {
     var html = '<div class="tarjeta"><div class="fila"><h2>Compras</h2><div>' +
-      '<button class="btn peq ' + (filtro === 'pendientes' ? '' : 'sec') + '" data-f="pendientes">Sin importe</button> ' +
+      '<button class="btn peq ' + (filtro === 'pendientes' ? '' : 'sec') + '" data-f="pendientes">Por revisar</button> ' +
       '<button class="btn peq ' + (filtro === 'todas' ? '' : 'sec') + '" data-f="todas">Todas</button></div></div>' +
-      '<p class="muted">Mira la foto del ticket, escribe el importe total con IVA y pulsa Guardar.</p>';
-    if (!l.length) html += '<p>' + (filtro === 'pendientes' ? '✓ No hay compras pendientes de importe.' : 'No hay compras.') + '</p>';
+      '<p class="muted">Mira la foto del ticket, comprueba el importe (con IVA) y pulsa OK. Si está mal, corrígelo antes.</p>';
+    if (!l.length) html += '<p>' + (filtro === 'pendientes' ? '✓ No hay compras por revisar.' : 'No hay compras.') + '</p>';
     html += l.map(function (x) {
       return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.fecha) + ' · ' + esc(x.dr) + ' · ' + esc(x.proveedor) + '</strong>' +
         (x.ejemplo ? '<span class="etiqueta ej">EJEMPLO</span>' : '') + '</div>' +
         '<div>' + esc(x.descripcion) + '</div>' +
         '<div class="muted">' + esc(x.id) + ' · ' + esc(x.quien) + ' · ' + esc(x.pago) + (x.notas ? ' · ' + esc(x.notas) : '') + '</div>' +
         '<div>' + x.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Ver foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
-        (typeof x.importe === 'number' && isFinite(x.importe)
-          ? '<div><strong>' + eur(x.importe) + '</strong> <span class="etiqueta ok">' + esc(x.estado) + '</span></div>'
-          : '<form class="importe-form"><input type="text" inputmode="decimal" placeholder="Importe, ej. 125,40" aria-label="Importe"><button class="btn peq" type="submit">Guardar</button></form>') +
+        (x.estado === 'Revisada'
+          ? '<div><strong>' + eur(x.importe) + '</strong> <span class="etiqueta ok">Revisada</span></div>'
+          : '<div class="muted">' + (typeof x.importe === 'number' ? 'Importe puesto por ' + esc(x.quien) + ': <strong>' + eur(x.importe) + '</strong>. Compara con la foto y pulsa OK (o corrígelo).' : 'Sin importe: míralo en la foto.') + '</div>' +
+            '<form class="importe-form"><input type="text" inputmode="decimal" placeholder="Importe, ej. 125,40" aria-label="Importe" value="' + (typeof x.importe === 'number' ? eur(x.importe).replace(/\u00A0€$/, '') : '') + '"><button class="btn peq" type="submit">OK · Revisada</button></form>') +
         '</div>';
     }).join('');
     c.innerHTML = html + '</div>';

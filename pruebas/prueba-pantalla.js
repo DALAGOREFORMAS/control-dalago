@@ -91,6 +91,7 @@ async function preparar(pagina, enlace) {
   await pe.fill('#c-prov-otro', '<b>Ferretería</b> de barrio');
   await pe.fill('#c-desc', 'Silicona y tornillos para el baño');
   await pe.click('#c-pago .opcion >> nth=0');
+  await pe.fill('#c-importe', '23,85');
   await pe.screenshot({ path: path.join(SALIDA, '3-edson-compra-rellena.png'), fullPage: true });
   await pe.click('#b-compra');
   await pe.waitForSelector('#compra-ok:not(.oculto)', { timeout: 10000 });
@@ -114,6 +115,7 @@ async function preparar(pagina, enlace) {
 
   await pf.click('nav button[data-p=revisar]');
   await pf.waitForSelector('.importe-form');
+  comprobar((await pf.inputValue('.importe-form input')) === '23,85', 'la compra llega con el importe que puso el Edson, para que Fernando o la Isa lo confirmen');
   await pf.screenshot({ path: path.join(SALIDA, '6-fernando-compras-sin-importe.png'), fullPage: true });
   await pf.fill('.importe-form input', '23,85');
   await pf.click('.importe-form button');

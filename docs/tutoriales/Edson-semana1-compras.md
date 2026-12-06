@@ -15,7 +15,7 @@ El móvil recuerda tu PIN durante 30 días. **No le des tu PIN a nadie.**
 
 ![Pantalla del PIN](../imagenes/edson-pin.png)
 
-## Cada compra (6 pasos)
+## Cada compra (7 pasos)
 
 ![Nueva compra](../imagenes/edson-compra-rellena.png)
 
@@ -25,10 +25,11 @@ El móvil recuerda tu PIN durante 30 días. **No le des tu PIN a nadie.**
 4. **¿Qué has comprado?** En pocas palabras: *"10 sacos de cemento cola y 2 cubos de pintura"*.
 5. **¿Cómo se pagó?** Tarjeta de empresa, efectivo (lo adelantaste tú), a cuenta (factura del proveedor) o transferencia.
 6. **Fecha:** sale la de hoy. Cámbiala solo si la compra fue otro día.
+7. **Importe:** escribe el **total del ticket con IVA**, por ejemplo `125,40`.
 
 Pulsa **Guardar compra** y **espera** a que salga **✓ Compra guardada**. No cierres la app mientras pone *Guardando…*.
 
-Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún no ha puesto el importe) o *Revisada*.
+Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún no ha comprobado el importe con la foto) o *Revisada*.
 
 ## Si algo falla
 
@@ -36,4 +37,4 @@ Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún n
 - **Te pide el PIN otra vez:** escríbelo. Si no te acuerdas, pídeselo a Fernando (te dará uno nuevo).
 - **Una obra no aparece en la lista:** avisa a Fernando o a la Fabíola.
 
-**Importante:** la app no te enseña euros ni márgenes. Solo apuntas **qué**, **dónde** y **la foto**. La oficina pone el importe mirando el ticket.
+**Importante:** tú pones el importe de tus compras; la oficina (Isa o Fernando) lo compara con la foto del ticket y da el OK. La app no te enseña márgenes ni datos de otras áreas.

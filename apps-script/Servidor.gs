@@ -312,7 +312,7 @@ function accSalir_(u) {
   return { hecho: true };
 }
 
-/** Compras del propio usuario. SIN importes (el Edson no ve euros). */
+/** Compras del propio usuario, con el importe que él mismo puso (decidido por Fernando el 06/12/2026). */
 function accMisCompras_(u) {
   return leer_('produccion', 'Compras')
     .filter(function (c) { return c.usuario === u.id && !siNo_(c.archivado) && !siNo_(c.ejemplo); })
@@ -322,6 +322,7 @@ function accMisCompras_(u) {
       return {
         id: c.id, fecha: fmtFecha_(c.fecha), dr: c.dr, proveedor: c.proveedor,
         descripcion: c.descripcion, numFotos: Number(c.numFotos) || 0,
+        importe: c.importe === '' || c.importe === null ? '' : num_(c.importe),
         estado: c.estado || 'Pendiente de revisar'
       };
     });
@@ -351,6 +352,9 @@ function accGuardarCompra_(u, d) {
   var fotos = Array.isArray(d.fotos) ? d.fotos : [];
   if (fotos.length < 1) throw errorUsuario_('DATOS', 'Falta la foto del ticket.');
   if (fotos.length > MAX_FOTOS) throw errorUsuario_('DATOS', 'Máximo ' + MAX_FOTOS + ' fotos por compra.');
+  var importe = num_(d.importe);
+  if (!(importe > 0 && importe < 1000000)) throw errorUsuario_('DATOS', 'Escribe el importe del ticket (por ejemplo 125,40).');
+  importe = Math.round(importe * 100) / 100;
   var blobs = fotos.map(function (b64, n) {
     if (typeof b64 !== 'string' || b64.length > 8000000) throw errorUsuario_('DATOS', 'Una foto es demasiado grande.');
     var bytes;
@@ -379,7 +383,7 @@ function accGuardarCompra_(u, d) {
       id: id, registro: new Date(), fecha: fecha, dr: obra.dr, proveedor: proveedor,
       descripcion: descripcion, pago: pago, usuario: u.id, nombreUsuario: u.nombre,
       numFotos: urls.length, fotos: urls.join(' '), notas: notas,
-      importe: '', estado: 'Pendiente de revisar', ejemplo: '', archivado: ''
+      importe: importe, estado: 'Pendiente de revisar', ejemplo: '', archivado: ''
     });
     registrar_(u.id, 'Compra registrada', id + ' · ' + obra.dr);
     return { id: id };
@@ -392,7 +396,7 @@ function accGuardarCompra_(u, d) {
 function accComprasTodas_(u, d) {
   var soloPendientes = d.filtro !== 'todas';
   return leer_('produccion', 'Compras')
-    .filter(function (c) { return !siNo_(c.archivado) && (!soloPendientes || !(c.importe !== '' && c.importe !== null)); })
+    .filter(function (c) { return !siNo_(c.archivado) && (!soloPendientes || c.estado !== 'Revisada'); })
     .sort(function (a, b) { return fechaNum_(b.registro) - fechaNum_(a.registro); })
     .slice(0, 200)
     .map(function (c) {
@@ -400,7 +404,7 @@ function accComprasTodas_(u, d) {
         id: c.id, fecha: fmtFecha_(c.fecha), dr: c.dr, proveedor: c.proveedor,
         descripcion: c.descripcion, pago: c.pago, quien: c.nombreUsuario,
         fotos: String(c.fotos || '').split(/\s+/).filter(function (x) { return /^https:\/\//.test(x); }),
-        importe: c.importe === '' ? null : num_(c.importe), estado: c.estado || '',
+        importe: c.importe === '' || c.importe === null ? '' : num_(c.importe), estado: c.estado || '',
         ejemplo: siNo_(c.ejemplo), notas: c.notas || ''
       };
     });
@@ -497,10 +501,10 @@ function accPanel_() {
 
   // Hoy necesita acción
   var accion = [];
-  var sinImporte = compras.filter(function (c) { return c.importe === '' || c.importe === null; }).length;
+  var sinImporte = compras.filter(function (c) { return !siNo_(c.archivado) && c.estado !== 'Revisada'; }).length;
   if (vencidos.length) accion.push({ persona: 'Isa', texto: vencidos.length + ' cobro(s) vencido(s)', importe: totalVencido, nivel: 'rojo' });
   if (pagos7.length) accion.push({ persona: 'Isa', texto: pagos7.length + ' pago(s) en los próximos 7 días', importe: pagos7.reduce(function (s, p) { return s + p.importe; }, 0), nivel: 'ambar' });
-  if (sinImporte) accion.push({ persona: 'Isa', texto: sinImporte + ' compra(s) sin importe (mirar ticket)', nivel: 'ambar' });
+  if (sinImporte) accion.push({ persona: 'Isa', texto: sinImporte + ' compra(s) por revisar (comparar importe con el ticket)', nivel: 'ambar' });
   semaforo.forEach(function (o) {
     if (o.color === 'rojo') accion.push({ persona: 'Edson', texto: o.dr + ' en rojo: ' + o.motivo, nivel: 'rojo' });
   });

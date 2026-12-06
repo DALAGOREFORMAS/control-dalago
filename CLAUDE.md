@@ -18,7 +18,7 @@ Una sola app para controlar Producción, Financiero, Ventas, RRHH y Marketing. C
 
 ## 3. PERSONAS Y ACCESOS (en una pestaña "Usuarios" de la hoja, no en el código)
 - fernando@dalagoreformas.net – Fernando, CEO/admin: lo ve todo (margen global, punto de equilibrio, panel CEO).
-- Gmail del Edson – Producción: obras, semáforo, revisiones, partes, compras, material. SIN euros ni márgenes.
+- Gmail del Edson – Producción: obras, semáforo, revisiones, partes, compras, material. SIN márgenes ni datos económicos de la empresa. Desde el 06/12/2026 (decisión de Fernando) sí escribe y ve el importe de SUS compras; Isa o Fernando lo comparan con la foto del ticket y lo marcan como Revisada.
 - proyectos@dalagoreformas.net – Fabíola, área técnica: presupuestos (con costes por presupuesto), proyectos de ejecución, previsto frente a real, base técnica. Sin bancos, sueldos ni margen global.
 - dalagoreformas@gmail.com – Isa: Financiero, RRHH y Marketing. Sin panel CEO ni margen global.
 - Operarios (Antonio, Daverson, Samuel, Inácio): sin cuenta. Solo un enlace con PIN personal para el parte diario (horas, trabajo, fotos) y un botón "Pedir vacaciones / días libres" (le llega a la Isa, lo aprueba el Edson o Fernando, queda en RRHH). Ese enlace no muestra ningún otro dato.
