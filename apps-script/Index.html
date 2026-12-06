@@ -173,7 +173,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
+var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -298,7 +298,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -690,6 +690,141 @@ function pObras(c) {
     });
   }).catch(function (e) { errorEn(c, e); });
 }
+/* ===================== PARTE DIARIO (operarios y Edson) ===================== */
+function pParte(c) {
+  var d = estado.inicio;
+  estado.fotosParte = [];
+  var obras = d.obras || [];
+  c.innerHTML = '<div class="tarjeta"><h2>Parte de hoy</h2>' +
+    '<form id="f-parte" autocomplete="off">' +
+      '<label class="campo">1. ¿En qué obra has trabajado?</label><select name="dr"><option value="">— Elige la obra —</option>' +
+        obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select>' +
+      '<div class="dos"><div><label class="campo">2. Fecha</label><input name="fecha" type="date" value="' + esc(d.hoy) + '" max="' + esc(d.hoy) + '"></div>' +
+      '<div><label class="campo">3. Horas</label><input name="horas" type="text" inputmode="decimal" placeholder="Ej.: 8"></div></div>' +
+      '<label class="campo">4. ¿Qué has hecho?</label><textarea name="trabajo" maxlength="600" placeholder="Ej.: Alicatado de la pared de la ducha y colocación del plato"></textarea>' +
+      '<label class="campo">5. Fotos del trabajo <span class="muted">(máximo 6)</span></label>' +
+      '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
+      '<div id="p-fotos" class="fotos"></div>' +
+      '<label class="opcion" style="margin-top:.8rem"><input type="checkbox" name="cierre"> <strong>Parte de cierre</strong>: el trabajo está terminado (mínimo 2 fotos)</label>' +
+      '<button class="btn grande" style="margin-top:1.2rem" type="submit">Enviar parte</button>' +
+    '</form></div>' +
+    '<div class="tarjeta"><div class="fila"><h2>Pedir vacaciones / días libres</h2><button class="btn peq sec" type="button" id="b-pedir">Pedir días</button></div><div id="f-vac" class="oculto"></div><div id="mis-vac"></div></div>' +
+    '<div class="tarjeta"><h2>Mis partes (últimos 30 días)</h2><div id="mis-partes"><span class="girando oscuro"></span></div></div>';
+  var pintar = function () {
+    $('p-fotos').innerHTML = estado.fotosParte.map(function (u, i) { return '<div class="foto"><img src="' + u + '" alt="Foto ' + (i + 1) + '"><button type="button" data-i="' + i + '" aria-label="Quitar">×</button></div>'; }).join('');
+    Array.prototype.forEach.call($('p-fotos').querySelectorAll('button'), function (b) { b.onclick = function () { estado.fotosParte.splice(Number(b.dataset.i), 1); pintar(); }; });
+  };
+  $('p-foto').onchange = function () {
+    var files = Array.prototype.slice.call(this.files || []); this.value = '';
+    files.forEach(function (f) {
+      if (estado.fotosParte.length >= 6) return toast('Máximo 6 fotos por parte.');
+      comprimir(f).then(function (u) { estado.fotosParte.push(u); pintar(); }).catch(function () { toast('Esa foto no se ha podido leer.'); });
+    });
+  };
+  $('f-parte').onsubmit = function (ev) {
+    ev.preventDefault(); var f = ev.target;
+    if (!f.dr.value) return toast('Elige la obra.');
+    if (f.cierre.checked && estado.fotosParte.length < 2) return toast('El parte de cierre necesita al menos 2 fotos.');
+    var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Enviando…';
+    api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, horas: f.horas.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
+      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }) })
+      .then(function () { toast('Parte enviado. ¡Gracias!'); abrir('parte'); })
+      .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
+  };
+  api('misPartes').then(function (r) {
+    $('mis-partes').innerHTML = r.partes.length ? r.partes.map(function (p) {
+      return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.dr) + '</strong><span>' + esc(String(p.horas).replace('.', ',')) + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
+        '<div class="muted">' + esc(p.trabajo) + ' · ' + p.numFotos + ' foto(s)</div></div>';
+    }).join('') : '<p class="muted">Todavía no has enviado partes.</p>';
+    $('mis-vac').innerHTML = r.vacaciones.length ? '<table><tbody>' + r.vacaciones.map(function (v) {
+      return '<tr><td>' + esc(v.tipo) + '</td><td>' + esc(v.desde) + (v.hasta !== v.desde ? ' → ' + esc(v.hasta) : '') + '</td><td>' + v.dias + ' día(s)</td><td><strong class="' + (v.estado === 'Aprobada' ? 'txt-verde' : v.estado === 'Denegada' ? 'txt-rojo' : '') + '">' + esc(v.estado) + '</strong></td></tr>';
+    }).join('') + '</tbody></table>' : '';
+    $('b-pedir').onclick = function () {
+      var box = $('f-vac');
+      box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
+        '<label class="campo">Tipo</label><select name="tipo">' + r.tipos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
+        '<div class="dos"><div><label class="campo">Desde</label><input name="desde" type="date" value="' + esc(d.hoy) + '"></div>' +
+        '<div><label class="campo">Hasta</label><input name="hasta" type="date" value="' + esc(d.hoy) + '"></div></div>' +
+        '<label class="campo">Comentario <span class="muted">(opcional)</span></label><input name="motivo" maxlength="200">' +
+        '<button class="btn" style="margin-top:.8rem" type="submit">Enviar petición</button>' +
+        '<p class="muted">Le llega a la Isa y lo aprueba el Edson o Fernando.</p></form>';
+      box.classList.remove('oculto');
+      box.querySelector('form').onsubmit = function (ev) {
+        ev.preventDefault(); var f = ev.target;
+        api('pedirVacaciones', { tipo: f.tipo.value, desde: f.desde.value, hasta: f.hasta.value, motivo: f.motivo.value })
+          .then(function (x) { toast('Petición enviada (' + x.dias + ' día(s) laborables)'); abrir('parte'); })
+          .catch(function (e) { toast(e.mensaje || 'No se ha podido enviar.'); });
+      };
+    };
+  }).catch(function (e) { $('mis-partes').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
+}
+
+/* ===================== EQUIPO (Edson y Fernando) ===================== */
+function pEquipo(c) {
+  api('equipo').then(function (r) {
+    var html = '<div class="tarjeta"><h2>Hoy</h2>' +
+      (r.operarios.length ? r.operarios.map(function (o) { return '<span class="etiqueta" style="margin:.2rem;' + (o.hoy ? 'background:#E6F4EA;color:var(--verde)' : '') + '">' + (o.hoy ? '✓ ' : '… ') + esc(o.nombre) + '</span>'; }).join('') + '<p class="muted">✓ = ya ha enviado el parte de hoy.</p>'
+        : '<p class="muted">No hay operarios activos. Se activan en la hoja Usuarios (columna Activo = Sí).</p>') + '</div>';
+    html += '<div class="tarjeta"><h2>Días pedidos</h2>' +
+      (r.vacaciones.length ? r.vacaciones.map(function (v) {
+        return '<div class="item" data-id="' + esc(v.id) + '"><div class="fila"><strong>' + esc(v.nombre) + ' · ' + esc(v.tipo) + '</strong><span>' + esc(v.desde) + (v.hasta !== v.desde ? ' → ' + esc(v.hasta) : '') + ' · ' + v.dias + ' día(s)</span></div>' +
+          (v.motivo ? '<div class="muted">' + esc(v.motivo) + '</div>' : '') +
+          (v.estado === 'Pendiente' ? '<div style="margin-top:.4rem"><button class="btn peq b-si" type="button">Aprobar</button> <button class="btn peq sec b-no" type="button">Denegar</button></div>' : '<div><strong>' + esc(v.estado) + '</strong></div>') + '</div>';
+      }).join('') : '<p class="muted">No hay peticiones.</p>') + '</div>';
+    html += '<div class="tarjeta"><h2>Horas por obra</h2><p class="muted">Semana ' + esc(r.semana) + '</p>' +
+      (r.obras.length ? '<table><thead><tr><th>Obra</th><th class="num">Esta semana</th><th class="num">Reales</th><th class="num">Previstas</th></tr></thead><tbody>' +
+        r.obras.map(function (o) {
+          var pasa = o.horasPrev && o.horasReal > o.horasPrev;
+          return '<tr><td>' + esc(o.nombre) + '</td><td class="num">' + o.semana + ' h</td><td class="num ' + (pasa ? 'txt-rojo' : '') + '">' + o.horasReal + ' h</td><td class="num">' + (o.horasPrev || '—') + (o.horasPrev ? ' h' : '') + '</td></tr>';
+        }).join('') + '</tbody></table>' : '<p class="muted">No hay obras en marcha.</p>') +
+      (r.porPersona.length ? '<h2 style="margin-top:1rem">Horas por persona (esta semana)</h2><table><tbody>' + r.porPersona.map(function (p) { return '<tr><td>' + esc(p.nombre) + '</td><td class="num">' + p.horas + ' h</td></tr>'; }).join('') + '</tbody></table>' : '') + '</div>';
+    html += '<div class="tarjeta"><h2>Partes (últimas 2 semanas)</h2>' +
+      (r.partes.length ? r.partes.map(function (p) {
+        return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.nombre) + ' · ' + esc(p.dr) + '</strong><span>' + p.horas + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
+          '<div>' + esc(p.trabajo) + '</div>' +
+          (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
+      }).join('') : '<p class="muted">Todavía no hay partes.</p>') + '</div>';
+    c.innerHTML = html;
+    Array.prototype.forEach.call(c.querySelectorAll('.b-si, .b-no'), function (b) {
+      b.onclick = function () {
+        var si = b.classList.contains('b-si');
+        if (!confirm(si ? '¿Aprobar estos días?' : '¿Denegar estos días?')) return;
+        b.disabled = true;
+        api('decidirVacaciones', { id: b.closest('.item').dataset.id, aprobar: si }).then(function (x) { toast('Días: ' + x.estado.toLowerCase()); abrir('equipo'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+/* ===================== RRHH (Isa) ===================== */
+function pRrhh(c) {
+  api('rrhh').then(function (r) {
+    var html = '<div class="tarjeta"><h2>Listo para facturar</h2><p class="muted">Obras con parte de cierre y fotos. Prepara el borrador en Billdu (la app no envía nada) y márcalo.</p>' +
+      (r.listos.length ? r.listos.map(function (l) {
+        return '<div class="item" data-id="' + esc(l.id) + '"><div class="fila"><strong>' + esc(l.nombre) + '</strong><span class="etiqueta pend">Cierre ' + esc(l.fecha) + '</span></div>' +
+          '<div>' + esc(l.trabajo) + '</div><div class="muted">' + l.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
+          '<button class="btn peq b-fact" type="button" style="margin-top:.4rem">Borrador preparado en Billdu</button></div>';
+      }).join('') : '<p class="txt-verde">✓ Nada pendiente de facturar.</p>') + '</div>';
+    html += '<div class="tarjeta"><h2>Vacaciones ' + new Date().getFullYear() + '</h2><p class="muted">Derecho: ' + r.derecho + ' días laborables al año (se cambia en Config: "Días de vacaciones al año").</p>' +
+      (r.personas.length ? '<table><thead><tr><th>Persona</th><th class="num">Derecho</th><th class="num">Disfrutadas</th><th class="num">Saldo</th></tr></thead><tbody>' +
+        r.personas.map(function (p) { return '<tr><td>' + esc(p.nombre) + '</td><td class="num">' + p.derecho + '</td><td class="num">' + p.disfrutadas + '</td><td class="num ' + (p.saldo < 0 ? 'txt-rojo' : '') + '"><strong>' + p.saldo + '</strong></td></tr>'; }).join('') + '</tbody></table>' : '') + '</div>';
+    html += '<div class="tarjeta"><h2>Peticiones de días</h2><p class="muted">Las aprueba el Edson o Fernando; aquí quedan registradas.</p>' +
+      (r.vacaciones.length ? '<div class="tabla-scroll"><table><thead><tr><th>Persona</th><th>Tipo</th><th>Fechas</th><th class="num">Días</th><th>Estado</th></tr></thead><tbody>' +
+        r.vacaciones.map(function (v) { return '<tr><td>' + esc(v.nombre) + '<br><span class="muted">pedida ' + esc(v.pedida) + '</span></td><td>' + esc(v.tipo) + (v.motivo ? '<br><span class="muted">' + esc(v.motivo) + '</span>' : '') + '</td><td>' + esc(v.desde) + (v.hasta !== v.desde ? ' → ' + esc(v.hasta) : '') + '</td><td class="num">' + v.dias + '</td><td><strong>' + esc(v.estado) + '</strong></td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="muted">Todavía no hay peticiones.</p>') + '</div>';
+    c.innerHTML = html;
+    Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {
+      b.onclick = function () {
+        if (!confirm('¿Ya has preparado el borrador de esta factura en Billdu?')) return;
+        b.disabled = true;
+        api('facturaPreparada', { id: b.closest('.item').dataset.id }).then(function () { toast('Marcada'); abrir('rrhh'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
 /* Proyecto técnico y materiales de una obra (Fabíola; Fernando también lo ve) */
 function proyectoObra(o) {
   var box = $('ficha');
@@ -800,6 +935,7 @@ function fichaObra(o) {
     '<label class="campo">Tipo de obra</label><input name="tipo" maxlength="60" placeholder="Ej.: Baño completo, Reforma integral" value="' + v(o.tipo) + '">' +
     '<label class="campo">Oficios</label><div class="opciones" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
       (estado.inicio.oficios || []).map(function (of) { return '<label class="opcion"><input type="checkbox" name="oficio" value="' + esc(of) + '"' + (ofSel.indexOf(of) !== -1 ? ' checked' : '') + '> ' + esc(of) + '</label>'; }).join('') + '</div>' +
+    '<div style="display:flex;gap:.4rem;margin-top:.4rem"><input id="nuevo-oficio" maxlength="60" placeholder="Añadir un oficio nuevo (ej.: Carpintería de aluminio)"><button class="btn peq sec" type="button" id="b-add-oficio">+ Añadir</button></div>' +
     '<label class="campo">Estado</label><select name="estado"><option value="">— Elige —</option>' +
       (estado.inicio.estadosObra || []).map(function (e) { return '<option' + (e === o.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select>' +
     '<div class="dos"><div><label class="campo">Firma del contrato</label><input name="firma" type="date" value="' + v(o.firma) + '"></div>' +
@@ -814,6 +950,18 @@ function fichaObra(o) {
   box.classList.remove('oculto');
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('b-cancelar').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
+  $('b-add-oficio').onclick = function () {
+    var val = $('nuevo-oficio').value.trim(); if (!val) return toast('Escribe el oficio.');
+    var marcados = Array.prototype.filter.call(box.querySelectorAll('input[name=oficio]'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+    api('anadirLista', { lista: 'oficio', valor: val }).then(function (r) {
+      estado.inicio.oficios = r.lista; toast('Oficio añadido');
+      var copia = Object.assign({}, o, { oficios: marcados.concat([val]).join(', ') });
+      ['cliente', 'telefono', 'direccion', 'barrio', 'tipo', 'estado', 'firma', 'inicio', 'fin', 'avance', 'horasPrev', 'presupuesto', 'costePrev', 'notas'].forEach(function (k) {
+        var f = $('f-obra')[k]; if (f) copia[k] = f.value;
+      });
+      fichaObra(copia);
+    }).catch(function (e) { toast(e.mensaje || 'No se ha podido añadir.'); });
+  };
   $('f-obra').onsubmit = function (ev) {
     ev.preventDefault(); var f = ev.target;
     var oficios = Array.prototype.filter.call(f.querySelectorAll('input[name=oficio]'), function (x) { return x.checked; }).map(function (x) { return x.value; }).join(', ');

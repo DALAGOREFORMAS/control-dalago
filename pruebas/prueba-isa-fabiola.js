@@ -28,7 +28,7 @@ r = gas.entrar(r.datos.url.split('?u=')[1], r.datos.pin);
 assert.ok(r.ok, JSON.stringify(r));
 const s = { s: r.datos.s };
 r = gas.llamar(s, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['cobros', 'revisar']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['cobros', 'revisar', 'rrhh']);
 assert.ok(r.datos.bancos.length > 0 && r.datos.obrasLista.length === 4);
 ok('la Isa entra con enlace + PIN y ve "Cobros y pagos" e "Importes de compras"');
 for (const acc of ['panel', 'usuarios', 'crearEnlace', 'guardarObra', 'guardarCompra']) {

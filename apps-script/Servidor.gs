@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.6 · Proyecto técnico y materiales · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.7 · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -42,6 +42,12 @@ var ESQUEMA = {
       Registro: [
         ['fecha', 'Fecha y hora', 'fh'], ['usuario', 'Usuario (ID)', 't'],
         ['accion', 'Acción', 't'], ['ref', 'Referencia', 't']
+      ],
+      Vacaciones: [
+        ['id', 'ID', 't'], ['registro', 'Pedida el', 'fh'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'],
+        ['desde', 'Desde', 'f'], ['hasta', 'Hasta', 'f'], ['dias', 'Días laborables', 'n'], ['tipo', 'Tipo', 't'],
+        ['motivo', 'Comentario', 't'], ['estado', 'Estado', 't'], ['decidePor', 'Decidido por (ID)', 't'],
+        ['decision', 'Decidido el', 'fh'], ['archivado', 'Archivado', 's']
       ]
     }
   },
@@ -103,6 +109,12 @@ var ESQUEMA = {
         ['importe', 'Importe (€)', 'e'], ['estado', 'Estado', 't'],
         ['revisadoPor', 'Revisada por (ID)', 't'], ['revision', 'Revisada el', 'fh'],
         ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
+      ],
+      Partes: [
+        ['id', 'ID', 't'], ['registro', 'Enviado el', 'fh'], ['fecha', 'Fecha del trabajo', 'f'], ['dr', 'Obra (DR)', 't'],
+        ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['horas', 'Horas', 'n'], ['trabajo', 'Trabajo hecho', 't'],
+        ['numFotos', 'Nº fotos', 'n'], ['fotos', 'Fotos (enlaces)', 't'], ['cierre', 'Parte de cierre', 's'],
+        ['facturado', 'Factura preparada', 's'], ['archivado', 'Archivado', 's']
       ]
     }
   },
@@ -140,15 +152,15 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
+var CREAR_SI_FALTA = ['admin/Vacaciones', 'produccion/Partes', 'financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
-  ADMIN: ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'compra', 'accesos'],
-  PRODUCCION: ['compra'],
-  FINANCIERO: ['cobros', 'revisar'],
+  ADMIN: ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'equipo', 'compra', 'accesos'],
+  PRODUCCION: ['compra', 'equipo', 'parte'],
+  FINANCIERO: ['cobros', 'revisar', 'rrhh'],
   TECNICA: ['obras'],
-  OPERARIO: ['pronto']
+  OPERARIO: ['parte']
 };
 
 /* Qué acciones puede pedir cada rol (ADMIN puede todas) */
@@ -156,6 +168,13 @@ var ACCIONES = {
   inicio:        { roles: '*' },
   salir:         { roles: '*' },
   misCompras:    { roles: ['PRODUCCION'] },
+  misPartes:     { roles: ['OPERARIO', 'PRODUCCION'] },
+  guardarParte:  { roles: ['OPERARIO', 'PRODUCCION'] },
+  pedirVacaciones: { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  equipo:        { roles: ['PRODUCCION'] },
+  decidirVacaciones: { roles: ['PRODUCCION'] },
+  rrhh:          { roles: ['FINANCIERO'] },
+  facturaPreparada: { roles: ['FINANCIERO'] },
   guardarCompra: { roles: ['PRODUCCION'] },
   comprasTodas:  { roles: ['FINANCIERO'] },
   ponerImporte:  { roles: ['FINANCIERO'] },
@@ -175,6 +194,7 @@ var ACCIONES = {
   archivarMaterial: { roles: ['TECNICA'] },
   panel:         { roles: [] },
   ventas:        { roles: [] },
+  anadirLista:   { roles: [] },
   guardarLead:   { roles: [] },
   llamadaHecha:  { roles: [] },
   ganarLead:     { roles: [] },
@@ -224,7 +244,9 @@ function llamar(ctx, accion, datos) {
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
-      ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
+      anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
+      pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -353,7 +375,7 @@ function limpiarSesiones_() {
 function accInicio_(u) {
   var r = {
     usuario: { nombre: u.nombre, rol: u.rol, porEnlace: !!u.sesion },
-    pantallas: PANTALLAS[u.rol] || ['pronto'],
+    pantallas: pantallasDe_(u),
     version: VERSION,
     hoy: iso_(new Date())
   };
@@ -364,6 +386,9 @@ function accInicio_(u) {
     r.estadosObra = ls.estadoObra;
     r.obrasLista = obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; });
   }
+  if (r.pantallas.indexOf('parte') !== -1 && !r.obras) {
+    r.obras = obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; });
+  }
   if (r.pantallas.indexOf('compra') !== -1) {
     r.obras = obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; });
     var listas = listas_();
@@ -371,6 +396,19 @@ function accInicio_(u) {
     r.pagos = listas.pago;
   }
   return r;
+}
+
+/**
+ * El Edson va paso a paso (decidido el 04/12/2026): semana 1 solo compras; desde la etapa 2,
+ * también su parte y el equipo (horas y vacaciones). Fernando lo cambia en Config: "Etapa del Edson".
+ */
+function pantallasDe_(u) {
+  var p = (PANTALLAS[u.rol] || ['pronto']).slice();
+  if (u.rol === 'PRODUCCION') {
+    var etapa = num_(config_()['Etapa del Edson']) || 1;
+    if (etapa < 2) p = p.filter(function (x) { return x === 'compra'; });
+  }
+  return p;
 }
 
 function accSalir_(u) {
@@ -1259,6 +1297,208 @@ function accArchivarMaterial_(u, d) {
   } finally { lock.releaseLock(); }
 }
 
+/** Fernando añade una opción a una lista (oficios, proveedores…) desde la app, sin tocar la hoja. */
+function accAnadirLista_(u, d) {
+  var claves = { oficio: 'Oficios', proveedor: 'Proveedores', pago: 'Formas de pago', estadoObra: 'Estados de obra' };
+  var lista = String(d.lista || '');
+  if (!claves[lista]) throw errorUsuario_('DATOS', 'Lista no válida.');
+  var valor = texto_(d.valor, 60);
+  if (valor.length < 2) throw errorUsuario_('DATOS', 'Escribe el nombre.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var actuales = listas_()[lista];
+    if (actuales.some(function (x) { return x.toLowerCase() === valor.toLowerCase(); })) throw errorUsuario_('DATOS', 'Ya está en la lista.');
+    var filas = leer_('admin', 'Listas');
+    var libre = filas.filter(function (f) { return f[lista] === '' || f[lista] === null; })[0];
+    var cambio = {}; cambio[lista] = valor;
+    if (libre) actualizarFila_('admin', 'Listas', libre._fila, cambio);
+    else anadir_('admin', 'Listas', cambio);
+    registrar_(u.id, 'Lista ampliada', claves[lista]);
+    return { lista: listas_()[lista] };
+  } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* PARTE DIARIO, PARTE DE CIERRE Y VACACIONES                          */
+/* ------------------------------------------------------------------ */
+
+var MAX_FOTOS_PARTE = 6;
+var TIPOS_AUSENCIA = ['Vacaciones', 'Día libre / asuntos propios', 'Médico', 'Otro'];
+
+/** Parte diario de un operario (o del Edson): horas, trabajo y fotos a la carpeta de la obra. */
+function accGuardarParte_(u, d) {
+  var obra = obrasActivas_().filter(function (o) { return o.dr === String(d.dr || ''); })[0];
+  if (!obra) throw errorUsuario_('DATOS', 'Elige la obra.');
+  var fecha = parseISO_(d.fecha);
+  if (!fecha) throw errorUsuario_('DATOS', 'La fecha no es correcta.');
+  var dias = (fecha.getTime() - Date.now()) / 86400000;
+  if (dias > 1 || dias < -7) throw errorUsuario_('DATOS', 'El parte debe ser de esta semana (máximo 7 días atrás).');
+  var horas = Math.round(num_(d.horas) * 4) / 4;
+  if (!(horas > 0 && horas <= 14)) throw errorUsuario_('DATOS', 'Escribe las horas (entre 0,5 y 14).');
+  var trabajo = texto_(d.trabajo, 600);
+  if (trabajo.length < 5) throw errorUsuario_('DATOS', 'Cuenta en una frase qué has hecho.');
+  var cierre = d.cierre === true;
+  var fotos = Array.isArray(d.fotos) ? d.fotos : [];
+  if (fotos.length > MAX_FOTOS_PARTE) throw errorUsuario_('DATOS', 'Máximo ' + MAX_FOTOS_PARTE + ' fotos por parte.');
+  if (cierre && fotos.length < 2) throw errorUsuario_('DATOS', 'El parte de cierre necesita al menos 2 fotos del trabajo terminado.');
+  var blobs = fotos.map(function (b64) {
+    if (typeof b64 !== 'string' || b64.length > 8000000) throw errorUsuario_('DATOS', 'Una foto es demasiado grande.');
+    var bytes;
+    try { bytes = Utilities.base64Decode(b64); } catch (e) { throw errorUsuario_('DATOS', 'Una foto no se ha podido leer.'); }
+    if (bytes.length < 100 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8) throw errorUsuario_('DATOS', 'Una de las fotos no es una imagen válida.');
+    return bytes;
+  });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var urls = [];
+    if (blobs.length) {
+      var carpeta = subcarpeta_(carpetaObra_(obra), cierre ? 'Parte de cierre' : 'Partes diarios');
+      var fechaTxt = iso_(fecha), quien = nombreArchivo_(u.nombre);
+      urls = blobs.map(function (bytes, n) {
+        // Nombre pedido por Fernando: DR-código_fecha_nombre_n.jpg
+        var nombre = obra.dr + '_' + fechaTxt + '_' + quien + '_' + (n + 1) + (cierre ? '_cierre' : '') + '.jpg';
+        return carpeta.createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre)).getUrl();
+      });
+    }
+    var id = 'PT-' + ('0000' + (leer_('produccion', 'Partes').length + 1)).slice(-5);
+    anadir_('produccion', 'Partes', { id: id, registro: new Date(), fecha: fecha, dr: obra.dr, usuario: u.id, nombre: u.nombre,
+      horas: horas, trabajo: trabajo, numFotos: urls.length, fotos: urls.join(' '), cierre: cierre ? 'Sí' : 'No', facturado: 'No', archivado: 'No' });
+    registrar_(u.id, cierre ? 'Parte de cierre' : 'Parte diario', id + ' · ' + obra.dr);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+/** Los partes y las peticiones de días de la propia persona (últimos 30 días). */
+function accMisPartes_(u) {
+  var desde = sumarDias_(iso_(new Date()), -30);
+  var partes = leer_('produccion', 'Partes').filter(function (p) { return p.usuario === u.id && !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
+    .map(function (p) { return { id: p.id, fecha: fmtFecha_(p.fecha), iso: iso_(p.fecha), dr: p.dr, horas: num_(p.horas), trabajo: p.trabajo, numFotos: num_(p.numFotos), cierre: siNo_(p.cierre) }; })
+    .sort(function (a, b) { return a.iso < b.iso ? 1 : -1; });
+  var vac = leer_('admin', 'Vacaciones').filter(function (v) { return v.usuario === u.id && !siNo_(v.archivado); })
+    .map(function (v) { return { id: v.id, desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta), dias: num_(v.dias), tipo: v.tipo, estado: v.estado }; })
+    .reverse().slice(0, 10);
+  return { partes: partes, vacaciones: vac, tipos: TIPOS_AUSENCIA };
+}
+
+function diasLaborables_(desdeIso, hastaIso) {
+  var n = 0, f = desdeIso;
+  for (var i = 0; i < 400 && f <= hastaIso; i++) {
+    var dia = parseISO_(f).getDay();
+    if (dia !== 0 && dia !== 6) n++;
+    f = sumarDias_(f, 1);
+  }
+  return n;
+}
+
+/** "Pedir vacaciones / días libres": le llega a la Isa; lo aprueba el Edson o Fernando. */
+function accPedirVacaciones_(u, d) {
+  var desde = parseISO_(d.desde), hasta = parseISO_(d.hasta || d.desde);
+  if (!desde || !hasta) throw errorUsuario_('DATOS', 'Elige las fechas.');
+  if (iso_(hasta) < iso_(desde)) throw errorUsuario_('DATOS', 'La fecha final es anterior a la inicial.');
+  if (iso_(desde) < sumarDias_(iso_(new Date()), -30)) throw errorUsuario_('DATOS', 'Las fechas son demasiado antiguas.');
+  var tipo = String(d.tipo || '');
+  if (TIPOS_AUSENCIA.indexOf(tipo) === -1) throw errorUsuario_('DATOS', 'Elige el tipo.');
+  var dias = diasLaborables_(iso_(desde), iso_(hasta));
+  if (dias < 1 || dias > 40) throw errorUsuario_('DATOS', 'Revisa las fechas (entre 1 y 40 días laborables).');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = 'VC-' + ('0000' + (leer_('admin', 'Vacaciones').length + 1)).slice(-5);
+    anadir_('admin', 'Vacaciones', { id: id, registro: new Date(), usuario: u.id, nombre: u.nombre, desde: desde, hasta: hasta,
+      dias: dias, tipo: tipo, motivo: texto_(d.motivo, 200), estado: 'Pendiente', archivado: 'No' });
+    registrar_(u.id, 'Petición de días', id);
+    return { id: id, dias: dias };
+  } finally { lock.releaseLock(); }
+}
+
+/** Pantalla de equipo del Edson (y Fernando): horas por persona y obra, partes de cierre y días pedidos. */
+function accEquipo_() {
+  var hoy = iso_(new Date());
+  var lunes = lunesDe_(hoy);
+  var desde = sumarDias_(lunes, -7);
+  var partes = leer_('produccion', 'Partes').filter(function (p) { return !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
+    .map(function (p) {
+      return { id: p.id, iso: iso_(p.fecha), fecha: fmtFecha_(p.fecha), dr: p.dr, nombre: p.nombre, horas: num_(p.horas), trabajo: p.trabajo,
+        fotos: String(p.fotos || '').split(' ').filter(String), cierre: siNo_(p.cierre) };
+    }).sort(function (a, b) { return a.iso < b.iso ? 1 : -1; });
+  var semana = partes.filter(function (p) { return p.iso >= lunes; });
+  var porPersona = {}, porObra = {};
+  semana.forEach(function (p) {
+    porPersona[p.nombre] = (porPersona[p.nombre] || 0) + p.horas;
+    porObra[p.dr] = (porObra[p.dr] || 0) + p.horas;
+  });
+  var horasObra = {};
+  leer_('produccion', 'Partes').forEach(function (p) { if (!siNo_(p.archivado)) horasObra[p.dr] = (horasObra[p.dr] || 0) + num_(p.horas); });
+  var obras = obrasActivas_().map(function (o) {
+    return { dr: o.dr, nombre: nombreCortoObra_(o), horasPrev: num_(o.horasPrev), horasReal: horasObra[o.dr] || 0, semana: porObra[o.dr] || 0 };
+  });
+  var conParte = {}; partes.filter(function (p) { return p.iso === hoy; }).forEach(function (p) { conParte[p.nombre] = true; });
+  var operarios = usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO'; }).map(function (x) { return { nombre: x.nombre, hoy: !!conParte[x.nombre] }; });
+  var vac = leer_('admin', 'Vacaciones').filter(function (v) { return !siNo_(v.archivado) && (v.estado === 'Pendiente' || iso_(v.hasta) >= hoy); })
+    .map(function (v) { return { id: v.id, nombre: v.nombre, desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta), dias: num_(v.dias), tipo: v.tipo, motivo: v.motivo || '', estado: v.estado }; });
+  return {
+    partes: partes,
+    porPersona: Object.keys(porPersona).map(function (k) { return { nombre: k, horas: porPersona[k] }; }),
+    obras: obras, operarios: operarios, vacaciones: vac,
+    semana: fmtFecha_(parseISO_(lunes)) + ' – ' + fmtFecha_(parseISO_(sumarDias_(lunes, 6)))
+  };
+}
+
+function accDecidirVacaciones_(u, d) {
+  var decision = d.aprobar === true ? 'Aprobada' : (d.aprobar === false ? 'Denegada' : '');
+  if (!decision) throw errorUsuario_('DATOS', 'Elige aprobar o denegar.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var v = buscarPorId_('admin', 'Vacaciones', d.id);
+    if (v.estado !== 'Pendiente') throw errorUsuario_('DATOS', 'Esta petición ya está decidida.');
+    if (v.usuario === u.id && u.rol !== 'ADMIN') throw errorUsuario_('SIN_PERMISO', 'Tus propios días los aprueba Fernando.');
+    actualizarFila_('admin', 'Vacaciones', v._fila, { estado: decision, decidePor: u.id, decision: new Date() });
+    registrar_(u.id, 'Días ' + decision.toLowerCase(), v.id);
+    return { id: v.id, estado: decision };
+  } finally { lock.releaseLock(); }
+}
+
+/** RRHH de la Isa: peticiones de días y saldo de vacaciones por persona (año en curso). */
+function accRrhh_() {
+  var anio = iso_(new Date()).slice(0, 4);
+  var derecho = num_(config_()['Días de vacaciones al año']) || 22;
+  var vac = leer_('admin', 'Vacaciones').filter(function (v) { return !siNo_(v.archivado); });
+  var personas = usuarios_().filter(function (x) { return x.activo && x.rol !== 'ADMIN'; }).map(function (x) {
+    var disfrutadas = vac.filter(function (v) { return v.usuario === x.id && v.estado === 'Aprobada' && v.tipo === 'Vacaciones' && iso_(v.desde).slice(0, 4) === anio; })
+      .reduce(function (t, v) { return t + num_(v.dias); }, 0);
+    return { nombre: x.nombre, derecho: derecho, disfrutadas: disfrutadas, saldo: derecho - disfrutadas };
+  });
+  var lista = vac.map(function (v) {
+    return { id: v.id, nombre: v.nombre, pedida: v.registro ? Utilities.formatDate(v.registro, ZONA, 'dd/MM/yyyy') : '', desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta),
+      dias: num_(v.dias), tipo: v.tipo, motivo: v.motivo || '', estado: v.estado };
+  }).reverse().slice(0, 60);
+  var listos = listosParaFacturar_();
+  return { personas: personas, vacaciones: lista, derecho: derecho, listos: listos };
+}
+
+/** Obras con parte de cierre (con fotos) y factura aún sin preparar: "listo para facturar" (regla de negocio). */
+function listosParaFacturar_() {
+  var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
+  return leer_('produccion', 'Partes').filter(function (p) { return siNo_(p.cierre) && !siNo_(p.facturado) && !siNo_(p.archivado) && num_(p.numFotos) >= 2; })
+    .map(function (p) { var o = obras[p.dr] || {}; return { id: p.id, dr: p.dr, nombre: o.dr ? nombreCortoObra_(o) : p.dr, fecha: fmtFecha_(p.fecha), trabajo: p.trabajo, fotos: String(p.fotos || '').split(' ').filter(String) }; });
+}
+
+/** La Isa marca que ya ha preparado el borrador de factura en Billdu (la app no envía nada). */
+function accFacturaPreparada_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = buscarPorId_('produccion', 'Partes', d.id);
+    if (!siNo_(p.cierre)) throw errorUsuario_('DATOS', 'Solo se factura tras el parte de cierre.');
+    actualizarFila_('produccion', 'Partes', p._fila, { facturado: 'Sí' });
+    registrar_(u.id, 'Factura preparada en Billdu', p.dr);
+    return { id: p.id };
+  } finally { lock.releaseLock(); }
+}
+
 /** Panel de Fernando. */
 function accPanel_() {
   var hoy = iso_(new Date());
@@ -1338,6 +1578,9 @@ function accPanel_() {
   if (vencidos.length) accion.push({ persona: 'Isa', texto: vencidos.length + ' cobro(s) vencido(s)', importe: totalVencido, nivel: 'rojo' });
   if (pagos7.length) accion.push({ persona: 'Isa', texto: pagos7.length + ' pago(s) en los próximos 7 días', importe: pagos7.reduce(function (s, p) { return s + p.importe; }, 0), nivel: 'ambar' });
   if (sinImporte) accion.push({ persona: 'Isa', texto: sinImporte + ' compra(s) por revisar (comparar importe con el ticket)', nivel: 'ambar' });
+  listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (parte de cierre con fotos): preparar borrador en Billdu', nivel: 'ambar' }); });
+  var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
+  if (vacPend) accion.push({ persona: 'Edson', texto: vacPend + ' petición(es) de días por aprobar', nivel: 'ambar' });
   semaforo.forEach(function (o) {
     if (o.color === 'rojo') accion.push({ persona: 'Edson', texto: o.dr + ' en rojo: ' + o.motivo, nivel: 'rojo' });
   });

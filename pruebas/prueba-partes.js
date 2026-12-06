@@ -1,0 +1,96 @@
+/* Pruebas del parte diario, parte de cierre ("listo para facturar") y vacaciones. */
+const assert = require('assert');
+const { crearEntorno } = require('./simulador-gas');
+
+const FERNANDO = 'fernando@dalagoreformas.net';
+const { gas, estado } = crearEntorno();
+estado.emailDueno = FERNANDO;
+estado.email = FERNANDO;
+gas.instalar();
+let n = 0;
+const ok = (t) => { n++; console.log('  ✓ ' + t); };
+const hoy = gas.iso_(new Date());
+const jpg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]).toString('base64');
+
+// Activar al Daverson (como haría Fernando en la hoja Usuarios)
+const dav = gas.leer_('admin', 'Usuarios').find((x) => x.id === 'U06');
+gas.actualizarFila_('admin', 'Usuarios', dav._fila, { activo: 'Sí' });
+gas.CacheService.getScriptCache().remove('USUARIOS');
+const entrar = (id) => {
+  estado.email = FERNANDO;
+  const r = gas.llamar({}, 'crearEnlace', { id });
+  assert.ok(r.ok, JSON.stringify(r));
+  estado.email = '';
+  const e = gas.entrar(r.datos.url.split('?u=')[1], r.datos.pin);
+  assert.ok(e.ok, JSON.stringify(e));
+  return { s: e.datos.s };
+};
+
+console.log('Operario (Daverson)');
+const sd = entrar('U06');
+let r = gas.llamar(sd, 'inicio', {});
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['parte']);
+const dr = r.datos.obras[0].dr;
+for (const acc of ['panel', 'finanzas', 'comprasTodas', 'equipo', 'ventas', 'obras', 'misCompras', 'decidirVacaciones', 'rrhh']) {
+  assert.strictEqual(gas.llamar(sd, acc, {}).codigo, 'SIN_PERMISO', acc);
+}
+ok('el operario entra con enlace + PIN y solo ve su parte diario (nada más)');
+
+r = gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '8', trabajo: 'Alicatado de la ducha', fotos: [jpg, jpg] });
+assert.ok(r.ok, JSON.stringify(r));
+const fotos = Object.values(estado.archivos).filter((a) => a.nombre && a.nombre.startsWith(dr + '_' + hoy + '_Daverson_'));
+assert.strictEqual(fotos.length, 2);
+assert.ok(fotos.some((f) => f.nombre === dr + '_' + hoy + '_Daverson_1.jpg'));
+assert.strictEqual(gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '20', trabajo: 'Demasiadas horas' }).codigo, 'DATOS');
+assert.strictEqual(gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '2', trabajo: 'Cierre sin fotos', cierre: true, fotos: [jpg] }).codigo, 'DATOS');
+assert.strictEqual(gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '2', trabajo: 'Foto falsa', fotos: [Buffer.from('<html>' + ' '.repeat(200)).toString('base64')] }).codigo, 'DATOS');
+ok('parte diario con fotos en la carpeta de la obra (DR_fecha_nombre_n.jpg); horas y fotos validadas');
+
+r = gas.llamar(sd, 'pedirVacaciones', { tipo: 'Vacaciones', desde: '2027-01-11', hasta: '2027-01-15', motivo: 'Viaje' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(r.datos.dias, 5);
+const idVac = r.datos.id;
+const mis = gas.llamar(sd, 'misPartes', {}).datos;
+assert.strictEqual(mis.partes.length, 1); assert.strictEqual(mis.vacaciones[0].estado, 'Pendiente');
+ok('pide 5 días de vacaciones (laborables) y los ve como Pendiente');
+
+console.log('Edson: equipo');
+const se = entrar('U03');
+r = gas.llamar(se, 'inicio', {});
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra']);
+const cfg = gas.leer_('admin', 'Config');
+gas.anadir_('admin', 'Config', { clave: 'Etapa del Edson', valor: '2', nota: 'Semana 2: horas del equipo' });
+r = gas.llamar(se, 'inicio', {});
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'equipo', 'parte']);
+ok('el Edson va paso a paso: etapa 1 solo compras; con "Etapa del Edson" = 2 ve también equipo y su parte');
+r = gas.llamar(se, 'equipo', {});
+assert.ok(r.ok, JSON.stringify(r));
+assert.ok(r.datos.operarios.find((o) => o.nombre === 'Daverson').hoy);
+assert.strictEqual(r.datos.obras.find((o) => o.dr === dr).semana >= 8, true);
+r = gas.llamar(se, 'decidirVacaciones', { id: idVac, aprobar: true });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.llamar(se, 'decidirVacaciones', { id: idVac, aprobar: false }).codigo, 'DATOS');
+r = gas.llamar(se, 'pedirVacaciones', { tipo: 'Médico', desde: '2027-01-20' });
+assert.strictEqual(gas.llamar(se, 'decidirVacaciones', { id: r.datos.id, aprobar: true }).codigo, 'SIN_PERMISO');
+ok('el Edson ve quién ha enviado parte y las horas por obra; aprueba días, pero no los suyos');
+
+console.log('Isa: RRHH y listo para facturar');
+const si = entrar('U04');
+r = gas.llamar(si, 'rrhh', {});
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(r.datos.personas.find((p) => p.nombre === 'Daverson').disfrutadas, 0); // aprobadas para 2027
+assert.ok(r.datos.vacaciones.some((v) => v.id === idVac && v.estado === 'Aprobada'));
+assert.strictEqual(r.datos.listos.length, 0);
+r = gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '4', trabajo: 'Baño terminado y limpio', cierre: true, fotos: [jpg, jpg, jpg] });
+assert.ok(r.ok, JSON.stringify(r));
+const idCierre = r.datos.id;
+r = gas.llamar(si, 'rrhh', {});
+assert.strictEqual(r.datos.listos.length, 1);
+estado.email = FERNANDO;
+assert.ok(gas.llamar({}, 'panel', {}).datos.accion.some((a) => /lista para facturar/.test(a.texto)));
+r = gas.llamar(si, 'facturaPreparada', { id: idCierre });
+assert.ok(r.ok);
+assert.strictEqual(gas.llamar(si, 'rrhh', {}).datos.listos.length, 0);
+ok('parte de cierre con fotos → "listo para facturar" en la Isa y en el panel de Fernando; se marca al preparar el borrador');
+
+console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

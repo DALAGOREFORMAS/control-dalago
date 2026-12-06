@@ -185,6 +185,30 @@ async function preparar(pagina, enlace) {
   comprobar(/falta por pagar/.test(await pi.textContent('#contenido')), 'la Isa apunta una deuda y ve lo que falta por pagar');
   await pi.screenshot({ path: path.join(SALIDA, '9-isa-deudas.png'), fullPage: true });
 
+  // ---------- OPERARIO (Daverson) ----------
+  console.log('Operario');
+  estado.email = FERNANDO;
+  const dav = gas.leer_('admin', 'Usuarios').find((x) => x.id === 'U06');
+  gas.actualizarFila_('admin', 'Usuarios', dav._fila, { activo: 'Sí' });
+  gas.CacheService.getScriptCache().remove('USUARIOS');
+  const enlDav = gas.llamar({}, 'crearEnlace', { id: 'U06' }).datos;
+  const po = await nav.newPage({ viewport: { width: 400, height: 860 } });
+  await preparar(po, enlDav.url.split('?u=')[1]);
+  await po.waitForSelector('#v-pin:not(.oculto)');
+  await po.fill('#pin', enlDav.pin);
+  await po.click('#b-pin');
+  await po.waitForSelector('#f-parte');
+  comprobar(await po.isHidden('#pestanas'), 'el operario solo tiene su parte diario, sin pestañas');
+  await po.selectOption('#f-parte select[name=dr]', { index: 1 });
+  await po.fill('#f-parte input[name=horas]', '8');
+  await po.fill('#f-parte textarea[name=trabajo]', 'Alicatado de la pared de la ducha');
+  await po.setInputFiles('#p-foto', ticket);
+  await po.waitForSelector('#p-fotos .foto');
+  await po.click('#f-parte button[type=submit]');
+  await po.waitForSelector('#mis-partes .item');
+  comprobar(/Alicatado/.test(await po.textContent('#mis-partes')), 'el operario envía su parte con foto y lo ve en "Mis partes"');
+  await po.screenshot({ path: path.join(SALIDA, '12-operario-parte.png'), fullPage: true });
+
   await nav.close();
   fs.unlinkSync(ticket);
   console.log(fallos ? '\nFALLOS: ' + fallos : '\nPANTALLAS CORRECTAS. Capturas en ' + SALIDA);

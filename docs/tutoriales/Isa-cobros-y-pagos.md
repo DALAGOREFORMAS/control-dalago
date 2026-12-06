@@ -44,3 +44,8 @@ Pulsa **+ Cobro previsto** → obra, concepto (ej.: *2º hito – fin de fontane
 3. Pulsa **OK · Revisada**.
 
 **Importante:** la app no envía nada a nadie. Las facturas se siguen haciendo en Billdu y Fernando las revisa y envía.
+
+## Pestaña RRHH
+- **Listo para facturar:** obras con parte de cierre y fotos. Prepara el borrador en Billdu (la app no envía nada) y pulsa **Borrador preparado en Billdu**.
+- **Vacaciones:** derecho, días disfrutados y saldo de cada persona (22 días al año; se cambia en Config: "Días de vacaciones al año").
+- **Peticiones de días:** todas las peticiones y su estado. Las aprueba el Edson o Fernando.
