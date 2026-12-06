@@ -173,7 +173,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', revisar: 'Importes de compras', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
+var NOMBRES = { panel: 'Panel', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -298,12 +298,187 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, revisar: pRevisar, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
+  ({ panel: pPanel, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
 function errorEn(c, e) {
   c.innerHTML = '<div class="aviso error">' + esc(e && e.mensaje ? e.mensaje : 'Algo ha fallado.') + '</div>';
+}
+
+/* ================================================================
+   PANTALLA: COBROS Y PAGOS (Isa)
+   ================================================================ */
+function hoyISO() { return estado.inicio.hoy; }
+function opcionesObras(sel, vacio) {
+  return (vacio ? '<option value="">' + vacio + '</option>' : '<option value="">— Elige la obra —</option>') +
+    (estado.inicio.obrasLista || []).map(function (o) { return '<option value="' + esc(o.dr) + '"' + (o.dr === sel ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('');
+}
+function opcionesBancos() {
+  return '<option value="">— Banco —</option>' + (estado.inicio.bancos || []).map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('');
+}
+function pCobros(c) {
+  api('finanzas').then(function (f) {
+    var r = f.resumen;
+    var hayEj = f.pendientes.concat(f.pagos).some(function (x) { return x.ejemplo; });
+    var html = '';
+    if (hayEj) html += '<div class="aviso ejemplo"><strong>Datos de EJEMPLO</strong>: puedes probar sin miedo.</div>';
+    html += '<div class="kpis">' +
+      kpi('Bancos hoy', eur0(r.bancos), f.bancos.map(function (b) { return esc(b.banco) + ': ' + eur0(b.saldo); }).join(' · ')) +
+      kpi('Por cobrar', eur0(r.porCobrar), r.vencido > 0 ? '<span class="txt-rojo">Vencido: ' + eur0(r.vencido) + '</span>' : '<span class="txt-verde">Nada vencido</span>') +
+      kpi('Pagos próximos 7 días', eur0(r.pagos7), 'Incluye los ya vencidos') +
+      kpi('Compras por revisar', String(r.porRevisar), r.porRevisar ? 'Pestaña "Importes de compras"' : '<span class="txt-verde">Todo revisado</span>') +
+      '</div>';
+
+    // Cobros pendientes
+    html += '<div class="tarjeta"><div class="fila"><h2>Cobros pendientes</h2><button class="btn peq sec" id="b-nuevo-cobro">+ Cobro previsto</button></div>' +
+      '<div id="f-nuevo-cobro" class="oculto"></div>' +
+      (f.pendientes.length ? f.pendientes.map(function (x) {
+        return '<div class="item" data-id="' + esc(x.id) + '" data-falta="' + x.falta + '"><div class="fila"><strong>' + esc(x.dr) + ' · ' + esc(x.concepto) + '</strong>' +
+          (x.diasVencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido hace ' + x.diasVencido + ' d</span>' : '<span class="etiqueta pend">Previsto ' + esc(x.fecha) + '</span>') + '</div>' +
+          '<div>Falta <strong>' + eur(x.falta) + '</strong>' + (x.recibido ? ' <span class="muted">(ya cobrado ' + eur(x.recibido) + ' de ' + eur(x.previsto) + ')</span>' : '') + '</div>' +
+          '<form class="importe-form cobrar" style="max-width:none;flex-wrap:wrap">' +
+            '<input type="text" inputmode="decimal" aria-label="Importe recibido" style="max-width:130px" value="' + eur(x.falta).replace(/ €$/, '') + '">' +
+            '<input type="date" aria-label="Fecha" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '">' +
+            '<select aria-label="Banco" style="max-width:170px">' + opcionesBancos() + '</select>' +
+            '<button class="btn peq" type="submit">Cobrado</button></form></div>';
+      }).join('') : '<p class="txt-verde">✓ No hay cobros pendientes.</p>') + '</div>';
+
+    // Pagos
+    html += '<div class="tarjeta"><div class="fila"><h2>Pagos a proveedores</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
+      '<div id="f-nuevo-pago" class="oculto"></div>' +
+      (f.pagos.length ? f.pagos.map(function (x) {
+        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.proveedor) + (x.dr ? ' · ' + esc(x.dr) : '') + '</strong>' +
+          (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
+          '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
+          '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form></div>';
+      }).join('') : '<p class="txt-verde">✓ No hay pagos pendientes.</p>') + '</div>';
+
+    // Recibidos
+    html += '<div class="tarjeta"><h2>Cobrado en los últimos 30 días</h2>' +
+      (f.recibidos.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Concepto</th><th>Fecha</th><th>Banco</th><th class="num">Cobrado</th></tr></thead><tbody>' +
+        f.recibidos.map(function (x) { return '<tr><td>' + esc(x.dr) + '</td><td>' + esc(x.concepto) + '</td><td>' + esc(x.fecha) + '</td><td>' + esc(x.banco) + '</td><td class="num">' + eur(x.recibido) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="muted">Todavía nada.</p>') + '</div>';
+    c.innerHTML = html;
+
+    Array.prototype.forEach.call(c.querySelectorAll('form.cobrar'), function (fm) {
+      fm.onsubmit = function (ev) {
+        ev.preventDefault();
+        var it = fm.closest('.item'); var campos = fm.querySelectorAll('input,select');
+        if (!campos[2].value) return toast('Elige el banco donde ha entrado.');
+        var b = fm.querySelector('button'); b.disabled = true;
+        api('cobrar', { id: it.dataset.id, importe: campos[0].value, fecha: campos[1].value, banco: campos[2].value })
+          .then(function () { toast('Cobro apuntado'); abrir('cobros'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('form.pagar'), function (fm) {
+      fm.onsubmit = function (ev) {
+        ev.preventDefault();
+        var it = fm.closest('.item'); var b = fm.querySelector('button'); b.disabled = true;
+        api('pagar', { id: it.dataset.id, fecha: fm.querySelector('input').value })
+          .then(function () { toast('Pago marcado como hecho'); abrir('cobros'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+    $('b-nuevo-cobro').onclick = function () {
+      var box = $('f-nuevo-cobro');
+      box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
+        '<label class="campo">Obra</label><select name="dr">' + opcionesObras('') + '</select>' +
+        '<label class="campo">Concepto</label><input name="concepto" maxlength="120" placeholder="Ej.: 2º hito – fin de fontanería (30 %)">' +
+        '<label class="campo">Importe previsto (€)</label><input name="importe" inputmode="decimal" placeholder="Ej.: 6.000">' +
+        '<label class="campo">Fecha prevista</label><input name="fecha" type="date" value="' + hoyISO() + '">' +
+        '<button class="btn" style="margin-top:.8rem" type="submit">Guardar cobro previsto</button></form>';
+      box.classList.remove('oculto');
+      box.querySelector('form').onsubmit = function (ev) {
+        ev.preventDefault(); var fm = ev.target;
+        api('nuevoCobro', { dr: fm.dr.value, concepto: fm.concepto.value, importe: fm.importe.value, fecha: fm.fecha.value })
+          .then(function (r) { toast('Cobro ' + r.id + ' guardado'); abrir('cobros'); })
+          .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    };
+    $('b-nuevo-pago').onclick = function () {
+      var box = $('f-nuevo-pago');
+      box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
+        '<label class="campo">Proveedor</label><input name="proveedor" maxlength="80">' +
+        '<label class="campo">Obra <span class="muted">(opcional)</span></label><select name="dr">' + opcionesObras('', '— Gasto general (sin obra) —') + '</select>' +
+        '<label class="campo">Concepto</label><input name="concepto" maxlength="120" placeholder="Ej.: Factura 2026/118 azulejos">' +
+        '<label class="campo">Importe (€)</label><input name="importe" inputmode="decimal" placeholder="Ej.: 1.250,00">' +
+        '<label class="campo">Vence el</label><input name="fecha" type="date" value="' + hoyISO() + '">' +
+        '<button class="btn" style="margin-top:.8rem" type="submit">Guardar factura a pagar</button></form>';
+      box.classList.remove('oculto');
+      box.querySelector('form').onsubmit = function (ev) {
+        ev.preventDefault(); var fm = ev.target;
+        api('nuevoPago', { proveedor: fm.proveedor.value, dr: fm.dr.value, concepto: fm.concepto.value, importe: fm.importe.value, fecha: fm.fecha.value })
+          .then(function (r) { toast('Pago ' + r.id + ' guardado'); abrir('cobros'); })
+          .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    };
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+/* ================================================================
+   PANTALLA: FICHAS DE OBRA (Fabíola)
+   ================================================================ */
+function pObras(c) {
+  api('obras').then(function (r) {
+    estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
+    var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2><button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button></div>' +
+      '<div id="ficha" class="oculto"></div>' +
+      (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th><th></th></tr></thead><tbody>' +
+        r.obras.map(function (o) {
+          return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
+            '<td>' + esc(o.estado) + '</td><td class="muted">' + fechaES(o.inicio) + ' → ' + fechaES(o.fin) + '</td>' +
+            '<td class="num">' + (o.avance === '' ? '—' : o.avance + ' %') + '</td>' +
+            '<td><button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
+    c.innerHTML = html;
+    $('b-nueva-obra').onclick = function () { fichaObra(null); };
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-dr]'), function (b) {
+      b.onclick = function () { fichaObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.dr; })[0]); };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+function fechaES(iso) { return iso ? iso.split('-').reverse().join('/') : '—'; }
+function fichaObra(o) {
+  o = o || { dr: '', cliente: '', direccion: '', barrio: '', tipo: '', oficios: '', estado: '', firma: '', inicio: '', fin: '', avance: '', horasPrev: '', presupuesto: '', costePrev: '', notas: '' };
+  var ofSel = String(o.oficios || '').split(',').map(function (x) { return x.trim(); });
+  var v = function (x) { return esc(x === '' || x === null || x === undefined ? '' : String(x)); };
+  var num = function (x) { return x === '' ? '' : String(x).replace('.', ','); };
+  var box = $('ficha');
+  box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" id="f-obra" autocomplete="off">' +
+    '<h2>' + (o.dr ? 'Editar ' + esc(o.dr) : 'Nueva obra · ' + esc(estado.siguienteDR)) + '</h2>' +
+    '<label class="campo">Cliente <span class="muted">(Apellidos, Nombre)</span></label><input name="cliente" maxlength="120" value="' + v(o.cliente) + '">' +
+    '<label class="campo">Dirección</label><input name="direccion" maxlength="160" value="' + v(o.direccion) + '">' +
+    '<label class="campo">Barrio / población</label><input name="barrio" maxlength="60" value="' + v(o.barrio) + '">' +
+    '<label class="campo">Tipo de obra</label><input name="tipo" maxlength="60" placeholder="Ej.: Baño completo, Reforma integral" value="' + v(o.tipo) + '">' +
+    '<label class="campo">Oficios</label><div class="opciones" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
+      (estado.inicio.oficios || []).map(function (of) { return '<label class="opcion"><input type="checkbox" name="oficio" value="' + esc(of) + '"' + (ofSel.indexOf(of) !== -1 ? ' checked' : '') + '> ' + esc(of) + '</label>'; }).join('') + '</div>' +
+    '<label class="campo">Estado</label><select name="estado"><option value="">— Elige —</option>' +
+      (estado.inicio.estadosObra || []).map(function (e) { return '<option' + (e === o.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select>' +
+    '<div class="dos"><div><label class="campo">Firma del contrato</label><input name="firma" type="date" value="' + v(o.firma) + '"></div>' +
+    '<div><label class="campo">Inicio</label><input name="inicio" type="date" value="' + v(o.inicio) + '"></div>' +
+    '<div><label class="campo">Fin previsto</label><input name="fin" type="date" value="' + v(o.fin) + '"></div>' +
+    '<div><label class="campo">% avance</label><input name="avance" inputmode="numeric" value="' + v(o.avance) + '"></div>' +
+    '<div><label class="campo">Horas previstas</label><input name="horasPrev" inputmode="decimal" value="' + v(num(o.horasPrev)) + '"></div>' +
+    '<div><label class="campo">Importe del presupuesto (€ sin IVA)</label><input name="presupuesto" inputmode="decimal" value="' + v(num(o.presupuesto)) + '"></div>' +
+    '<div><label class="campo">Coste previsto (€)</label><input name="costePrev" inputmode="decimal" value="' + v(num(o.costePrev)) + '"></div></div>' +
+    '<label class="campo">Notas</label><input name="notas" maxlength="500" value="' + v(o.notas) + '">' +
+    '<div style="display:flex;gap:.5rem;margin-top:1rem"><button class="btn" type="submit">Guardar ficha</button><button class="btn sec" type="button" id="b-cancelar">Cancelar</button></div></form>';
+  box.classList.remove('oculto');
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('b-cancelar').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
+  $('f-obra').onsubmit = function (ev) {
+    ev.preventDefault(); var f = ev.target;
+    var oficios = Array.prototype.filter.call(f.querySelectorAll('input[name=oficio]'), function (x) { return x.checked; }).map(function (x) { return x.value; }).join(', ');
+    var b = f.querySelector('button[type=submit]'); b.disabled = true;
+    api('guardarObra', {
+      dr: o.dr, cliente: f.cliente.value, direccion: f.direccion.value, barrio: f.barrio.value, tipo: f.tipo.value, oficios: oficios,
+      estado: f.estado.value, firma: f.firma.value, inicio: f.inicio.value, fin: f.fin.value, avance: f.avance.value,
+      horasPrev: f.horasPrev.value, presupuesto: f.presupuesto.value, costePrev: f.costePrev.value, notas: f.notas.value
+    }).then(function (r) { toast('Ficha ' + r.dr + ' guardada'); abrir('obras'); })
+      .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+  };
 }
 
 /* ================================================================

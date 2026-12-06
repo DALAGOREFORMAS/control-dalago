@@ -139,8 +139,14 @@ async function preparar(pagina, enlace) {
   await pi.waitForSelector('#pin');
   await pi.fill('#pin', isaUrl.pin);
   await pi.click('#b-pin');
-  await pi.waitForSelector('#contenido h2');
-  comprobar(/lunes 14 de diciembre/.test(await pi.textContent('#contenido')), 'la Isa ve "tu pantalla de cobros llega el lunes 14"');
+  await pi.waitForSelector('form.cobrar');
+  comprobar(/Cobros pendientes/.test(await pi.textContent('#contenido')) && /Pagos a proveedores/.test(await pi.textContent('#contenido')), 'la Isa ve su pantalla de cobros y pagos');
+  await pi.screenshot({ path: path.join(SALIDA, '8-isa-cobros.png'), fullPage: true });
+  await pi.selectOption('form.cobrar >> nth=0 >> select', { index: 1 });
+  await pi.click('form.cobrar >> nth=0 >> button');
+  await pi.waitForSelector('text=Cobrado en los últimos 30 días');
+  await pi.waitForFunction(() => document.querySelectorAll('#contenido table tbody tr').length > 0, null, { timeout: 10000 });
+  comprobar(true, 'la Isa apunta un cobro y aparece en "Cobrado en los últimos 30 días"');
 
   await nav.close();
   fs.unlinkSync(ticket);

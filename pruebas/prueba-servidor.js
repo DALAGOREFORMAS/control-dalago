@@ -36,8 +36,8 @@ console.log('Acceso de Fernando (cuenta de empresa)');
 let r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(r.datos.usuario.rol, 'ADMIN');
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['panel', 'revisar', 'compra', 'accesos']);
-ok('Fernando entra y ve panel, compras y accesos');
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['panel', 'cobros', 'revisar', 'obras', 'compra', 'accesos']);
+ok('Fernando entra y ve todas las pantallas (panel, cobros, compras, obras, accesos)');
 
 r = gas.llamar({}, 'panel', {});
 assert.ok(r.ok, JSON.stringify(r));

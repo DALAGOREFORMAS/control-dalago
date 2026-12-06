@@ -1,0 +1,34 @@
+# Isa · Cobros y pagos
+
+Tu pantalla tiene dos pestañas: **Cobros y pagos** e **Importes de compras**.
+
+## Entrar
+1. Fernando te manda por WhatsApp **un enlace** y, en otro mensaje, **tu PIN** (6 números).
+2. Abre el enlace. Si te pide cuenta de Google, entra con **dalagoreformas@gmail.com**.
+3. Escribe el PIN y pulsa **Entrar**.
+
+## Arriba: las 4 cifras
+- **Bancos hoy**: saldo de BBVA, CaixaBank y Santander.
+- **Por cobrar**: lo que nos deben los clientes. En rojo, lo **vencido**.
+- **Pagos próximos 7 días**: facturas que hay que pagar esta semana.
+- **Compras por revisar**: compras del Edson que tienes que comprobar.
+
+## Cuando entra un cobro en el banco
+1. Busca el cobro en **Cobros pendientes** (obra y concepto).
+2. Comprueba el **importe** (si el cliente pagó solo una parte, escribe lo que entró).
+3. Pon la **fecha** y elige el **banco**.
+4. Pulsa **Cobrado**. Pasa a "Cobrado en los últimos 30 días".
+
+## Nuevo cobro previsto (hito de pago del cliente)
+Pulsa **+ Cobro previsto** → obra, concepto (ej.: *2º hito – fin de fontanería*), importe y fecha → **Guardar**.
+
+## Facturas de proveedores
+- **+ Factura a pagar**: proveedor, obra (o gasto general), concepto, importe y vencimiento.
+- Cuando la pagues: pon la fecha y pulsa **Pagado**.
+
+## Importes de compras (las compras del Edson)
+1. Pulsa **Ver foto 1** para abrir el ticket.
+2. Compara el importe que puso el Edson con el **total del ticket (con IVA)**. Si está mal, corrígelo.
+3. Pulsa **OK · Revisada**.
+
+**Importante:** la app no envía nada a nadie. Las facturas se siguen haciendo en Billdu y Fernando las revisa y envía.

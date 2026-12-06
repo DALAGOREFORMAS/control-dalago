@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.1 · Primera tanda · Parte 1 (compras + panel)';
+var VERSION = '0.2 · Primera tanda · Parte 2 (compras, panel, cobros y pagos, fichas de obra)';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -109,10 +109,10 @@ var ESQUEMA = {
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
-  ADMIN: ['panel', 'revisar', 'compra', 'accesos'],
+  ADMIN: ['panel', 'cobros', 'revisar', 'obras', 'compra', 'accesos'],
   PRODUCCION: ['compra'],
-  FINANCIERO: ['pronto'],
-  TECNICA: ['pronto'],
+  FINANCIERO: ['cobros', 'revisar'],
+  TECNICA: ['obras'],
   OPERARIO: ['pronto']
 };
 
@@ -124,6 +124,13 @@ var ACCIONES = {
   guardarCompra: { roles: ['PRODUCCION'] },
   comprasTodas:  { roles: ['FINANCIERO'] },
   ponerImporte:  { roles: ['FINANCIERO'] },
+  finanzas:      { roles: ['FINANCIERO'] },
+  cobrar:        { roles: ['FINANCIERO'] },
+  pagar:         { roles: ['FINANCIERO'] },
+  nuevoCobro:    { roles: ['FINANCIERO'] },
+  nuevoPago:     { roles: ['FINANCIERO'] },
+  obras:         { roles: ['TECNICA'] },
+  guardarObra:   { roles: ['TECNICA'] },
   panel:         { roles: [] },
   usuarios:      { roles: [] },
   crearEnlace:   { roles: [] }
@@ -166,7 +173,9 @@ function llamar(ctx, accion, datos) {
       inicio: accInicio_, salir: accSalir_, misCompras: accMisCompras_,
       guardarCompra: accGuardarCompra_, comprasTodas: accComprasTodas_,
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
-      crearEnlace: accCrearEnlace_
+      crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_,
+      obras: accObras_, guardarObra: accGuardarObra_
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
   } catch (err) {
@@ -298,6 +307,13 @@ function accInicio_(u) {
     version: VERSION,
     hoy: iso_(new Date())
   };
+  if (r.pantallas.indexOf('cobros') !== -1 || r.pantallas.indexOf('obras') !== -1) {
+    var ls = listas_();
+    r.bancos = ls.banco;
+    r.oficios = ls.oficio;
+    r.estadosObra = ls.estadoObra;
+    r.obrasLista = obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; });
+  }
   if (r.pantallas.indexOf('compra') !== -1) {
     r.obras = obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; });
     var listas = listas_();
@@ -430,6 +446,218 @@ function accPonerImporte_(u, d) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ================================================================== */
+/* FINANCIERO (Isa): cobros, pagos y bancos                            */
+/* ================================================================== */
+
+function accFinanzas_() {
+  var hoy = iso_(new Date());
+  var en7 = sumarDias_(hoy, 7);
+  var hace30 = sumarDias_(hoy, -30);
+  var diasEntre = function (a, b) { return Math.round((parseISO_(b).getTime() - parseISO_(a).getTime()) / 86400000); };
+
+  var cobros = leer_('financiero', 'Cobros').filter(function (c) { return c.id && !siNo_(c.archivado); });
+  var pendientes = cobros.map(function (c) {
+    var previsto = num_(c.previsto), recibido = num_(c.recibido), f = iso_(c.fechaPrevista);
+    return {
+      id: c.id, dr: c.dr, concepto: c.concepto, previsto: previsto, recibido: recibido,
+      falta: Math.round((previsto - recibido) * 100) / 100, fecha: fmtFecha_(c.fechaPrevista),
+      diasVencido: f && f < hoy ? diasEntre(f, hoy) : 0, iso: f, ejemplo: siNo_(c.ejemplo)
+    };
+  }).filter(function (c) { return c.falta > 0.005; })
+    .sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });
+  var recibidos = cobros.filter(function (c) { return num_(c.recibido) > 0 && iso_(c.fechaRecibido) >= hace30; })
+    .map(function (c) { return { id: c.id, dr: c.dr, concepto: c.concepto, recibido: num_(c.recibido), fecha: fmtFecha_(c.fechaRecibido), banco: c.banco || '' }; });
+
+  var pagos = leer_('financiero', 'Pagos').filter(function (p) { return p.id && !siNo_(p.archivado) && !siNo_(p.pagado); })
+    .map(function (p) {
+      var f = iso_(p.vence);
+      return {
+        id: p.id, dr: p.dr, proveedor: p.proveedor, concepto: p.concepto, importe: num_(p.importe),
+        vence: fmtFecha_(p.vence), iso: f, vencido: !!(f && f < hoy), en7: !!(f && f <= en7), ejemplo: siNo_(p.ejemplo)
+      };
+    }).sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });
+
+  var bancos = leer_('financiero', 'Bancos').filter(function (b) { return b.banco; })
+    .map(function (b) { return { banco: b.banco, saldo: num_(b.saldo), fecha: fmtFecha_(b.fecha) }; });
+  var porRevisar = leer_('produccion', 'Compras').filter(function (c) { return !siNo_(c.archivado) && c.estado !== 'Revisada'; }).length;
+
+  var suma = function (l, k) { return Math.round(l.reduce(function (s, x) { return s + x[k]; }, 0) * 100) / 100; };
+  return {
+    resumen: {
+      bancos: suma(bancos, 'saldo'),
+      porCobrar: suma(pendientes, 'falta'),
+      vencido: suma(pendientes.filter(function (c) { return c.diasVencido > 0; }), 'falta'),
+      pagos7: suma(pagos.filter(function (p) { return p.en7; }), 'importe'),
+      porRevisar: porRevisar
+    },
+    pendientes: pendientes, recibidos: recibidos, pagos: pagos, bancos: bancos
+  };
+}
+
+function buscarPorId_(area, hoja, id) {
+  var filas = leer_(area, hoja);
+  for (var i = 0; i < filas.length; i++) if (String(filas[i].id) === String(id)) return filas[i];
+  throw errorUsuario_('DATOS', 'No lo encuentro. Pulsa Actualizar.');
+}
+
+/** La Isa apunta un cobro recibido (total o parcial). */
+function accCobrar_(u, d) {
+  var fecha = parseISO_(d.fecha);
+  if (!fecha || fecha.getTime() > Date.now() + 86400000) throw errorUsuario_('DATOS', 'La fecha del cobro no es correcta.');
+  var bancos = listas_().banco;
+  var banco = String(d.banco || '');
+  if (bancos.indexOf(banco) === -1) throw errorUsuario_('DATOS', 'Elige el banco donde ha entrado.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var c = buscarPorId_('financiero', 'Cobros', d.id);
+    var falta = num_(c.previsto) - num_(c.recibido);
+    var importe = Math.round(num_(d.importe) * 100) / 100;
+    if (!(importe > 0) || importe > falta + 0.01) throw errorUsuario_('DATOS', 'El importe debe ser mayor que 0 y como mucho lo que falta por cobrar.');
+    var total = Math.round((num_(c.recibido) + importe) * 100) / 100;
+    actualizarFila_('financiero', 'Cobros', c._fila, { recibido: total, fechaRecibido: fecha, banco: banco });
+    registrar_(u.id, 'Cobro recibido', c.id + ' · ' + c.dr);
+    return { id: c.id, recibido: total };
+  } finally { lock.releaseLock(); }
+}
+
+/** La Isa marca un pago como hecho. */
+function accPagar_(u, d) {
+  var fecha = parseISO_(d.fecha);
+  if (!fecha || fecha.getTime() > Date.now() + 86400000) throw errorUsuario_('DATOS', 'La fecha del pago no es correcta.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = buscarPorId_('financiero', 'Pagos', d.id);
+    actualizarFila_('financiero', 'Pagos', p._fila, { pagado: 'Sí', fechaPago: fecha });
+    registrar_(u.id, 'Pago hecho', p.id + ' · ' + (p.dr || ''));
+    return { id: p.id };
+  } finally { lock.releaseLock(); }
+}
+
+function obraValida_(dr, permitirVacio) {
+  dr = String(dr || '');
+  if (!dr && permitirVacio) return '';
+  var ok = leer_('ventas', 'Obras').some(function (o) { return o.dr === dr && !siNo_(o.archivado); });
+  if (!ok) throw errorUsuario_('DATOS', 'Elige una obra de la lista.');
+  return dr;
+}
+
+/** Nuevo cobro previsto (hito de pago del cliente). */
+function accNuevoCobro_(u, d) {
+  var dr = obraValida_(d.dr, false);
+  var concepto = texto_(d.concepto, 120);
+  if (concepto.length < 3) throw errorUsuario_('DATOS', 'Escribe el concepto (ej.: 2º hito, 30 %).');
+  var previsto = Math.round(num_(d.importe) * 100) / 100;
+  if (!(previsto > 0 && previsto < 10000000)) throw errorUsuario_('DATOS', 'Escribe el importe previsto.');
+  var fecha = parseISO_(d.fecha);
+  if (!fecha) throw errorUsuario_('DATOS', 'Pon la fecha prevista.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = 'CB-' + ('0000' + hoja_('financiero', 'Cobros').getLastRow()).slice(-5);
+    anadir_('financiero', 'Cobros', { id: id, dr: dr, concepto: concepto, previsto: previsto, fechaPrevista: fecha, recibido: 0, notas: texto_(d.notas, 300), ejemplo: '', archivado: '' });
+    registrar_(u.id, 'Cobro previsto', id + ' · ' + dr);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+/** Nuevo pago a proveedor (factura recibida). */
+function accNuevoPago_(u, d) {
+  var dr = obraValida_(d.dr, true);
+  var proveedor = texto_(d.proveedor, 80);
+  if (proveedor.length < 2) throw errorUsuario_('DATOS', 'Escribe el proveedor.');
+  var concepto = texto_(d.concepto, 120);
+  var importe = Math.round(num_(d.importe) * 100) / 100;
+  if (!(importe > 0 && importe < 10000000)) throw errorUsuario_('DATOS', 'Escribe el importe de la factura.');
+  var vence = parseISO_(d.fecha);
+  if (!vence) throw errorUsuario_('DATOS', 'Pon la fecha de vencimiento.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = 'PG-' + ('0000' + hoja_('financiero', 'Pagos').getLastRow()).slice(-5);
+    anadir_('financiero', 'Pagos', { id: id, dr: dr, proveedor: proveedor, concepto: concepto, importe: importe, vence: vence, pagado: 'No', notas: texto_(d.notas, 300), ejemplo: '', archivado: '' });
+    registrar_(u.id, 'Pago previsto', id + ' · ' + (dr || 'general'));
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+/* ================================================================== */
+/* TÉCNICA (Fabíola): fichas de obra                                   */
+/* ================================================================== */
+
+function accObras_() {
+  var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado); });
+  return {
+    obras: obras.map(function (o) {
+      return {
+        dr: o.dr, cliente: o.cliente || '', direccion: o.direccion || '', barrio: o.barrio || '', tipo: o.tipo || '',
+        oficios: o.oficios || '', estado: o.estado || '', firma: iso_(o.firma), inicio: iso_(o.inicio), fin: iso_(o.fin),
+        avance: o.avance === '' ? '' : num_(o.avance), horasPrev: o.horasPrev === '' ? '' : num_(o.horasPrev),
+        presupuesto: o.presupuesto === '' ? '' : num_(o.presupuesto), costePrev: o.costePrev === '' ? '' : num_(o.costePrev),
+        notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo)
+      };
+    }),
+    siguiente: siguienteDR_(obras)
+  };
+}
+
+function siguienteDR_(obras) {
+  var hoy = iso_(new Date());
+  var anio = Number(hoy.slice(0, 4));
+  if (hoy.slice(5, 7) === '12') anio = anio + 1; // en diciembre ya se numeran las obras del año siguiente (DR-2027-001)
+  var max = 0;
+  obras.forEach(function (o) {
+    var m = String(o.dr).match(/^DR-(\d{4})-(\d{3})$/);
+    if (m && Number(m[1]) === anio) max = Math.max(max, Number(m[2]));
+  });
+  return 'DR-' + anio + '-' + ('00' + (max + 1)).slice(-3);
+}
+
+/** La Fabíola crea o edita una ficha de obra. Nunca se borra: se puede archivar desde la hoja. */
+function accGuardarObra_(u, d) {
+  var cliente = texto_(d.cliente, 120);
+  if (cliente.length < 3) throw errorUsuario_('DATOS', 'Escribe el cliente como "Apellidos, Nombre".');
+  var estados = listas_().estadoObra;
+  var estado = String(d.estado || '');
+  if (estados.indexOf(estado) === -1) throw errorUsuario_('DATOS', 'Elige el estado de la obra.');
+  var fecha = function (v, nombre) {
+    if (!v) return '';
+    var f = parseISO_(v); if (!f) throw errorUsuario_('DATOS', 'La fecha de ' + nombre + ' no es correcta.'); return f;
+  };
+  var numero = function (v, max, nombre) {
+    if (v === '' || v === null || v === undefined) return '';
+    var n = num_(v); if (n < 0 || n > max) throw errorUsuario_('DATOS', 'Revisa ' + nombre + '.'); return n;
+  };
+  var datos = {
+    cliente: cliente, direccion: texto_(d.direccion, 160), barrio: texto_(d.barrio, 60), tipo: texto_(d.tipo, 60),
+    oficios: texto_(d.oficios, 200), estado: estado,
+    firma: fecha(d.firma, 'firma'), inicio: fecha(d.inicio, 'inicio'), fin: fecha(d.fin, 'fin previsto'),
+    avance: numero(d.avance, 100, 'el % de avance'), horasPrev: numero(d.horasPrev, 100000, 'las horas previstas'),
+    presupuesto: numero(d.presupuesto, 10000000, 'el importe del presupuesto'), costePrev: numero(d.costePrev, 10000000, 'el coste previsto'),
+    notas: texto_(d.notas, 500)
+  };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var obras = leer_('ventas', 'Obras');
+    if (d.dr) {
+      var o = null;
+      for (var i = 0; i < obras.length; i++) if (obras[i].dr === d.dr && !siNo_(obras[i].archivado)) o = obras[i];
+      if (!o) throw errorUsuario_('DATOS', 'No encuentro esa obra. Pulsa Actualizar.');
+      actualizarFila_('ventas', 'Obras', o._fila, datos);
+      registrar_(u.id, 'Ficha de obra editada', o.dr);
+      return { dr: o.dr };
+    }
+    var dr = siguienteDR_(obras.filter(function (x) { return x.dr; }));
+    datos.dr = dr; datos.ejemplo = ''; datos.archivado = '';
+    anadir_('ventas', 'Obras', datos);
+    registrar_(u.id, 'Ficha de obra nueva', dr);
+    return { dr: dr };
+  } finally { lock.releaseLock(); }
 }
 
 /** Panel de Fernando. */
@@ -777,6 +1005,7 @@ function num_(v) {
   var s = String(v === undefined || v === null ? '' : v).replace(/[€\s]/g, '');
   if (!s) return 0;
   if (s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // "7.500" = siete mil quinientos (formato español)
   var n = parseFloat(s);
   return isFinite(n) ? n : 0;
 }
