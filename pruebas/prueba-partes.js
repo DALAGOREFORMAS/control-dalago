@@ -74,6 +74,22 @@ r = gas.llamar(se, 'pedirVacaciones', { tipo: 'Médico', desde: '2027-01-20' });
 assert.strictEqual(gas.llamar(se, 'decidirVacaciones', { id: r.datos.id, aprobar: true }).codigo, 'SIN_PERMISO');
 ok('el Edson ve quién ha enviado parte y las horas por obra; aprueba días, pero no los suyos');
 
+const filaEtapa = gas.leer_('admin', 'Config').find((x) => x.clave === 'Etapa del Edson');
+gas.actualizarFila_('admin', 'Config', filaEtapa._fila, { valor: '3' });
+r = gas.llamar(se, 'inicio', {});
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'equipo', 'parte', 'obras']);
+r = gas.llamar(se, 'obras', {});
+assert.ok(r.ok, JSON.stringify(r));
+const ob = r.datos.obras.find((x) => x.dr === dr);
+assert.strictEqual(ob.presupuesto, undefined); assert.strictEqual(ob.costePrev, undefined);
+assert.ok(typeof ob.gasto === 'number');
+r = gas.llamar(se, 'avanceObra', { dr, avance: '45', estado: gas.listas_().estadoObra[1] });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.num_(gas.leer_('ventas', 'Obras').find((x) => x.dr === dr).avance), 45);
+assert.strictEqual(gas.llamar(se, 'guardarObra', { dr, cliente: 'X', estado: gas.listas_().estadoObra[1] }).codigo, 'SIN_PERMISO');
+assert.strictEqual(gas.llamar(se, 'avanceObra', { dr, avance: '150', estado: gas.listas_().estadoObra[1] }).codigo, 'DATOS');
+ok('etapa 3: el Edson pone avance y estado y ve el gasto hasta hoy, sin precio de venta ni datos del cliente editables');
+
 console.log('Isa: RRHH y listo para facturar');
 const si = entrar('U04');
 r = gas.llamar(si, 'rrhh', {});

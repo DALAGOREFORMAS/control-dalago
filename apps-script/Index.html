@@ -283,7 +283,7 @@ function pintarApp() {
   if (d.pantallas.length > 1) {
     d.pantallas.forEach(function (p) {
       var b = document.createElement('button');
-      b.textContent = (p === 'obras' && estado.inicio.usuario.rol === 'ADMIN') ? 'Ventas aprobadas' : (NOMBRES[p] || p);
+      b.textContent = (p === 'obras' && estado.inicio.usuario.rol === 'ADMIN') ? 'Ventas aprobadas' : (p === 'obras' && estado.inicio.usuario.rol === 'PRODUCCION') ? 'Mis obras' : (NOMBRES[p] || p);
       b.dataset.p = p;
       b.onclick = function () { abrir(p); };
       nav.appendChild(b);
@@ -666,7 +666,34 @@ function formLead(l) {
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/* Obras del Edson: avance y estado; gasto frente a coste previsto (sin precios de venta) */
+function pObrasEdson(c) {
+  api('obras').then(function (r) {
+    var obras = r.obras.filter(function (o) { return !/terminad/i.test(o.estado); });
+    c.innerHTML = '<div class="tarjeta"><h2>Mis obras</h2><p class="muted">Pon el % de avance y el estado. El gasto sale solo de las compras.</p>' +
+      (obras.length ? obras.map(function (o) {
+        var dif = o.pctGasto === null ? null : o.pctGasto - (o.avance || 0);
+        var color = dif === null ? '' : dif > 15 ? 'txt-rojo' : dif > 5 ? '' : 'txt-verde';
+        return '<div class="item" data-dr="' + esc(o.dr) + '"><div class="fila"><strong>' + esc(o.dr) + ' · ' + esc(o.cliente) + '</strong><span class="muted">' + fechaES(o.inicio) + ' → ' + fechaES(o.fin) + '</span></div>' +
+          '<div>Gastado hasta hoy: <strong>' + eur(o.gasto) + '</strong>' + (o.pctGasto !== null ? ' · <span class="' + color + '">' + o.pctGasto + ' % del coste previsto</span>' : '') + '</div>' +
+          '<form class="importe-form avance" style="max-width:none;flex-wrap:wrap">' +
+            '<input type="text" inputmode="numeric" aria-label="% avance" style="max-width:90px" value="' + (o.avance === '' ? '' : o.avance) + '"> %' +
+            '<select aria-label="Estado" style="max-width:200px">' + (estado.inicio.estadosObra || []).map(function (e) { return '<option' + (e === o.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select>' +
+            '<button class="btn peq" type="submit">Guardar</button></form></div>';
+      }).join('') : '<p class="muted">No hay obras en marcha.</p>') + '</div>';
+    Array.prototype.forEach.call(c.querySelectorAll('form.avance'), function (f) {
+      f.onsubmit = function (ev) {
+        ev.preventDefault(); var b = f.querySelector('button'); b.disabled = true;
+        api('avanceObra', { dr: f.closest('.item').dataset.dr, avance: f.querySelector('input').value, estado: f.querySelector('select').value })
+          .then(function () { toast('Avance guardado'); abrir('obras'); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
 function pObras(c) {
+  if (estado.inicio.usuario.rol === 'PRODUCCION') return pObrasEdson(c);
   api('obras').then(function (r) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
     var esAdmin = estado.inicio.usuario.rol === 'ADMIN';

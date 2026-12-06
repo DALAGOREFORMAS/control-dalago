@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.7 · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.7.1 · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -157,7 +157,7 @@ var CREAR_SI_FALTA = ['admin/Vacaciones', 'produccion/Partes', 'financiero/Deuda
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
   ADMIN: ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'equipo', 'compra', 'accesos'],
-  PRODUCCION: ['compra', 'equipo', 'parte'],
+  PRODUCCION: ['compra', 'equipo', 'parte', 'obras'],
   FINANCIERO: ['cobros', 'revisar', 'rrhh'],
   TECNICA: ['obras'],
   OPERARIO: ['parte']
@@ -186,7 +186,8 @@ var ACCIONES = {
   saldos:        { roles: ['FINANCIERO'] },
   guardarFijo:   { roles: ['FINANCIERO'] },
   archivarFijo:  { roles: ['FINANCIERO'] },
-  obras:         { roles: ['TECNICA'] },
+  obras:         { roles: ['TECNICA', 'PRODUCCION'] },
+  avanceObra:    { roles: ['PRODUCCION'] },
   guardarObra:   { roles: ['TECNICA'] },
   proyecto:      { roles: ['TECNICA'] },
   guardarProyecto: { roles: ['TECNICA'] },
@@ -242,7 +243,7 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
+      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
@@ -407,6 +408,7 @@ function pantallasDe_(u) {
   if (u.rol === 'PRODUCCION') {
     var etapa = num_(config_()['Etapa del Edson']) || 1;
     if (etapa < 2) p = p.filter(function (x) { return x === 'compra'; });
+    else if (etapa < 3) p = p.filter(function (x) { return x !== 'obras'; });
   }
   return p;
 }
@@ -820,8 +822,10 @@ function accNuevoPago_(u, d) {
 /* TÉCNICA (Fabíola): fichas de obra                                   */
 /* ================================================================== */
 
-function accObras_() {
+function accObras_(u) {
   var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado); });
+  var gasto = {};
+  leer_('produccion', 'Compras').forEach(function (c) { if (!siNo_(c.archivado) && c.importe !== '') gasto[c.dr] = (gasto[c.dr] || 0) + num_(c.importe); });
   var tel = {};
   leer_('ventas', 'Clientes').forEach(function (c) { if (c.id) tel[c.id] = c.telefono || ''; });
   return {
@@ -831,8 +835,16 @@ function accObras_() {
         oficios: o.oficios || '', estado: o.estado || '', firma: iso_(o.firma), inicio: iso_(o.inicio), fin: iso_(o.fin),
         avance: o.avance === '' ? '' : num_(o.avance), horasPrev: o.horasPrev === '' ? '' : num_(o.horasPrev),
         presupuesto: o.presupuesto === '' ? '' : num_(o.presupuesto), costePrev: o.costePrev === '' ? '' : num_(o.costePrev),
-        notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo), telefono: tel[o.idCliente] || ''
+        notas: o.notas || '', carpeta: o.carpeta || '', ejemplo: siNo_(o.ejemplo), telefono: tel[o.idCliente] || '',
+        gasto: Math.round(((gasto[o.dr] || 0) + num_(o.otrosGastos)) * 100) / 100
       };
+    }).map(function (x) {
+      if (u && u.rol === 'PRODUCCION') {   // el Edson: sin importe del presupuesto ni margen (decidido el 06/12/2026)
+        var coste = x.costePrev === '' ? 0 : x.costePrev;
+        x.pctGasto = coste > 0 ? Math.round(x.gasto / coste * 100) : null;
+        delete x.presupuesto; delete x.costePrev; delete x.notas;
+      }
+      return x;
     }),
     siguiente: siguienteDR_()
   };
@@ -1496,6 +1508,22 @@ function accFacturaPreparada_(u, d) {
     actualizarFila_('produccion', 'Partes', p._fila, { facturado: 'Sí' });
     registrar_(u.id, 'Factura preparada en Billdu', p.dr);
     return { id: p.id };
+  } finally { lock.releaseLock(); }
+}
+
+/** El Edson pone el % de avance y el estado de la obra (no toca cliente, precio ni costes). */
+function accAvanceObra_(u, d) {
+  var avance = num_(d.avance);
+  if (!(avance >= 0 && avance <= 100)) throw errorUsuario_('DATOS', 'El avance va de 0 a 100 %.');
+  var estado = String(d.estado || '');
+  if (listas_().estadoObra.indexOf(estado) === -1) throw errorUsuario_('DATOS', 'Elige el estado de la obra.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var o = obraExiste_(d.dr);
+    actualizarFila_('ventas', 'Obras', o._fila, { avance: Math.round(avance), estado: estado });
+    registrar_(u.id, 'Avance de obra', o.dr + ' · ' + Math.round(avance) + ' %');
+    return { dr: o.dr };
   } finally { lock.releaseLock(); }
 }
 
