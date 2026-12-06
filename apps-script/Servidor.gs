@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.1 · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -241,6 +241,7 @@ var ACCIONES = {
   llamadaHecha:  { roles: [] },
   ganarLead:     { roles: [] },
   importarLeads: { roles: [] },
+  leadsCorreo:   { roles: [] },
   misDias:       { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   verArchivo:    { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   guardarEmpleado: { roles: ['FINANCIERO'] },
@@ -298,7 +299,7 @@ function llamar(ctx, accion, datos) {
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
       rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
-      ganarLead: accGanarLead_, importarLeads: accImportarLeads_
+      ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
   } catch (err) {
@@ -998,7 +999,7 @@ function accGuardarObra_(u, d) {
 /* ------------------------------------------------------------------ */
 
 var ESTADOS_LEAD = ['Lead', 'Visita agendada', 'Visita hecha', 'Proyecto', 'Presupuesto enviado', 'En espera', 'Ganado', 'Perdido'];
-var ORIGENES_LEAD = ['Kubik', 'DAMI', 'Web / landing page', 'Recomendado', 'Instagram', 'Google', 'Cliente anterior', 'Otro'];
+var ORIGENES_LEAD = ['Kubik', 'DAMI', 'Web / landing page', 'Recomendado', 'Instagram', 'Facebook', 'Google', 'Cliente anterior', 'Otro'];
 var MOTIVOS_PERDIDO = ['Precio', 'No contesta', 'Se va con otro', 'Lo deja para más adelante', 'No era viable', 'Otro'];
 var SEGUIMIENTO_DIAS = [2, 7, 15];   // llamadas tras enviar el presupuesto (regla de negocio)
 var DIAS_PERDIDO = 30;               // 30 días sin respuesta = proponer perdido
@@ -1202,8 +1203,13 @@ function accGanarLead_(u, d) {
 function accImportarLeads_(u, d) {
   var desde = String(d.desde || '');
   if (!parseISO_(desde)) throw errorUsuario_('DATOS', 'Elige desde qué fecha traerlos.');
-  var hoja;
-  try { hoja = SpreadsheetApp.openById(HOJA_LEADS_ANTIGUA).getSheets()[0]; }
+  var hoja, idHoja = HOJA_LEADS_ANTIGUA;
+  if (d.hoja) {
+    var mId = /\/d\/([a-zA-Z0-9_-]{20,})/.exec(String(d.hoja)) || /^([a-zA-Z0-9_-]{20,})$/.exec(String(d.hoja).trim());
+    if (!mId) throw errorUsuario_('DATOS', 'Pega el enlace de una hoja de Google.');
+    idHoja = mId[1];
+  }
+  try { hoja = SpreadsheetApp.openById(idHoja).getSheets()[0]; }
   catch (e) { throw errorUsuario_('DATOS', 'No puedo abrir la hoja antigua de leads.'); }
   var valores = hoja.getDataRange().getValues();
   var cab = -1;
@@ -1225,6 +1231,7 @@ function accImportarLeads_(u, d) {
   };
   var fechaCelda = function (v) {
     if (esFecha_(v)) return parseISO_(iso_(v));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim())) return parseISO_(String(v).trim());
     var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v || '').trim());
     if (!m) return null;
     return parseISO_(m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2));
@@ -1237,14 +1244,14 @@ function accImportarLeads_(u, d) {
       var f = valores[r];
       var nombre = texto_(f[1], 120);
       if (!nombre) continue;
-      var clave = 'Hoja antigua fila ' + (r + 1);
+      var clave = (idHoja === HOJA_LEADS_ANTIGUA ? 'Hoja antigua' : 'Hoja ' + idHoja.slice(0, 8)) + ' fila ' + (r + 1);
       if (ya[clave]) continue;
       var alta = fechaCelda(f[0]);
       if (!alta || iso_(alta) < desde) { saltados++; continue; }
       var estadoAntiguo = texto_(f[6], 60);
       var datos = {
         dr: siguienteDR_(), alta: alta, nombre: nombre, telefono: texto_(f[2], 30), email: texto_(f[3], 120),
-        origen: texto_(f[4], 60), servicio: texto_(f[5], 120), zona: '', valor: f[7] === '' ? '' : num_(f[7]),
+        origen: texto_(f[4], 60), servicio: texto_(f[5], 120), zona: texto_(f[11] || '', 160), valor: f[7] === '' ? '' : num_(f[7]),
         estado: mapaEstado(estadoAntiguo), fechaVisita: fechaCelda(f[8]) || '', proximaFecha: fechaCelda(f[9]) || '',
         proxima: /LLAMAR/i.test(estadoAntiguo) ? 'Llamar' : '', llamadas: 0,
         observaciones: texto_([estadoAntiguo ? 'Estado en la hoja antigua: ' + estadoAntiguo : '', f[10]].filter(String).join(' · '), 1000),
@@ -2234,6 +2241,103 @@ function accGuardarImpuesto_(u, d) {
     registrar_(u.id, d.pagado ? 'Impuesto pagado' : 'Importe de impuesto', x.id);
     return { id: x.id };
   } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* LEADS DESDE EL CORREO (formularios de la web: landing y presupuestador) */
+/* Los correos llegan a dalagoreformas@gmail.com; con un filtro se reenvían */
+/* a fernando@dalagoreformas.net, que es la cuenta que ejecuta la app.  */
+/* El texto del correo es DATO: se copia en el lead, nunca se ejecuta.  */
+/* ------------------------------------------------------------------ */
+
+var CORREO_LEADS = 'from:email@dalagoreformas.com (subject:"Lead LP Reformas Dalago" OR subject:"Nuevo presupuesto web") newer_than:30d';
+
+/** Saca los campos "Clave: valor" del cuerpo del correo (hasta la línea ---). */
+function camposCorreoLead_(cuerpo) {
+  var campos = {};
+  String(cuerpo || '').split('\n---')[0].split('\n').forEach(function (linea) {
+    var m = /^\s*([^:\n]{2,40}):\s*(.*)$/.exec(linea);
+    if (m) campos[sinAcentos_(m[1]).toLowerCase().trim()] = m[2].trim();
+    else if (/^\s*([\d.]+\s*-\s*[\d.]+|(menos|m[aá]s) de [\d.]+)\s*€/i.test(linea)) campos.rango = linea.trim();
+  });
+  var url = /URL de la p[aá]gina:\s*(\S+)/.exec(String(cuerpo || ''));
+  campos._url = url ? url[1] : '';
+  return campos;
+}
+
+function origenLead_(url) {
+  if (/utm_source=(ig|instagram)/i.test(url)) return 'Instagram';
+  if (/utm_source=(fb|facebook|an)\b/i.test(url) || /fbclid=/i.test(url)) return 'Facebook';
+  if (/gclid=|utm_source=google/i.test(url)) return 'Google';
+  return 'Web / landing page';
+}
+
+/** Valor estimado a partir del rango del formulario ("10.000-29.999€", "Menos de 10.000€", "Más de 50.000€"). */
+function valorDeRango_(t) {
+  var n = String(t || '').match(/[\d.]+/g) || [];
+  if (/menos/i.test(t) && n[0]) return Math.round(num_(n[0]) * 0.8);
+  if (/m[aá]s de/i.test(t) && n[0]) return Math.round(num_(n[0]) * 1.2);
+  return n.length >= 2 ? Math.round((num_(n[0]) + num_(n[1])) / 2) : '';
+}
+
+/** Lee los correos de leads de los últimos 30 días y crea los que falten. La ejecuta un activador cada hora y el botón de Ventas. */
+function leerLeadsDelCorreo() {
+  var hilos = GmailApp.search(CORREO_LEADS, 0, 50);
+  var ya = {};
+  leer_('ventas', 'Leads').forEach(function (l) { if (l.importado) ya[l.importado] = true; });
+  var creados = [], omitidos = 0;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    hilos.forEach(function (h) {
+      h.getMessages().forEach(function (msg) {
+        var clave = 'Correo ' + msg.getId();
+        if (ya[clave]) return;
+        var c = camposCorreoLead_(msg.getPlainBody());
+        var nombre = texto_(c.nombre, 120);
+        var comentarios = texto_(c.comentarios || '', 600);
+        if (!nombre || /prueba|test/i.test(nombre + ' ' + comentarios)) { omitidos++; ya[clave] = true; return; }
+        var tel = texto_(c['telefono'] || '', 30);
+        var mismo = tel ? leer_('ventas', 'Leads').filter(function (l) { return String(l.telefono).replace(/\D/g, '').slice(-9) === tel.replace(/\D/g, '').slice(-9) && l.estado !== 'Perdido' && !siNo_(l.archivado); })[0] : null;
+        if (mismo) {   // el mismo cliente vuelve a escribir: se añade al lead que ya existe
+          actualizarFila_('ventas', 'Leads', mismo._fila, { observaciones: texto_((mismo.observaciones ? mismo.observaciones + ' | ' : '') + 'Volvió a escribir el ' + fmtFecha_(msg.getDate()) + (comentarios ? ': ' + comentarios : ''), 1000) });
+          ya[clave] = true; omitidos++; return;
+        }
+        var presupuestador = /presupuesto web/i.test(msg.getSubject());
+        var valor = '';
+        if (presupuestador && c.est_min && c.est_max) valor = Math.round((num_(c.est_min) + num_(c.est_max)) / 2);
+        else if (c.rango) valor = valorDeRango_(c.rango);
+        var notas = [
+          presupuestador ? 'Presupuestador web: ' + (c.estimacion || '') : 'Landing page',
+          c['tipo de reforma'] ? 'Tipo: ' + c['tipo de reforma'] : '', c.estancias ? 'Estancias: ' + c.estancias : '',
+          c.detalle ? 'Detalle: ' + c.detalle : '', c.vivienda ? 'Vivienda: ' + c.vivienda : '', c.cuando ? 'Cuándo: ' + c.cuando : '',
+          c.rango ? 'Presupuesto del cliente: ' + c.rango : '', comentarios ? 'Comentarios: ' + comentarios : ''
+        ].filter(String).join(' · ');
+        var hoy = parseISO_(iso_(new Date()));
+        var datos = {
+          dr: siguienteDR_(), alta: parseISO_(iso_(msg.getDate())) || hoy, nombre: nombre,
+          telefono: tel, email: texto_(c['correo electronico'] || c.email || '', 120),
+          origen: origenLead_(c._url), servicio: texto_(c.estancias || c['tipo de reforma'] || '', 120),
+          zona: texto_(c.ciudad || c['municipio de la obra'] || '', 160), valor: valor, estado: 'Lead',
+          proxima: 'Llamar (lead nuevo de la web)', proximaFecha: hoy, llamadas: 0,
+          observaciones: texto_(notas, 1000), importado: clave, ejemplo: 'No', archivado: 'No'
+        };
+        datos.idCliente = nuevoCliente_(datos);
+        anadir_('ventas', 'Leads', datos);
+        ya[clave] = true;
+        creados.push(datos.dr);
+      });
+    });
+  } finally { lock.releaseLock(); }
+  if (creados.length) registrar_('SISTEMA', 'Leads del correo', String(creados.length));
+  return { creados: creados.length, omitidos: omitidos };
+}
+
+/** Fernando la ejecuta UNA vez desde el editor: crea el activador que lee el correo cada hora. */
+function activarLeadsDelCorreo() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'leerLeadsDelCorreo') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('leerLeadsDelCorreo').timeBased().everyHours(1).create();
+  return leerLeadsDelCorreo();
 }
 
 /** Panel de Fernando. */

@@ -20,3 +20,19 @@
 
 ## Tus leads antiguos
 - **Traer de la hoja antigua** → escribe desde qué fecha (por ejemplo 01/11/2026). La hoja antigua no se toca y no se repite ningún lead.
+
+
+## Leads de la web que entran solos (desde la versión 0.9.2)
+
+Los formularios de la web ("Lead LP Reformas Dalago" y "Nuevo presupuesto web") llegan a dalagoreformas@gmail.com. La app los lee cada hora desde tu correo fernando@dalagoreformas.net y crea el lead con su cliente, en estado **Lead** y con la tarea "Llamar" para hoy. Si el mismo teléfono vuelve a escribir, no se duplica: se añade una nota al lead que ya existe.
+
+**Preparación (una sola vez):**
+1. En dalagoreformas@gmail.com: Configuración → Reenvío y correo POP/IMAP → "Añadir una dirección de reenvío" → fernando@dalagoreformas.net. Abre el correo de confirmación en fernando@ y pulsa el enlace.
+2. En dalagoreformas@gmail.com: crea un filtro con "De: email@dalagoreformas.com" → "Reenviar a: fernando@dalagoreformas.net".
+3. En el editor de Apps Script: elige la función `activarLeadsDelCorreo` arriba y pulsa **Ejecutar**. Acepta los permisos de Gmail.
+
+**A mano:** en Ventas y leads, botón **"Traer leads del correo"** (lee los últimos 30 días que haya en fernando@).
+
+**Desde una hoja:** botón **"Traer de una hoja"**, pega el enlace de la hoja y la fecha desde la que quieres traerlos. Si lo dejas vacío, usa la hoja antigua de leads.
+
+Después, en cada lead, pulsa **Editar** y ponlo en su etapa real (Visita agendada, Presupuesto enviado, Perdido con motivo…).

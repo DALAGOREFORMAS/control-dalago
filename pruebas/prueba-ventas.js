@@ -95,4 +95,32 @@ assert.strictEqual(v.leads.find((x) => x.nombre === 'Pepe Diciembre').estado, 'P
 assert.strictEqual(gas.llamar({}, 'importarLeads', { desde: '2026-11-01' }).datos.traidos, 0);
 ok('trae de la hoja antigua solo noviembre y diciembre, sin tocarla y sin repetir');
 
+// Leads desde el correo (formularios de la web)
+const correo = (id, asunto, cuerpo) => ({ getId: () => id, getSubject: () => asunto, getPlainBody: () => cuerpo, getDate: () => new Date() });
+const landing = 'Nombre: María Jose\nTeléfono: 628087456\nCorreo electrónico: mj@example.com\nTipo de reforma: Otra\nCiudad: Torre Pacheco (Murcia)\n10.000-29.999€\nComentarios: Reforma de fachada y jardín\non\n\n---\n\nFecha: diciembre 5, 2026\nURL de la página: https://www.dalagoreformas.com/landing/?utm_medium=paid&utm_source=ig\n';
+const presu = 'Nombre: Juan Pérez\nTeléfono: 611222333\nEmail: jp@example.com\nMunicipio de la obra: Alicante\nestancias: Baño, Cocina\ncuando: Lo antes posible\nest_min: 12200\nest_max: 16300\nestimacion: 12.200 € – 16.300 € + IVA\n\n---\nURL de la página: https://www.dalagoreformas.com/presupuesto-reforma/\n';
+const prueba = 'Nombre: PRUEBA Kubik\nTeléfono: 600000000\ncomentarios: test, no contactar\n';
+const hilos = [{ getMessages: () => [correo('m1', 'Lead LP Reformas Dalago', landing)] },
+  { getMessages: () => [correo('m2', 'Nuevo presupuesto web · Baño, Cocina', presu), correo('m3', 'Nuevo presupuesto web', prueba)] }];
+gas.GmailApp = { search: () => hilos };
+r = gas.llamar({}, 'leadsCorreo', {});
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(r.datos.creados, 2); assert.strictEqual(r.datos.omitidos, 1);
+v = gas.llamar({}, 'ventas', {}).datos;
+const mj = v.leads.find((x) => x.nombre === 'María Jose');
+assert.strictEqual(mj.telefono, '628087456'); assert.strictEqual(mj.origen, 'Instagram'); assert.strictEqual(mj.zona, 'Torre Pacheco (Murcia)');
+assert.strictEqual(mj.valor, 20000); assert.strictEqual(mj.estado, 'Lead'); assert.ok(v.hoyToca.some((x) => x.dr === mj.dr));
+const jp = v.leads.find((x) => x.nombre === 'Juan Pérez');
+assert.strictEqual(jp.valor, 14250); assert.strictEqual(jp.servicio, 'Baño, Cocina'); assert.strictEqual(jp.origen, 'Web / landing page');
+assert.strictEqual(gas.llamar({}, 'leadsCorreo', {}).datos.creados, 0, 'no repite');
+hilos.push({ getMessages: () => [correo('m4', 'Lead LP Reformas Dalago', 'Nombre: Mª José\nTeléfono: +34 628 087 456\nComentarios: Sigo interesada\n---\nURL de la página: x'),
+  correo('m5', 'Lead LP Reformas Dalago', 'Nombre: Alfonso\nTeléfono: 619662258\nCiudad: Biar\nMás de 50.000€\nComentarios: Edificio\n---\nURL de la página: https://x/?utm_source=an')] });
+r = gas.llamar({}, 'leadsCorreo', {});
+assert.strictEqual(r.datos.creados, 1);
+v = gas.llamar({}, 'ventas', {}).datos;
+assert.match(v.leads.find((x) => x.nombre === 'María Jose').observaciones, /Volvió a escribir.*Sigo interesada/);
+const alf = v.leads.find((x) => x.nombre === 'Alfonso');
+assert.strictEqual(alf.valor, 60000); assert.strictEqual(alf.origen, 'Facebook');
+ok('lee los formularios de la web del correo: crea lead + cliente con teléfono, origen, zona y valor; ignora pruebas y no repite');
+
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

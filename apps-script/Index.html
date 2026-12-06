@@ -630,7 +630,8 @@ function pVentas(c) {
     // Lista
     html += '<div class="tarjeta"><div class="fila"><h2>Leads y presupuestos</h2><span>' +
       '<button class="btn peq" id="b-nuevo-lead">+ Nuevo lead (' + esc(v.siguiente) + ')</button> ' +
-      '<button class="btn peq sec" id="b-importar">Traer de la hoja antigua</button></span></div>' +
+      '<button class="btn peq sec" id="b-correo">Traer leads del correo</button> ' +
+      '<button class="btn peq sec" id="b-importar">Traer de una hoja</button></span></div>' +
       '<div id="f-lead" class="oculto"></div>' +
       '<div class="fila" style="justify-content:flex-start;gap:.4rem;flex-wrap:wrap;margin:.4rem 0">' +
         ['Abiertos'].concat(v.listas.estados).map(function (e, i) { return '<button class="btn peq ' + (i === 0 ? '' : 'sec') + ' b-filtro" data-f="' + esc(e) + '" type="button">' + esc(e) + '</button>'; }).join('') + '</div>' +
@@ -655,12 +656,19 @@ function pVentas(c) {
       };
     });
     $('b-nuevo-lead').onclick = function () { formLead(null); };
+    $('b-correo').onclick = function () {
+      var b = $('b-correo'); b.disabled = true; b.textContent = 'Leyendo el correo…';
+      api('leadsCorreo').then(function (x) { toast(x.creados + ' lead(s) nuevo(s) del correo'); abrir('ventas'); })
+        .catch(function (e) { b.disabled = false; b.textContent = 'Traer leads del correo'; toast(e.mensaje || 'No se ha podido leer el correo.'); });
+    };
     $('b-importar').onclick = function () {
-      var desde = prompt('¿Desde qué fecha traigo los leads de la hoja antigua? (dd/mm/aaaa)', '01/11/2026');
+      var hoja = prompt('Pega el enlace de la hoja de leads (déjalo vacío para la hoja antigua "Control_Leads_Ventas_DALAGO"):', '');
+      if (hoja === null) return;
+      var desde = prompt('¿Desde qué fecha traigo los leads? (dd/mm/aaaa)', '01/11/2026');
       if (!desde) return;
       var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(desde.trim());
       if (!m) return toast('Escribe la fecha como 01/11/2026.');
-      api('importarLeads', { desde: m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) })
+      api('importarLeads', { hoja: hoja.trim(), desde: m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) })
         .then(function (x) { toast(x.traidos + ' lead(s) traídos' + (x.saltados ? ' · ' + x.saltados + ' más antiguos no' : '')); abrir('ventas'); })
         .catch(function (e) { toast(e.mensaje || 'No se ha podido traer.'); });
     };
