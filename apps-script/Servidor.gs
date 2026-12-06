@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.5.1 · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.5.2 · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -132,7 +132,7 @@ var CREAR_SI_FALTA = ['financiero/Deudas y fijos', 'ventas/Leads'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
-  ADMIN: ['panel', 'ventas', 'cobros', 'revisar', 'obras', 'compra', 'accesos'],
+  ADMIN: ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'compra', 'accesos'],
   PRODUCCION: ['compra'],
   FINANCIERO: ['cobros', 'revisar'],
   TECNICA: ['obras'],

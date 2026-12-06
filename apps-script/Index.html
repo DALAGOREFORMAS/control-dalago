@@ -173,7 +173,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', ventas: 'Ventas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
+var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -283,7 +283,7 @@ function pintarApp() {
   if (d.pantallas.length > 1) {
     d.pantallas.forEach(function (p) {
       var b = document.createElement('button');
-      b.textContent = NOMBRES[p] || p;
+      b.textContent = (p === 'obras' && estado.inicio.usuario.rol === 'ADMIN') ? 'Ventas aprobadas' : (NOMBRES[p] || p);
       b.dataset.p = p;
       b.onclick = function () { abrir(p); };
       nav.appendChild(b);
