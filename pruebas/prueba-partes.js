@@ -109,4 +109,34 @@ assert.ok(r.ok);
 assert.strictEqual(gas.llamar(si, 'rrhh', {}).datos.listos.length, 0);
 ok('parte de cierre con fotos → "listo para facturar" en la Isa y en el panel de Fernando; se marca al preparar el borrador');
 
+console.log('Registro de jornada');
+r = gas.llamar(sd, 'fichar', { tipo: 'Salida' });
+assert.strictEqual(r.codigo, 'DATOS');
+r = gas.llamar(sd, 'fichar', { tipo: 'Entrada' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.llamar(sd, 'fichar', { tipo: 'Entrada' }).codigo, 'DATOS');
+r = gas.llamar(sd, 'fichar', { tipo: 'Salida' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.llamar(sd, 'fichar', { tipo: 'Salida' }).codigo, 'DATOS');
+let mj = gas.llamar(sd, 'miJornada', {}).datos;
+assert.ok(mj.hoy.entrada && mj.hoy.salida);
+assert.strictEqual(gas.llamar(sd, 'jornadaEquipo', {}).codigo, 'SIN_PERMISO');
+assert.strictEqual(gas.llamar(sd, 'corregirJornada', {}).codigo, 'SIN_PERMISO');
+ok('el operario ficha entrada y salida (hora del servidor); no puede fichar dos veces ni ver ni corregir a otros');
+
+const ayer = gas.sumarDias_(hoy, -1);
+assert.strictEqual(gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Entrada', hora: '08:00', motivo: '' }).codigo, 'DATOS');
+r = gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Entrada', hora: '08:00', motivo: 'Se olvidó de fichar; confirmado con el Edson' });
+assert.ok(r.ok, JSON.stringify(r));
+r = gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Salida', hora: '16:30', motivo: 'Se olvidó de fichar; confirmado con el Edson' });
+assert.ok(r.ok);
+const antes = gas.leer_('admin', 'Jornada').length;
+r = gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Salida', hora: '17:00', motivo: 'Error al corregir: salió a las 17:00' });
+assert.ok(r.ok);
+assert.strictEqual(gas.leer_('admin', 'Jornada').length, antes + 1, 'la corrección se añade, no se borra nada');
+const je = gas.llamar(si, 'jornadaEquipo', { mes: ayer.slice(0, 7) }).datos;
+const diaAyer = je.dias.find((x) => x.iso === ayer && x.nombre === 'Daverson');
+assert.strictEqual(diaAyer.entrada, '08:00'); assert.strictEqual(diaAyer.salida, '17:00'); assert.strictEqual(diaAyer.horas, 9); assert.ok(diaAyer.corregido);
+ok('la Isa ve el registro del mes y añade correcciones con motivo; el original se queda en la hoja');
+
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

@@ -19,3 +19,8 @@ Fernando te manda **un enlace y un PIN** por WhatsApp (en dos mensajes). Guarda 
 5. Más abajo están **tus cursos** (verde = al día, ámbar = caduca pronto, rojo = caducado) y **tus nóminas**: pulsa **Descargar**, escribe otra vez tu PIN y la nómina se guarda en el móvil.
 
 Más detalle en **Todos-mis-dias-y-nominas.md**.
+
+## Fichar la entrada y la salida (registro de jornada)
+- Arriba del todo tienes la barra azul ⏱. Al llegar a la obra pulsa **Fichar entrada**; al terminar, **Fichar salida**.
+- La hora la pone la app (no se puede cambiar desde el móvil).
+- Pon dos alarmas en tu móvil (entrada y salida) para no olvidarte. Si se te olvida, díselo a la Isa: ella lo corrige.

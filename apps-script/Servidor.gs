@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.8 · RRHH: fichas, vacaciones con saldo, cursos con caducidad y nóminas · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.8 · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -42,6 +42,11 @@ var ESQUEMA = {
       Registro: [
         ['fecha', 'Fecha y hora', 'fh'], ['usuario', 'Usuario (ID)', 't'],
         ['accion', 'Acción', 't'], ['ref', 'Referencia', 't']
+      ],
+      Jornada: [
+        ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['fecha', 'Día', 'f'],
+        ['tipo', 'Entrada / Salida', 't'], ['hora', 'Hora registrada', 'fh'], ['corrige', 'Corrección de (ID)', 't'],
+        ['motivo', 'Motivo de la corrección', 't'], ['registradoPor', 'Registrado por (ID)', 't'], ['momento', 'Momento del registro', 'fh']
       ],
       Vacaciones: [
         ['id', 'ID', 't'], ['registro', 'Pedida el', 'fh'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'],
@@ -174,7 +179,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -191,6 +196,10 @@ var ACCIONES = {
   salir:         { roles: '*' },
   misCompras:    { roles: ['PRODUCCION'] },
   misPartes:     { roles: ['OPERARIO', 'PRODUCCION'] },
+  fichar:        { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  miJornada:     { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  jornadaEquipo: { roles: ['FINANCIERO'] },
+  corregirJornada: { roles: ['FINANCIERO'] },
   guardarParte:  { roles: ['OPERARIO', 'PRODUCCION'] },
   pedirVacaciones: { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   equipo:        { roles: ['PRODUCCION'] },
@@ -276,6 +285,7 @@ function llamar(ctx, accion, datos) {
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
+      fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
       rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_
@@ -1918,6 +1928,101 @@ function accAvanceObra_(u, d) {
     actualizarFila_('ventas', 'Obras', o._fila, { avance: Math.round(avance), estado: estado });
     registrar_(u.id, 'Avance de obra', o.dr + ' · ' + Math.round(avance) + ' %');
     return { dr: o.dr };
+  } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* REGISTRO DE JORNADA (entrada y salida de cada día)                  */
+/* La hora la pone el servidor; nada se borra ni se cambia: un error   */
+/* se arregla con una corrección nueva (con motivo y quién la hace).   */
+/* Se guarda en la hoja Administración, pestaña Jornada (4 años).      */
+/* ------------------------------------------------------------------ */
+
+function horaTexto_(d) { return d ? Utilities.formatDate(d, ZONA, 'HH:mm') : ''; }
+
+/** Días de jornada de una persona (o de todos): entrada, salida y horas; las correcciones sustituyen al registro que corrigen. */
+function jornadaDias_(filtro, desdeIso) {
+  var regs = leer_('admin', 'Jornada').filter(function (r) { return r.id && iso_(r.fecha) >= desdeIso && filtro(r); });
+  var corregidos = {};
+  regs.forEach(function (r) { if (r.corrige) corregidos[r.corrige] = true; });
+  var dias = {};
+  regs.forEach(function (r) {
+    if (corregidos[r.id]) return;
+    var k = r.usuario + '|' + iso_(r.fecha);
+    var d = dias[k] = dias[k] || { usuario: r.usuario, nombre: r.nombre, iso: iso_(r.fecha), entrada: null, salida: null, corregido: false, ids: {} };
+    if (r.corrige) d.corregido = true;
+    if (r.tipo === 'Entrada' && (!d.entrada || r.hora < d.entrada)) { d.entrada = r.hora; d.ids.entrada = r.id; }
+    if (r.tipo === 'Salida' && (!d.salida || r.hora > d.salida)) { d.salida = r.hora; d.ids.salida = r.id; }
+  });
+  return Object.keys(dias).map(function (k) {
+    var d = dias[k];
+    var horas = d.entrada && d.salida && d.salida > d.entrada ? Math.round((d.salida - d.entrada) / 36000) / 100 : null;
+    return { usuario: d.usuario, nombre: d.nombre, iso: d.iso, fecha: fmtFecha_(parseISO_(d.iso)), entrada: horaTexto_(d.entrada), salida: horaTexto_(d.salida),
+      horas: horas, corregido: d.corregido, idEntrada: d.ids.entrada || '', idSalida: d.ids.salida || '' };
+  }).sort(function (a, b) { return a.iso === b.iso ? (a.nombre < b.nombre ? -1 : 1) : (a.iso < b.iso ? 1 : -1); });
+}
+
+/** Fichar entrada o salida (la hora es la del servidor, no la del móvil). */
+function accFichar_(u, d) {
+  var tipo = d.tipo === 'Entrada' ? 'Entrada' : (d.tipo === 'Salida' ? 'Salida' : '');
+  if (!tipo) throw errorUsuario_('DATOS', 'Elige entrada o salida.');
+  var ahora = new Date(), hoy = iso_(ahora);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var dia = jornadaDias_(function (r) { return r.usuario === u.id; }, hoy).filter(function (x) { return x.iso === hoy; })[0];
+    if (tipo === 'Entrada' && dia && dia.entrada && !dia.salida) throw errorUsuario_('DATOS', 'Ya has fichado la entrada a las ' + dia.entrada + '.');
+    if (tipo === 'Salida' && !(dia && dia.entrada)) throw errorUsuario_('DATOS', 'Primero ficha la entrada.');
+    if (tipo === 'Salida' && dia.salida) throw errorUsuario_('DATOS', 'Ya has fichado la salida a las ' + dia.salida + '. Si te has equivocado, díselo a la Isa.');
+    var id = 'JR-' + ('00000' + (leer_('admin', 'Jornada').length + 1)).slice(-6);
+    anadir_('admin', 'Jornada', { id: id, usuario: u.id, nombre: u.nombre, fecha: parseISO_(hoy), tipo: tipo, hora: ahora, corrige: '', motivo: '', registradoPor: u.id, momento: ahora });
+    registrar_(u.id, 'Fichaje ' + tipo.toLowerCase(), id);
+    return { tipo: tipo, hora: horaTexto_(ahora) };
+  } finally { lock.releaseLock(); }
+}
+
+function accMiJornada_(u) {
+  var hoy = iso_(new Date());
+  var dias = jornadaDias_(function (r) { return r.usuario === u.id; }, sumarDias_(hoy, -31));
+  var deHoy = dias.filter(function (x) { return x.iso === hoy; })[0] || null;
+  return { hoy: deHoy, dias: dias };
+}
+
+/** La Isa: registro de jornada de todos (mes elegido) para revisar y para la inspección. */
+function accJornadaEquipo_(u, d) {
+  var mes = /^\d{4}-\d{2}$/.test(String(d.mes || '')) ? d.mes : iso_(new Date()).slice(0, 7);
+  var dias = jornadaDias_(function () { return true; }, mes + '-01').filter(function (x) { return x.iso.slice(0, 7) === mes; });
+  var personas = usuarios_().filter(function (x) { return x.activo && x.rol !== 'ADMIN'; }).map(function (x) { return { id: x.id, nombre: x.nombre }; });
+  var totales = {};
+  dias.forEach(function (x) { totales[x.nombre] = (totales[x.nombre] || 0) + (x.horas || 0); });
+  return { mes: mes, dias: dias, personas: personas,
+    totales: Object.keys(totales).map(function (k) { return { nombre: k, horas: Math.round(totales[k] * 100) / 100 }; }),
+    sinSalida: dias.filter(function (x) { return x.entrada && !x.salida && x.iso < iso_(new Date()); }).length };
+}
+
+/** Corrección (olvido o error): se añade un registro nuevo con motivo; el original se queda en la hoja. */
+function accCorregirJornada_(u, d) {
+  var persona = usuarios_().filter(function (x) { return x.id === String(d.usuario || '') && x.activo; })[0];
+  if (!persona) throw errorUsuario_('DATOS', 'Elige la persona.');
+  var fecha = parseISO_(d.fecha);
+  if (!fecha || iso_(fecha) > iso_(new Date())) throw errorUsuario_('DATOS', 'La fecha no es correcta.');
+  var tipo = d.tipo === 'Entrada' ? 'Entrada' : (d.tipo === 'Salida' ? 'Salida' : '');
+  if (!tipo) throw errorUsuario_('DATOS', 'Elige entrada o salida.');
+  var m = /^(\d{1,2}):(\d{2})$/.exec(String(d.hora || ''));
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) throw errorUsuario_('DATOS', 'Escribe la hora como 08:00.');
+  var motivo = texto_(d.motivo, 200);
+  if (motivo.length < 5) throw errorUsuario_('DATOS', 'Escribe el motivo de la corrección (obligatorio).');
+  var hora = Utilities.parseDate(iso_(fecha) + ' ' + ('0' + m[1]).slice(-2) + ':' + m[2], ZONA, 'yyyy-MM-dd HH:mm'); // hora de Madrid
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var dia = jornadaDias_(function (r) { return r.usuario === persona.id; }, iso_(fecha)).filter(function (x) { return x.iso === iso_(fecha); })[0];
+    var corrige = dia ? (tipo === 'Entrada' ? dia.idEntrada : dia.idSalida) : '';
+    var id = 'JR-' + ('00000' + (leer_('admin', 'Jornada').length + 1)).slice(-6);
+    anadir_('admin', 'Jornada', { id: id, usuario: persona.id, nombre: persona.nombre, fecha: fecha, tipo: tipo, hora: hora, corrige: corrige,
+      motivo: motivo, registradoPor: u.id, momento: new Date() });
+    registrar_(u.id, 'Corrección de jornada', id);
+    return { id: id };
   } finally { lock.releaseLock(); }
 }
 
