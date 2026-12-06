@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.2 · Primera tanda · Parte 2 (compras, panel, cobros y pagos, fichas de obra)';
+var VERSION = '0.3 · Primera tanda · saldos de bancos (BBVA, CaixaBank, Santander)';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -129,6 +129,7 @@ var ACCIONES = {
   pagar:         { roles: ['FINANCIERO'] },
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
+  saldos:        { roles: ['FINANCIERO'] },
   obras:         { roles: ['TECNICA'] },
   guardarObra:   { roles: ['TECNICA'] },
   panel:         { roles: [] },
@@ -174,7 +175,7 @@ function llamar(ctx, accion, datos) {
       guardarCompra: accGuardarCompra_, comprasTodas: accComprasTodas_,
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_,
       obras: accObras_, guardarObra: accGuardarObra_
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -521,6 +522,37 @@ function accCobrar_(u, d) {
     actualizarFila_('financiero', 'Cobros', c._fila, { recibido: total, fechaRecibido: fecha, banco: banco });
     registrar_(u.id, 'Cobro recibido', c.id + ' · ' + c.dr);
     return { id: c.id, recibido: total };
+  } finally { lock.releaseLock(); }
+}
+
+/** La Isa apunta el saldo de hoy de cada banco (BBVA, CaixaBank, Santander). Solo cambia los que rellena. */
+function accSaldos_(u, d) {
+  var bancos = listas_().banco;
+  var entrada = (d && typeof d.saldos === 'object' && d.saldos) || {};
+  var cambios = [];
+  bancos.forEach(function (b) {
+    var v = entrada[b];
+    if (v === undefined || v === null || String(v).trim() === '') return;
+    var limpio = String(v).replace(/[€\s]/g, '');
+    if (!/^-?\d[\d.,]*$/.test(limpio)) throw errorUsuario_('DATOS', 'El saldo de ' + b + ' no es correcto.');
+    var saldo = Math.round(num_(limpio) * 100) / 100;
+    if (!isFinite(saldo) || Math.abs(saldo) >= 100000000) throw errorUsuario_('DATOS', 'El saldo de ' + b + ' no es correcto.');
+    cambios.push({ banco: b, saldo: saldo });
+  });
+  if (!cambios.length) throw errorUsuario_('DATOS', 'Escribe el saldo de al menos un banco.');
+  var hoy = parseISO_(iso_(new Date()));
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var filas = leer_('financiero', 'Bancos');
+    cambios.forEach(function (c) {
+      var f = filas.filter(function (x) { return x.banco === c.banco; })[0];
+      var datos = { saldo: c.saldo, fecha: hoy, notas: '', ejemplo: 'No' };
+      if (f) actualizarFila_('financiero', 'Bancos', f._fila, datos);
+      else { datos.banco = c.banco; anadir_('financiero', 'Bancos', datos); }
+    });
+    registrar_(u.id, 'Saldos de bancos', cambios.map(function (c) { return c.banco; }).join(', '));
+    return { guardados: cambios.length };
   } finally { lock.releaseLock(); }
 }
 

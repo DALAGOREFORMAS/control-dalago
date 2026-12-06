@@ -330,6 +330,19 @@ function pCobros(c) {
       kpi('Compras por revisar', String(r.porRevisar), r.porRevisar ? 'Pestaña "Importes de compras"' : '<span class="txt-verde">Todo revisado</span>') +
       '</div>';
 
+    // Saldos de los bancos
+    var ultimo = {}; f.bancos.forEach(function (b) { ultimo[b.banco] = b; });
+    html += '<div class="tarjeta"><h2>Saldo de los bancos hoy</h2>' +
+      '<p class="muted">Mira lo que hay en cada cuenta hoy y escríbelo aquí. Solo se cambian los bancos que rellenes.</p>' +
+      '<form id="f-saldos" class="importe-form" style="max-width:none;flex-wrap:wrap;align-items:flex-end">' +
+      (estado.inicio.bancos || []).map(function (b) {
+        var u = ultimo[b];
+        return '<div style="display:flex;flex-direction:column;min-width:150px"><label class="campo">' + esc(b) + '</label>' +
+          '<input type="text" inputmode="decimal" data-banco="' + esc(b) + '" placeholder="Ej.: 12.345,67" aria-label="Saldo ' + esc(b) + '">' +
+          '<span class="muted" style="font-size:.8rem">' + (u ? 'Último: ' + eur(u.saldo) + ' (' + esc(u.fecha) + ')' : 'Sin saldo todavía') + '</span></div>';
+      }).join('') +
+      '<button class="btn peq" type="submit">Guardar saldos</button></form></div>';
+
     // Cobros pendientes
     html += '<div class="tarjeta"><div class="fila"><h2>Cobros pendientes</h2><button class="btn peq sec" id="b-nuevo-cobro">+ Cobro previsto</button></div>' +
       '<div id="f-nuevo-cobro" class="oculto"></div>' +
@@ -361,6 +374,18 @@ function pCobros(c) {
         '</tbody></table></div>' : '<p class="muted">Todavía nada.</p>') + '</div>';
     c.innerHTML = html;
 
+    $('f-saldos').onsubmit = function (ev) {
+      ev.preventDefault();
+      var saldos = {}, alguno = false;
+      Array.prototype.forEach.call(ev.target.querySelectorAll('input[data-banco]'), function (i) {
+        if (i.value.trim()) { saldos[i.dataset.banco] = i.value.trim(); alguno = true; }
+      });
+      if (!alguno) return toast('Escribe el saldo de al menos un banco.');
+      var b = ev.target.querySelector('button'); b.disabled = true;
+      api('saldos', { saldos: saldos })
+        .then(function () { toast('Saldos guardados'); abrir('cobros'); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
     Array.prototype.forEach.call(c.querySelectorAll('form.cobrar'), function (fm) {
       fm.onsubmit = function (ev) {
         ev.preventDefault();

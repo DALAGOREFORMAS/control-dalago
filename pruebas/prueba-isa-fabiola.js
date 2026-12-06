@@ -68,13 +68,24 @@ assert.ok(r.ok);
 assert.ok(!gas.llamar(s, 'finanzas', {}).datos.pagos.some((p) => p.id === idPago));
 ok('la Isa añade un cobro previsto y una factura a pagar, y marca el pago como hecho');
 
+r = gas.llamar(s, 'saldos', { saldos: { BBVA: '12.345,67', Santander: '-150', CaixaBank: '' } });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(r.datos.guardados, 2);
+let bs = gas.llamar(s, 'finanzas', {}).datos.bancos;
+assert.strictEqual(bs.find((b) => b.banco === 'BBVA').saldo, 12345.67);
+assert.strictEqual(bs.find((b) => b.banco === 'Santander').saldo, -150);
+assert.strictEqual(bs.find((b) => b.banco === 'CaixaBank').saldo, 9820.15);
+assert.strictEqual(gas.llamar(s, 'saldos', { saldos: {} }).codigo, 'DATOS');
+assert.strictEqual(gas.llamar(s, 'saldos', { saldos: { BBVA: 'hola' } }).codigo, 'DATOS');
+ok('la Isa pone el saldo de hoy de BBVA y Santander; CaixaBank sin tocar; vacío o texto no se guarda');
+
 console.log('Fabíola: fichas de obra');
 estado.email = FABIOLA;
 r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
 assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras']);
 ok('la Fabíola entra con su cuenta de empresa y solo ve "Fichas de obra"');
-for (const acc of ['panel', 'finanzas', 'cobrar', 'comprasTodas', 'crearEnlace']) {
+for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'comprasTodas', 'crearEnlace']) {
   assert.strictEqual(gas.llamar({}, acc, {}).codigo, 'SIN_PERMISO', acc);
 }
 ok('la Fabíola no puede ver bancos, cobros, panel CEO ni accesos');

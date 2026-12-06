@@ -13,6 +13,11 @@ Tu pantalla tiene dos pestañas: **Cobros y pagos** e **Importes de compras**.
 - **Pagos próximos 7 días**: facturas que hay que pagar esta semana.
 - **Compras por revisar**: compras del Edson que tienes que comprobar.
 
+## Saldo de los bancos (cada mañana)
+1. Mira en la app de cada banco lo que hay hoy en la cuenta.
+2. En el recuadro **Saldo de los bancos hoy**, escribe el saldo en BBVA, CaixaBank y Santander (ej.: 12.345,67).
+3. Pulsa **Guardar saldos**. Solo cambian los bancos que rellenes; debajo verás el último saldo y su fecha.
+
 ## Cuando entra un cobro en el banco
 1. Busca el cobro en **Cobros pendientes** (obra y concepto).
 2. Comprueba el **importe** (si el cliente pagó solo una parte, escribe lo que entró).
