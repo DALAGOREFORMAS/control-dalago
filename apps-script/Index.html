@@ -467,7 +467,7 @@ function pRevisar(c) {
         '<div>' + esc(x.descripcion) + '</div>' +
         '<div class="muted">' + esc(x.id) + ' · ' + esc(x.quien) + ' · ' + esc(x.pago) + (x.notas ? ' · ' + esc(x.notas) : '') + '</div>' +
         '<div>' + x.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Ver foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
-        (x.importe !== null
+        (typeof x.importe === 'number' && isFinite(x.importe)
           ? '<div><strong>' + eur(x.importe) + '</strong> <span class="etiqueta ok">' + esc(x.estado) + '</span></div>'
           : '<form class="importe-form"><input type="text" inputmode="decimal" placeholder="Importe, ej. 125,40" aria-label="Importe"><button class="btn peq" type="submit">Guardar</button></form>') +
         '</div>';
@@ -516,7 +516,7 @@ function pPanel(c) {
     html += '<div class="tarjeta"><h2>Semáforo de obras</h2><div class="tabla-scroll"><table><thead><tr><th>Obra</th><th class="num">Avance</th><th class="num">Gasto</th><th>Estado</th></tr></thead><tbody>' +
       p.semaforo.map(function (o) {
         return '<tr><td><strong>' + esc(o.dr) + '</strong><br><span class="muted">' + esc(o.nombre.split(' · ').slice(1).join(' · ')) + '</span></td>' +
-          '<td class="num">' + o.avance + ' %</td><td class="num">' + (o.pctGasto === null ? '—' : o.pctGasto + ' %') + '</td>' +
+          '<td class="num">' + o.avance + ' %</td><td class="num">' + (o.pctGasto == null ? '—' : o.pctGasto + ' %') + '</td>' +
           '<td><span class="punto ' + esc(o.color) + '"></span>' + esc(o.motivo) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="muted">Verde: gasto hasta 5 puntos por encima del avance · Ámbar: de 5 a 15, o cambio sin anexo firmado · Rojo: más de 15, o plazo en riesgo.</p></div>';
