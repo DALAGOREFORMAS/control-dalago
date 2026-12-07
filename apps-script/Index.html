@@ -74,7 +74,9 @@
   details.fase { border: 1px solid var(--borde); border-radius: 8px; padding: .4rem .6rem; margin: .4rem 0; }
   details.fase summary { cursor: pointer; padding: .3rem 0; }
   .partida { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--borde); }
-  .partida select { max-width: 11rem; }
+  .partida select { max-width: 15rem; }
+  .partida { flex-wrap: wrap; }
+  .check-calidad { flex-basis: 100%; background: #FFF6DB; border-radius: 8px; padding: .5rem .7rem; }
   .item.cambiado { background: #FFF6DB; border-left: 4px solid #E0A100; padding-left: .6rem; }
   .aviso-cambio { margin-top: .4rem; font-size: .9rem; color: #6B4A00; }
   .item:first-child { border-top: none; }
@@ -978,7 +980,9 @@ function pParte(c) {
   var d = estado.inicio;
   estado.fotosParte = [];
   var obras = d.obras || [];
-  c.innerHTML = '<div class="tarjeta"><h2>Parte de hoy</h2>' +
+  c.innerHTML = '<div class="tarjeta" style="border-left:4px solid var(--rojo, #C62828)"><div class="fila"><h2>¿Estás parado?</h2><button class="btn peq sec" type="button" id="b-parado">Estoy parado</button></div>' +
+      '<p class="muted">Si falta material o tienes que esperar a otro oficio, avísalo aquí y al Edson le sale al momento.</p><div id="f-parado"></div></div>' +
+    '<div class="tarjeta"><h2>Parte de hoy</h2>' +
     '<form id="f-parte" autocomplete="off">' +
       '<label class="campo">1. ¿En qué obra has trabajado?</label><select name="dr"><option value="">— Elige la obra —</option>' +
         obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select>' +
@@ -1008,13 +1012,39 @@ function pParte(c) {
   };
   $('b-pedir').onclick = function () { estado.abrirPedir = true; abrir('personal'); };
   $('f-parte').dr.onchange = function () { partidasEnParte($('p-partidas'), this.value); };
+  $('b-parado').onclick = function () {
+    var box = $('f-parado');
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    box.innerHTML = '<form autocomplete="off"><label class="campo">Obra</label><select name="dr"><option value="">— Elige la obra —</option>' +
+        obras.map(function (o) { return '<option value="' + esc(o.dr) + '"' + (o.dr === $('f-parte').dr.value ? ' selected' : '') + '>' + esc(o.nombre) + '</option>'; }).join('') + '</select>' +
+      '<label class="campo">¿Por qué?</label><select name="motivo"><option value="">— Elige —</option>' +
+        ['Falta material', 'Espera a otro oficio', 'Falta una decisión o información', 'Problema en la obra', 'Otro'].map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select>' +
+      '<label class="campo">Cuéntalo en una frase</label><input name="detalle" maxlength="300" placeholder="Ej.: falta el cemento cola para seguir alicatando">' +
+      '<button class="btn" type="submit" style="margin-top:.8rem">Avisar al Edson</button></form>';
+    box.querySelector('form').onsubmit = function (ev) {
+      ev.preventDefault(); var fm = ev.target, bg = fm.querySelector('button');
+      if (bg.disabled) return; bg.disabled = true;
+      api('estoyParado', { dr: fm.dr.value, motivo: fm.motivo.value, detalle: fm.detalle.value })
+        .then(function () { toast('Avisado. El Edson ya lo ve.'); box.innerHTML = ''; })
+        .catch(function (e) { bg.disabled = false; toast(e.mensaje || 'No se ha podido avisar.'); });
+    };
+  };
   $('f-parte').onsubmit = function (ev) {
     ev.preventDefault(); var f = ev.target;
     if (!f.dr.value) return toast('Elige la obra.');
     if (f.cierre.checked && estado.fotosParte.length < 2) return toast('El parte de cierre necesita al menos 2 fotos.');
     var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Enviando…';
+    var falta100 = '';
     var avances = Array.prototype.filter.call(document.querySelectorAll('#p-partidas select'), function (x) { return x.value; })
-      .map(function (x) { return { codigo: x.dataset.codigo, porcentaje: Number(x.value) }; });
+      .map(function (x) {
+        var a = { codigo: x.dataset.codigo, porcentaje: Number(x.value) };
+        if (a.porcentaje === 100) {
+          a.checklist = Array.prototype.map.call(x.closest('.partida').querySelectorAll('.check-calidad input'), function (i) { return i.checked; });
+          if (a.checklist.some(function (v) { return !v; })) falta100 = a.codigo;
+        }
+        return a;
+      });
+    if (falta100) { b.disabled = false; b.textContent = 'Enviar parte'; return toast('Para dar ' + falta100 + ' por terminada, marca toda la lista de calidad.'); }
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, horas: f.horas.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
       fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances })
       .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
@@ -1053,9 +1083,59 @@ function partidasEnParte(cont, dr) {
               '<div class="muted">Va al ' + p.avance + ' %' + (p.pendiente ? ' · pendiente del Edson: ' + p.pendiente + ' %' : '') + '</div></div>' +
               '<select data-codigo="' + esc(p.codigo) + '" aria-label="Avance de ' + esc(p.codigo) + '"><option value="">No he trabajado</option>' +
               r.porcentajes.filter(function (x) { return x > desde; }).map(function (x) { return '<option value="' + x + '">' + (x === 100 ? 'Terminada (100 %)' : x === 50 ? '50 % · falta rematar' : x + ' %') + '</option>'; }).join('') +
-              '</select></div>';
+              '</select>' +
+              '<div class="check-calidad oculto"><strong>Antes de darla por terminada, revisa:</strong>' + (p.checklist || []).map(function (q) { return '<label class="opcion"><input type="checkbox"> ' + esc(q) + '</label>'; }).join('') + '</div></div>';
           }).join('') + '</details>';
       }).join('') : '<p class="muted">Todas las partidas de esta obra están terminadas.</p>');
+    Array.prototype.forEach.call(cont.querySelectorAll('.partida select'), function (sel) {
+      sel.onchange = function () { sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100'); };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
+/** Avisos de "Estoy parado" para el Edson (y Fernando). */
+function paradasAbiertas(cont) {
+  if (!cont) return;
+  api('paradas').then(function (r) {
+    if (!r.paradas.length) { cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div class="tarjeta" style="border:2px solid #C62828"><h2>Gente parada (' + r.paradas.length + ')</h2>' +
+      r.paradas.map(function (p) {
+        return '<div class="item" data-id="' + esc(p.id) + '"><div class="fila"><strong>' + esc(p.obra) + '</strong><span class="muted">' + esc(p.quien) + ' · ' + esc(p.fecha) + '</span></div>' +
+          '<div><strong class="txt-rojo">' + esc(p.motivo) + '</strong>' + (p.codigo ? ' · partida ' + esc(p.codigo) : '') + ': ' + esc(p.detalle) + '</div>' +
+          '<div style="display:flex;gap:.4rem;margin-top:.4rem"><input class="nota-parada" maxlength="300" placeholder="Cómo se ha resuelto (opcional)"><button class="btn peq b-resolver" type="button">Resuelto</button></div></div>';
+      }).join('') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-resolver'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'); b.disabled = true;
+        api('resolverParada', { id: it.dataset.id, nota: it.querySelector('.nota-parada').value }).then(function () { toast('Resuelto'); paradasAbiertas(cont); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
+/** Compras de obras con partidas que aún no tienen la suya: el Edson o Fernando la eligen. */
+function comprasSinPartida(cont) {
+  if (!cont) return;
+  api('comprasSinPartida').then(function (r) {
+    if (!r.compras.length) { cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div class="tarjeta"><h2>Compras sin partida (' + r.compras.length + ')</h2><p class="muted">Elige a qué partida va cada compra. Así se ve en qué partida se gasta de más.</p>' +
+      r.compras.map(function (c) {
+        return '<div class="item" data-id="' + esc(c.id) + '"><div class="fila"><strong>' + esc(c.dr) + ' · ' + esc(c.proveedor) + '</strong><span class="muted">' + esc(c.fecha) + (c.importe !== '' ? ' · ' + eur(c.importe) : '') + '</span></div>' +
+          '<div class="muted">' + esc(c.descripcion) + '</div>' +
+          '<div style="display:flex;gap:.4rem;margin-top:.4rem"><select class="sel-partida"><option value="">— Elige la partida —</option>' +
+            (r.partidas[c.dr] || []).map(function (p) { return '<option value="' + esc(p.codigo) + '">' + esc(p.codigo + ' · ' + p.descripcion) + '</option>'; }).join('') +
+          '</select><button class="btn peq b-asignar" type="button">Guardar</button></div></div>';
+      }).join('') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-asignar'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'), cod = it.querySelector('.sel-partida').value;
+        if (!cod) return toast('Elige la partida.');
+        b.disabled = true;
+        api('asignarPartida', { compra: it.dataset.id, codigo: cod }).then(function () { toast('Compra asignada a ' + cod); comprasSinPartida(cont); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
   }).catch(function () { cont.innerHTML = ''; });
 }
 
@@ -1114,13 +1194,16 @@ function partidasUI(o) {
       '<div id="propuesta"></div>';
     if (r.partidas.length) {
       html += '<h2 style="margin-top:1.2rem">Partidas guardadas · avance de la obra: ' + (r.avance === null ? '—' : String(r.avance).replace('.', ',') + ' %') + '</h2>' +
-        '<div class="tabla-scroll"><table><thead><tr><th>Código</th><th>Partida</th><th>Oficio</th><th class="num">Importe</th><th class="num">Peso</th><th class="num">Avance</th></tr></thead><tbody>' +
+        '<div class="tabla-scroll"><table><thead><tr><th>Código</th><th>Partida</th><th>Oficio</th><th class="num">Importe</th><th class="num">Peso</th><th class="num">Avance</th><th class="num" title="Tickets de compra asignados a la partida (con IVA)">Compras</th></tr></thead><tbody>' +
         agruparPorFase(r.partidas).map(function (g) {
-          return '<tr><td colspan="6" style="background:#f1f3f7"><strong>' + esc(g.fase) + '</strong></td></tr>' + g.partidas.map(function (p) {
+          return '<tr><td colspan="7" style="background:#f1f3f7"><strong>' + esc(g.fase) + '</strong></td></tr>' + g.partidas.map(function (p) {
             return '<tr><td>' + esc(p.codigo) + '</td><td>' + esc(p.descripcion) + '</td><td class="muted">' + esc(p.oficio) + '</td><td class="num">' + eur(p.importe) + '</td>' +
-              '<td class="num">' + String(p.peso).replace('.', ',') + ' %</td><td class="num ' + (p.avance >= 100 ? 'txt-verde' : '') + '">' + p.avance + ' %' + (p.pendiente ? '<br><span class="muted">por revisar</span>' : '') + '</td></tr>';
+              '<td class="num">' + String(p.peso).replace('.', ',') + ' %</td><td class="num ' + (p.avance >= 100 ? 'txt-verde' : '') + '">' + p.avance + ' %' + (p.pendiente ? '<br><span class="muted">por revisar</span>' : '') + '</td>' +
+              '<td class="num ' + (p.compras > p.importe && p.importe > 0 ? 'txt-rojo' : '') + '">' + (p.compras ? eur(p.compras) : '—') + '</td></tr>';
           }).join('');
-        }).join('') + '<tr><td></td><td><strong>Total sin IVA</strong></td><td></td><td class="num"><strong>' + eur(r.total) + '</strong></td><td class="num">100 %</td><td></td></tr></tbody></table></div>';
+        }).join('') + '<tr><td></td><td><strong>Total sin IVA</strong></td><td></td><td class="num"><strong>' + eur(r.total) + '</strong></td><td class="num">100 %</td><td></td><td></td></tr></tbody></table></div>' +
+        (r.comprasSinPartida && r.comprasSinPartida.compras ? '<p class="muted">Compras de esta obra sin partida: ' + r.comprasSinPartida.compras + ' (' + eur(r.comprasSinPartida.importe) + '). Asígnalas en "Nueva compra".</p>' : '') +
+        '<p class="muted">En rojo: partidas con más compras que su importe de venta. La lista de calidad de cada oficio se cambia en la hoja Producción, pestaña "Checklist".</p>';
     }
     html += '</div>';
     box.innerHTML = html;
@@ -1297,7 +1380,7 @@ function pPersonal(c) {
 /* ===================== EQUIPO (Edson y Fernando) ===================== */
 function pEquipo(c) {
   api('equipo').then(function (r) {
-    var html = '<div id="cierres-val"></div><div id="avances-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
+    var html = '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
       (r.operarios.length ? r.operarios.map(function (o) { return '<span class="etiqueta" style="margin:.2rem;' + (o.hoy ? 'background:#E6F4EA;color:var(--verde)' : '') + '">' + (o.hoy ? '✓ ' : '… ') + esc(o.nombre) + '</span>'; }).join('') + '<p class="muted">✓ = ya ha enviado el parte de hoy.</p>'
         : '<p class="muted">No hay operarios activos. Se activan en la hoja Usuarios (columna Activo = Sí).</p>') + '</div>';
     if (r.avisosFormacion && r.avisosFormacion.length) {
@@ -1325,7 +1408,7 @@ function pEquipo(c) {
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
       }).join('') : '<p class="muted">Todavía no hay partes.</p>') + '</div>';
     c.innerHTML = html;
-    cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val'));
+    paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val'));
     Array.prototype.forEach.call(c.querySelectorAll('.b-si, .b-no'), function (b) {
       b.onclick = function () {
         var si = b.classList.contains('b-si');
@@ -1705,7 +1788,7 @@ function pCompra(c) {
   var d = estado.inicio;
   estado.fotos = [];
   var obras = d.obras || [];
-  var html = '<div id="cierres-val"></div><div id="avances-val"></div>' +
+  var html = '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="sinpartida-val"></div>' +
     '<div class="tarjeta"><h2>Nueva compra</h2>' +
     '<div id="compra-ok" class="aviso ok oculto"></div>' +
     '<form id="f-compra" autocomplete="off">' +
@@ -1713,6 +1796,7 @@ function pCompra(c) {
       '<select id="c-obra"><option value="">— Elige la obra —</option>' +
         obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') +
       '</select>' +
+      '<div id="c-part-caja" class="oculto"><label class="campo" for="c-part">¿Para qué partida? <span class="muted">(si no lo sabes, déjalo: se asigna luego)</span></label><select id="c-part"></select></div>' +
       '<label class="campo">2. Foto del ticket o albarán</label>' +
       '<label class="btn-foto" for="c-foto">📷 Hacer o elegir foto</label>' +
       '<input id="c-foto" type="file" accept="image/*" multiple class="oculto">' +
@@ -1741,7 +1825,16 @@ function pCompra(c) {
     '</form></div>' +
     '<div class="tarjeta"><h2>Mis últimas compras</h2><div id="mis-compras"><span class="girando oscuro"></span></div></div>';
   c.innerHTML = html;
-  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); }
+  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); comprasSinPartida($('sinpartida-val')); }
+  $('c-obra').addEventListener('change', function () {
+    var caja = $('c-part-caja'), sel = $('c-part'); caja.classList.add('oculto'); sel.innerHTML = '';
+    if (!this.value) return;
+    api('partidasParte', { dr: this.value }).then(function (r) {
+      if (!r.partidas.length) return;
+      sel.innerHTML = '<option value="">No lo sé (pendiente de asignar)</option>' + r.partidas.map(function (p) { return '<option value="' + esc(p.codigo) + '">' + esc(p.codigo + ' · ' + p.descripcion) + '</option>'; }).join('');
+      caja.classList.remove('oculto');
+    }).catch(function () {});
+  });
 
   $('c-prov').onchange = function () { $('c-prov-otro').classList.toggle('oculto', this.value !== '__otro'); if (this.value === '__otro') $('c-prov-otro').focus(); };
   $('c-pago').onchange = function () {
@@ -1799,7 +1892,7 @@ function enviarCompra(ev) {
   var prov = $('c-prov').value === '__otro' ? $('c-prov-otro').value.trim() : $('c-prov').value;
   var pago = (document.querySelector('input[name=pago]:checked') || {}).value || '';
   var datos = {
-    dr: $('c-obra').value, proveedor: prov, descripcion: $('c-desc').value.trim(), pago: pago,
+    dr: $('c-obra').value, codigo: ($('c-part') || {}).value || '', proveedor: prov, descripcion: $('c-desc').value.trim(), pago: pago,
     fecha: $('c-fecha').value, notas: $('c-notas').value.trim(), importe: $('c-importe').value.trim(),
     fotos: estado.fotos.map(function (u) { return u.split(',')[1]; })
   };

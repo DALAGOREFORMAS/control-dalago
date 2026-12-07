@@ -49,3 +49,9 @@ Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún n
 ## Avance de partidas por revisar (desde la versión 0.9.7)
 
 Arriba de "Nueva compra" te salen los partes con el **% que dice cada operario** en cada partida. Abre las fotos y pulsa **Sí** si el trabajo está así, o **No** si no. Con **"Sí a todo este parte"** aceptas todas las de ese parte. Solo lo que aceptas cuenta para el avance de la obra.
+
+
+## Novedades de la versión 0.9.8
+
+- **Gente parada**: arriba te sale quién está parado y por qué. Cuando lo arregles, escribe cómo y pulsa **Resuelto**.
+- **Partida de la compra**: al registrar una compra, si la obra tiene partidas, elige para qué partida es. Si no lo sabes, deja "No lo sé": la compra se guarda igual y luego la asignas en **"Compras sin partida"**.

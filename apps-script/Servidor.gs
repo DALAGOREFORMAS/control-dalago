@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -153,6 +153,21 @@ var ESQUEMA = {
         ['descripcion', 'Partida', 't'], ['oficio', 'Oficio', 't'], ['cantidad', 'Cantidad', 't'], ['importe', 'Importe sin IVA (€)', 'e'],
         ['peso', 'Peso en la obra (%)', 'n'], ['avance', 'Avance validado (%)', 'n'], ['actualizado', 'Actualizado', 'fh'], ['archivado', 'Archivado', 's']
       ],
+      Checklist: [
+        ['oficio', 'Oficio', 't'], ['punto', 'Qué hay que revisar', 't'], ['activo', 'Activo', 's']
+      ],
+      Calidad: [
+        ['id', 'ID', 't'], ['fecha', 'Fecha', 'fh'], ['avance', 'Avance (ID)', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'],
+        ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['puntos', 'Puntos revisados', 't']
+      ],
+      Paradas: [
+        ['id', 'ID', 't'], ['fecha', 'Avisado el', 'fh'], ['dr', 'Código DR', 't'], ['codigo', 'Partida', 't'], ['usuario', 'Persona (ID)', 't'],
+        ['nombre', 'Persona', 't'], ['motivo', 'Motivo', 't'], ['detalle', 'Detalle', 't'], ['estado', 'Estado', 't'],
+        ['resueltoPor', 'Resuelto por', 't'], ['resuelto', 'Resuelto el', 'fh'], ['nota', 'Cómo se resolvió', 't']
+      ],
+      CompraPartida: [
+        ['compra', 'Compra (ID)', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'], ['asignadoPor', 'Asignada por', 't'], ['fecha', 'Asignada el', 'fh']
+      ],
       Avances: [
         ['id', 'ID', 't'], ['fecha', 'Fecha', 'f'], ['parte', 'Parte', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'],
         ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['porcentaje', 'Dice que va al (%)', 'n'], ['anterior', 'Antes (%)', 'n'],
@@ -209,7 +224,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -244,6 +259,11 @@ var ACCIONES = {
   partidasParte: { roles: ['OPERARIO', 'PRODUCCION'] },   // sin precios
   avancesPorValidar: { roles: ['PRODUCCION'] },
   validarAvance: { roles: ['PRODUCCION'] },
+  estoyParado:   { roles: ['OPERARIO', 'PRODUCCION'] },
+  paradas:       { roles: ['PRODUCCION'] },
+  resolverParada: { roles: ['PRODUCCION'] },
+  comprasSinPartida: { roles: ['PRODUCCION'] },
+  asignarPartida: { roles: ['PRODUCCION'] },
   cierres:       { roles: ['PRODUCCION'] },
   guardarCompra: { roles: ['PRODUCCION'] },
   comprasTodas:  { roles: ['FINANCIERO'] },
@@ -338,7 +358,9 @@ function llamar(ctx, accion, datos) {
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
       rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
-    avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
+    avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
+    estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
+    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -548,6 +570,12 @@ function accGuardarCompra_(u, d) {
   var pago = String(d.pago || '');
   if (pagos.indexOf(pago) === -1) throw errorUsuario_('DATOS', 'Elige la forma de pago.');
 
+  // Partida de la compra: opcional; si el Edson no la sabe, queda "pendiente de asignar"
+  var codigoPartida = '';
+  if (d.codigo) {
+    codigoPartida = texto_(d.codigo, 12);
+    if (!partidasDe_(obra.dr).some(function (p) { return p.codigo === codigoPartida; })) throw errorUsuario_('DATOS', 'Esa partida no es de esta obra.');
+  }
   var fotos = Array.isArray(d.fotos) ? d.fotos : [];
   if (fotos.length < 1) throw errorUsuario_('DATOS', 'Falta la foto del ticket.');
   if (fotos.length > MAX_FOTOS) throw errorUsuario_('DATOS', 'Máximo ' + MAX_FOTOS + ' fotos por compra.');
@@ -585,6 +613,7 @@ function accGuardarCompra_(u, d) {
       importe: importe, estado: 'Pendiente de revisar', ejemplo: '', archivado: ''
     });
     registrar_(u.id, 'Compra registrada', id + ' · ' + obra.dr);
+    if (codigoPartida) anadir_('produccion', 'CompraPartida', { compra: id, dr: obra.dr, codigo: codigoPartida, asignadoPor: u.nombre, fecha: new Date() });
     return { id: id };
   } finally {
     lock.releaseLock();
@@ -2212,7 +2241,9 @@ function accPresupuestoObra_(u, d) {
     return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, cantidad: p.cantidad,
       importe: num_(p.importe), peso: num_(p.peso), avance: num_(p.avance), pendiente: !!pend[p.codigo] };
   });
-  return { dr: o.dr, pdfs: pdfsObra_(o.dr), partidas: partidas, avance: avanceDePartidas_(partidas),
+  var gasto = gastoPorPartida_(o.dr);
+  partidas.forEach(function (p) { p.compras = Math.round((gasto.porCodigo[p.codigo] || 0) * 100) / 100; });
+  return { dr: o.dr, pdfs: pdfsObra_(o.dr), partidas: partidas, avance: avanceDePartidas_(partidas), comprasSinPartida: gasto.sinPartida,
     total: Math.round(partidas.reduce(function (t, p) { return t + p.importe; }, 0) * 100) / 100 };
 }
 
@@ -2363,8 +2394,9 @@ function accPartidasParte_(u, d) {
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; })
     .forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
   return { partidas: partidasDe_(dr).map(function (p) {
-    return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0 };
-  }), porcentajes: PORCENTAJES_PARTIDA };
+    return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0,
+      checklist: checklistPara_(p.oficio) };
+  }), porcentajes: PORCENTAJES_PARTIDA, motivosParada: MOTIVOS_PARADA };
 }
 
 function revisarAvances_(dr, avances) {
@@ -2378,6 +2410,11 @@ function revisarAvances_(dr, avances) {
     var pct = Number(a.porcentaje);
     if (PORCENTAJES_PARTIDA.indexOf(pct) === -1) throw errorUsuario_('DATOS', 'El avance de ' + p.codigo + ' debe ser 25, 50, 75 o 100 %.');
     if (pct <= num_(p.avance)) throw errorUsuario_('DATOS', p.codigo + ' ya estaba al ' + num_(p.avance) + ' %.');
+    if (pct === 100) {
+      var puntos = checklistPara_(p.oficio), marcados = Array.isArray(a.checklist) ? a.checklist : [];
+      if (marcados.length !== puntos.length || marcados.some(function (x) { return x !== true; }))
+        throw errorUsuario_('DATOS', 'Para dar ' + p.codigo + ' por terminada, repasa y marca toda la lista de calidad.');
+    }
   });
 }
 
@@ -2389,6 +2426,8 @@ function apuntarAvances_(u, dr, parteId, fecha, avances) {
     var p = partidas[a.codigo];
     anadir_('produccion', 'Avances', { id: 'AV-' + ('00000' + (n + i)).slice(-6), fecha: fecha, parte: parteId, dr: dr, codigo: p.codigo,
       usuario: u.id, nombre: u.nombre, porcentaje: Number(a.porcentaje), anterior: num_(p.avance), estado: 'Pendiente', revisadoPor: '', revisado: '' });
+    if (Number(a.porcentaje) === 100) anadir_('produccion', 'Calidad', { id: 'CQ-' + ('00000' + (n + i)).slice(-6), fecha: new Date(),
+      avance: 'AV-' + ('00000' + (n + i)).slice(-6), dr: dr, codigo: p.codigo, usuario: u.id, nombre: u.nombre, puntos: checklistPara_(p.oficio).join(' · ') });
   });
   return avances.length;
 }
@@ -2435,6 +2474,140 @@ function accValidarAvance_(u, d) {
     Object.keys(obrasTocadas).forEach(function (dr) { avance[dr] = recalcularAvanceObra_(dr); });
     registrar_(u.id, ok ? 'Avance aceptado' : 'Avance rechazado', ids.join(', '));
     return { avance: avance };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- Lista de calidad antes de dar una partida por terminada ----------
+var CHECKLIST_BASE = [
+  ['Albañil', 'Plomo y nivel comprobados'], ['Albañil', 'Remates de esquinas y encuentros hechos'], ['Albañil', 'Zona limpia y escombro fuera'],
+  ['Alicatador', 'Juntas limpias y rejuntadas'], ['Alicatador', 'Piezas a nivel, sin cejas'], ['Alicatador', 'Silicona en encuentros y esquinas'],
+  ['Fontanero', 'Prueba de presión sin fugas'], ['Fontanero', 'Desagües probados con agua'], ['Fontanero', 'Llaves de corte accesibles'],
+  ['Electricista', 'Probado con corriente: luces y enchufes funcionan'], ['Electricista', 'Cajas y mecanismos bien fijados'], ['Electricista', 'Nada de cable a la vista'],
+  ['Pintor', 'Sin manchas ni goteos'], ['Pintor', 'Cortes rectos en esquinas y techo'], ['Pintor', 'Suelo y carpinterías limpios'],
+  ['Pladurista', 'Juntas encintadas y lijadas'], ['Pladurista', 'Tornillos rehundidos y emplastecidos'], ['Pladurista', 'Registros colocados'],
+  ['Carpintero', 'Abre y cierra sin rozar'], ['Carpintero', 'Herrajes y tiradores ajustados'], ['Carpintero', 'Tapajuntas rematados'],
+  ['Mamparista', 'Vidrio sellado con silicona'], ['Mamparista', 'Abre y cierra bien'], ['Mamparista', 'Sin marcas en el vidrio'],
+  ['Limpieza', 'Sin polvo en suelos y superficies'], ['Limpieza', 'Restos de obra retirados'], ['Limpieza', 'Cristales y sanitarios limpios'],
+  ['General', 'Hecho como dice la lista de ejecución'], ['General', 'Zona limpia y recogida'], ['General', 'Fotos del trabajo terminado']
+];
+
+/** Lista de calidad por oficio. Está en la pestaña "Checklist" de Producción: Fernando puede cambiar o añadir puntos allí. */
+function listaChecklist_() {
+  var filas = leer_('produccion', 'Checklist');
+  if (!filas.length) {
+    CHECKLIST_BASE.forEach(function (x) { anadir_('produccion', 'Checklist', { oficio: x[0], punto: x[1], activo: 'Sí' }); });
+    filas = CHECKLIST_BASE.map(function (x) { return { oficio: x[0], punto: x[1], activo: 'Sí' }; });
+  }
+  return filas.filter(function (f) { return f.punto && !(f.activo === 'No' || f.activo === false); });
+}
+
+var _checklistCache = null;
+function checklistPara_(oficio) {
+  if (!_checklistCache) _checklistCache = listaChecklist_();
+  var norma = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+  var of = norma(oficio);
+  var puntos = _checklistCache.filter(function (f) {
+    var k = norma(f.oficio);
+    return k && k !== 'general' && of && (of.indexOf(k) !== -1 || of.indexOf(k.slice(0, 6)) !== -1);
+  }).map(function (f) { return f.punto; });
+  if (!puntos.length) puntos = _checklistCache.filter(function (f) { return norma(f.oficio) === 'general'; }).map(function (f) { return f.punto; });
+  return puntos.slice(0, 8);
+}
+
+// ---------- "Estoy parado": el operario avisa y el Edson lo ve al momento en su pantalla ----------
+var MOTIVOS_PARADA = ['Falta material', 'Espera a otro oficio', 'Falta una decisión o información', 'Problema en la obra', 'Otro'];
+
+function accEstoyParado_(u, d) {
+  var obra = obrasActivas_().filter(function (o) { return o.dr === String(d.dr || ''); })[0];
+  if (!obra) throw errorUsuario_('DATOS', 'Elige la obra.');
+  var motivo = MOTIVOS_PARADA.indexOf(d.motivo) >= 0 ? d.motivo : '';
+  if (!motivo) throw errorUsuario_('DATOS', 'Elige el motivo.');
+  var detalle = texto_(d.detalle, 300);
+  if (detalle.length < 3) throw errorUsuario_('DATOS', 'Cuenta en una frase qué pasa (ej.: falta el cemento cola).');
+  var codigo = texto_(d.codigo, 12);
+  if (codigo && !partidasDe_(obra.dr).some(function (p) { return p.codigo === codigo; })) codigo = '';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = 'PD-' + ('0000' + hoja_('produccion', 'Paradas').getLastRow()).slice(-5);
+    anadir_('produccion', 'Paradas', { id: id, fecha: new Date(), dr: obra.dr, codigo: codigo, usuario: u.id, nombre: u.nombre,
+      motivo: motivo, detalle: detalle, estado: 'Abierta', resueltoPor: '', resuelto: '', nota: '' });
+    registrar_(u.id, 'Estoy parado', id + ' · ' + obra.dr);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+function paradasAbiertas_() {
+  var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
+  return leer_('produccion', 'Paradas').filter(function (p) { return p.estado === 'Abierta'; }).map(function (p) {
+    var o = obras[p.dr] || {};
+    return { id: p.id, fecha: p.fecha ? Utilities.formatDate(p.fecha, ZONA, 'dd/MM/yyyy HH:mm') : '', dr: p.dr, obra: o.dr ? nombreCortoObra_(o) : p.dr,
+      codigo: p.codigo || '', quien: p.nombre, motivo: p.motivo, detalle: p.detalle };
+  });
+}
+
+function accParadas_() { return { paradas: paradasAbiertas_() }; }
+
+function accResolverParada_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = buscarPorId_('produccion', 'Paradas', texto_(d.id, 20));
+    if (p.estado !== 'Abierta') throw errorUsuario_('DATOS', 'Ya estaba resuelto.');
+    actualizarFila_('produccion', 'Paradas', p._fila, { estado: 'Resuelta', resueltoPor: u.nombre, resuelto: new Date(), nota: texto_(d.nota, 300) });
+    registrar_(u.id, 'Parada resuelta', p.id);
+    return { id: p.id };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- Compras por partida ----------
+function asignacionesCompras_() {
+  var r = {}; leer_('produccion', 'CompraPartida').forEach(function (a) { if (a.compra) r[a.compra] = a; });
+  return r;
+}
+
+/** Gasto en compras (importe del ticket, con IVA) de cada partida, y lo que falta por asignar. */
+function gastoPorPartida_(dr) {
+  var asig = asignacionesCompras_(), porCodigo = {}, sin = 0, nSin = 0;
+  leer_('produccion', 'Compras').filter(function (c) { return c.dr === dr && !siNo_(c.archivado) && !siNo_(c.ejemplo); }).forEach(function (c) {
+    var a = asig[c.id];
+    if (a && a.codigo) porCodigo[a.codigo] = (porCodigo[a.codigo] || 0) + num_(c.importe);
+    else { sin += num_(c.importe); nSin++; }
+  });
+  return { porCodigo: porCodigo, sinPartida: { importe: Math.round(sin * 100) / 100, compras: nSin } };
+}
+
+/** Compras de obras que ya tienen partidas y todavía no tienen la suya. */
+function accComprasSinPartida_(u) {
+  var asig = asignacionesCompras_();
+  var conPartidas = {};
+  leer_('produccion', 'Partidas').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) {
+    (conPartidas[p.dr] = conPartidas[p.dr] || []).push({ codigo: p.codigo, descripcion: p.descripcion, orden: num_(p.orden) });
+  });
+  Object.keys(conPartidas).forEach(function (dr) { conPartidas[dr].sort(function (a, b) { return a.orden - b.orden; }); });
+  var verImporte = u.rol === 'ADMIN' || u.rol === 'PRODUCCION';
+  var compras = leer_('produccion', 'Compras').filter(function (c) { return conPartidas[c.dr] && !asig[c.id] && !siNo_(c.archivado) && !siNo_(c.ejemplo); })
+    .sort(function (a, b) { return fechaNum_(b.registro) - fechaNum_(a.registro); }).slice(0, 60)
+    .map(function (c) {
+      return { id: c.id, dr: c.dr, fecha: fmtFecha_(c.fecha), proveedor: c.proveedor, descripcion: c.descripcion,
+        importe: verImporte && c.importe !== '' ? num_(c.importe) : '' };
+    });
+  var usadas = {}; compras.forEach(function (c) { usadas[c.dr] = conPartidas[c.dr]; });
+  return { compras: compras, partidas: usadas };
+}
+
+function accAsignarPartida_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var c = buscarPorId_('produccion', 'Compras', texto_(d.compra, 20));
+    var codigo = texto_(d.codigo, 12);
+    if (!partidasDe_(c.dr).some(function (p) { return p.codigo === codigo; })) throw errorUsuario_('DATOS', 'Elige una partida de esa obra.');
+    var ya = leer_('produccion', 'CompraPartida').filter(function (a) { return a.compra === c.id; })[0];
+    if (ya) actualizarFila_('produccion', 'CompraPartida', ya._fila, { codigo: codigo, asignadoPor: u.nombre, fecha: new Date() });
+    else anadir_('produccion', 'CompraPartida', { compra: c.id, dr: c.dr, codigo: codigo, asignadoPor: u.nombre, fecha: new Date() });
+    registrar_(u.id, 'Compra asignada a partida', c.id + ' · ' + codigo);
+    return { compra: c.id, codigo: codigo };
   } finally { lock.releaseLock(); }
 }
 
@@ -2938,6 +3111,9 @@ function accPanel_() {
   });
   margenes.filter(function (m) { return !m.terminada && m.pct !== null && m.pct < 10; }).forEach(function (m) {
     accion.push({ persona: 'Fernando', texto: m.dr + ': margen previsto del ' + String(m.pct).replace('.', ',') + ' % (coste estimado ' + Math.round(m.costeFinal) + ' €)', nivel: m.pct < 0 ? 'rojo' : 'ambar' });
+  });
+  paradasAbiertas_().forEach(function (p) {
+    accion.push({ persona: 'Edson', texto: p.obra + ': ' + p.quien + ' está parado · ' + p.motivo + ' (' + p.detalle + ')', nivel: 'rojo' });
   });
   var nCambios = cambiosPendientes_().length;
   if (nCambios) accion.push({ persona: 'Fernando', texto: 'La Isa ha cambiado ' + nCambios + ' dato(s) del financiero: revísalos en Cobros y pagos (en ámbar) y apruébalos', nivel: 'ambar' });

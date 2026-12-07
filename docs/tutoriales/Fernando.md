@@ -102,3 +102,9 @@ En **Ventas aprobadas**, cada obra tiene el botón **"Presupuesto y partidas"**:
 2. Pulsa **"Leer las partidas de los PDF"**. La app saca cada partida con su código (01.01, 02.03…), la fase y el oficio de la lista de ejecución, y el importe del presupuesto. Si un PDF no se deja leer, usa **"Pegar el texto"**.
 3. Revisa la tabla (te avisa si una partida está en un PDF y no en el otro) y pulsa **"Guardar partidas"**. Cada partida pesa en la obra lo que vale: su importe sobre el total.
 4. Los operarios, en su parte diario, dicen cómo dejan cada partida (25, 50 —falta rematar—, 75 o 100 %). El Edson lo acepta o lo rechaza mirando las fotos. Solo lo aceptado sube el **% de avance de la obra**, que se calcula solo y se apunta en la ficha.
+
+
+### Mejoras de la versión 0.9.8
+- **Lista de calidad**: para dar una partida al 100 %, el operario marca los puntos de su oficio. Los puntos están en la hoja **Producción**, pestaña **"Checklist"** (oficio y punto): puedes cambiarlos, añadir o poner "No" en Activo.
+- **Estoy parado**: si alguien está parado te sale en rojo en "Hoy necesita acción", y al Edson en su pantalla.
+- **Compras por partida**: en "Presupuesto y partidas" ves las compras de cada partida (en rojo si superan su importe) y las que faltan por asignar.

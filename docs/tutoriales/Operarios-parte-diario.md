@@ -32,3 +32,9 @@ Cuando eliges la obra, salen sus **partidas** por fases. En las que hayas trabaj
 - **25 %**, **50 % · falta rematar**, **75 %** o **Terminada (100 %)**.
 - En las que no has tocado, deja "No he trabajado".
 Haz fotos del trabajo: el Edson las mira para aceptar tu %.
+
+- Si eliges **Terminada (100 %)**, te sale una **lista de calidad** de tu oficio (por ejemplo, en alicatado: juntas limpias, piezas a nivel, silicona). Repásala y márcala entera; si no, no se puede dar por terminada.
+
+## Estoy parado (desde la versión 0.9.8)
+
+Si falta material, tienes que esperar a otro oficio o hay un problema, pulsa **"Estoy parado"** arriba del todo. Elige la obra y el motivo, y cuéntalo en una frase. Al Edson le sale al momento.

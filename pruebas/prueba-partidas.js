@@ -65,4 +65,40 @@ ok('el Edson acepta y el avance de la obra sube según el peso de la partida (' 
 r = gas.llamar({}, 'guardarPartidas', { dr, partidas: prop });
 assert.strictEqual(gas.llamar({}, 'presupuestoObra', { dr }).datos.avance, av);
 ok('si Fernando vuelve a guardar las partidas, se conserva el avance (lo anterior queda archivado)');
+// Lista de calidad: para dar una partida al 100 % hay que marcar todos los puntos de su oficio
+estado.email = '';
+const pp2 = gas.llamar(op, 'partidasParte', { dr }).datos.partidas;
+const alic = pp2.find((p) => p.codigo === '07.01');
+assert.ok(alic.checklist.length >= 3 && alic.checklist.some((x) => /juntas/i.test(x)), JSON.stringify(alic.checklist));
+const hoyIso = gas.iso_(new Date());
+r = gas.llamar(op, 'guardarParte', { dr, fecha: hoyIso, horas: '8', trabajo: 'Alicatado terminado', avances: [{ codigo: '07.01', porcentaje: 100 }] });
+assert.ok(!r.ok && /lista de calidad/.test(r.mensaje));
+r = gas.llamar(op, 'guardarParte', { dr, fecha: hoyIso, horas: '8', trabajo: 'Alicatado terminado', avances: [{ codigo: '07.01', porcentaje: 100, checklist: alic.checklist.map(() => true) }] });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.leer_('produccion', 'Calidad').length, 1);
+ok('para dar una partida por terminada hay que marcar su lista de calidad (alicatado: juntas, niveles, silicona) y queda apuntado');
+
+// Estoy parado
+r = gas.llamar(op, 'estoyParado', { dr, motivo: 'Falta material', detalle: 'Falta el cemento cola' });
+assert.ok(r.ok, JSON.stringify(r));
+estado.email = F;
+let par = gas.llamar({}, 'paradas', {}).datos.paradas;
+assert.strictEqual(par.length, 1); assert.strictEqual(par[0].motivo, 'Falta material');
+assert.ok(gas.llamar({}, 'panel', {}).datos.accion.some((a) => /está parado/.test(a.texto)));
+assert.ok(gas.llamar({}, 'resolverParada', { id: par[0].id, nota: 'Llevado a las 10:00' }).ok);
+assert.strictEqual(gas.llamar({}, 'paradas', {}).datos.paradas.length, 0);
+ok('"Estoy parado": le sale al Edson y en el panel de Fernando; se marca como resuelto');
+
+// Compras por partida
+const foto = Buffer.concat([Buffer.from([0xFF, 0xD8]), Buffer.alloc(200)]).toString('base64');
+const compra = (codigo) => gas.llamar({}, 'guardarCompra', { dr, codigo, proveedor: 'Almacén', descripcion: 'Cemento cola', pago: gas.listas_().pago[0], fecha: hoyIso, importe: '1.500', fotos: [foto] });
+r = compra('07.01'); assert.ok(r.ok, JSON.stringify(r));
+r = compra(''); assert.ok(r.ok, JSON.stringify(r));
+const sinP = gas.llamar({}, 'comprasSinPartida', {}).datos;
+assert.strictEqual(sinP.compras.length, 1);
+assert.ok(gas.llamar({}, 'asignarPartida', { compra: sinP.compras[0].id, codigo: '07.01' }).ok);
+const pr = gas.llamar({}, 'presupuestoObra', { dr }).datos;
+assert.strictEqual(pr.partidas.find((p) => p.codigo === '07.01').compras, 3000);
+assert.strictEqual(pr.comprasSinPartida.compras, 0);
+ok('compras por partida: si no se sabe, queda pendiente de asignar; luego se asigna y se ve el gasto de cada partida');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
