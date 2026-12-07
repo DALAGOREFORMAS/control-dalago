@@ -796,7 +796,7 @@ function pintarLeads(filtro) {
         '<td class="muted">' + (l.tocaTexto ? esc(l.tocaTexto) + ' · ' + esc(l.tocaQue) : '—') + '</td>' +
         '<td class="num">' + (l.importe ? eur0(l.importe) : (l.valor ? '<span class="muted">~' + eur0(l.valor) + '</span>' : '—')) + '</td>' +
         '<td style="white-space:nowrap">' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') +
-          (l.estado === 'Perdido' ? '' : ' <button class="btn peq sec b-part-lead" type="button">Presupuesto y partidas' + (l.totalPartidas ? ' ✓' : '') + '</button>') +
+          (l.estado === 'Perdido' ? '' : ' <button class="btn peq sec b-part-lead" type="button">PDF y partidas' + (l.totalPartidas ? ' ✓' : '') + '</button>') +
           ' <button class="btn peq sec b-encargar" type="button">Pedir a la Fabíola</button></td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="muted">No hay leads en "' + esc(filtro) + '".</p>';
   Array.prototype.forEach.call(document.querySelectorAll('.b-part-lead'), function (b) {
@@ -842,7 +842,8 @@ function formLead(l) {
     '<div><label class="campo">Fecha próxima acción</label><input name="proximaFecha" type="date" value="' + val(l.proximaFecha) + '"></div></div>' +
     '<label class="campo">Observaciones</label><textarea name="observaciones" rows="3" maxlength="1000">' + esc(l.observaciones || '') + '</textarea>' +
     '<div style="margin-top:.8rem"><button class="btn" type="submit">' + (l.dr ? 'Guardar cambios' : 'Crear lead y cliente') + '</button> ' +
-    (l.dr ? '<button class="btn sec" type="button" id="b-ganar">Ganado → crear obra</button>' : '') + '</div>' +
+    (l.dr ? '<button class="btn sec" type="button" id="b-ganar">Ganado → crear obra</button>' : '') +
+    (l.dr && l.estado !== 'Perdido' ? ' <button class="btn sec" type="button" id="b-part-ficha">Presupuesto y partidas (PDF)</button>' : '') + '</div>' +
     '<p class="muted">Al marcar "Presupuesto enviado", la app te pondrá las llamadas a los 2, 7 y 15 días. A los 30 días sin respuesta te propone darlo por perdido.</p>' +
     '</form>';
   box.classList.remove('oculto');
@@ -867,6 +868,7 @@ function formLead(l) {
     $('l-origen-det').textContent = o === 'Otro' ? '¿De dónde viene?' : '¿Quién nos recomendó?';
     fm.origenDetalle.placeholder = o === 'Otro' ? 'Ej.: Feria de Alicante' : 'Ej.: Antonio Pérez, cliente de 2025';
   };
+  if ($('b-part-ficha')) $('b-part-ficha').onclick = function () { partidasUI({ dr: l.dr }); };
   if ($('b-ganar')) $('b-ganar').onclick = function () {
     var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€ sin IVA):' + (l.totalPartidas ? '\nLas partidas que subiste suman ' + euros(l.totalPartidas) + ' (pon el importe con el descuento si lo hubo).' : ''),
       l.importe ? euros(l.importe) : l.totalPartidas ? euros(l.totalPartidas) : '');
@@ -1201,19 +1203,37 @@ function partidasUI(o) {
   box.innerHTML = '<div class="tarjeta" style="background:var(--gris-claro)"><span class="girando oscuro"></span></div>';
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   api('presupuestoObra', { dr: o.dr }).then(function (r) {
-    var listaPdf = '<div class="item"><strong>PDF subidos</strong>' + (r.pdfs.length ? r.pdfs.map(function (x) {
-        return '<div class="fila"><span>' + esc(x.grupo) + ' · ' + (x.tipo === 'firmado' ? 'Presupuesto firmado' : 'Lista de ejecución') + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF (' + esc(x.subido) + ')</a></div>';
-      }).join('') : '<div class="muted">Todavía ninguno.</div>') + '</div>' +
-      '<div class="item"><strong>Subir un PDF</strong>' +
-      '<div class="dos"><div><label class="campo">¿De qué parte es?</label><input id="pdf-grupo" list="grupos-pdf" maxlength="30" value="Obra"><datalist id="grupos-pdf">' + r.pdfs.map(function (x) { return x.grupo; }).concat(['Obra', 'Carpintería', 'Cocina', 'Climatización']).filter(function (g, i, a) { return a.indexOf(g) === i; }).map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</datalist></div>' +
-      '<div><label class="campo">¿Qué PDF es?</label><select id="pdf-tipo"><option value="firmado">Presupuesto firmado (con precios)</option><option value="ejecucion">Lista de ejecución (sin precios)</option></select></div></div>' +
-      '<div style="display:flex;gap:.4rem;align-items:center;margin-top:.4rem"><input type="file" accept="application/pdf" id="pdf-archivo"><button class="btn peq b-subir-pdf" type="button">Subir</button></div>' +
-      '<p class="muted">Si tienes dos presupuestos (por ejemplo, obra y carpintería), sube cada uno con su lista de ejecución poniendo la misma parte: "Obra" con "Obra" y "Carpintería" con "Carpintería".</p></div>';
+    // Una tarjeta por parte (Obra, Carpintería…) con sus dos huecos: presupuesto firmado y lista de ejecución
+    var norma = function (g) { return String(g || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+    var partes = [], porParte = {};
+    r.pdfs.forEach(function (x) { var k = norma(x.grupo); if (!porParte[k]) { porParte[k] = { nombre: x.grupo, firmado: null, ejecucion: null }; partes.push(k); } porParte[k][x.tipo] = x; });
+    (estado.partesNuevas && estado.partesNuevas[o.dr] || []).forEach(function (g) { var k = norma(g); if (!porParte[k]) { porParte[k] = { nombre: g, firmado: null, ejecucion: null }; partes.push(k); } });
+    if (!partes.length) { porParte.obra = { nombre: 'Obra', firmado: null, ejecucion: null }; partes.push('obra'); }
+    var hueco = function (parte, tipo, num, titulo, ayuda) {
+      var x = parte[tipo];
+      return '<div style="flex:1;min-width:220px;border:1px solid var(--borde);border-radius:8px;padding:.7rem;background:#fff">' +
+        '<div><strong>' + num + '. ' + titulo + '</strong></div><div class="muted" style="font-size:.85rem">' + ayuda + '</div>' +
+        (x ? '<div class="txt-verde" style="margin:.4rem 0">✓ Subido el ' + esc(x.subido) + ' · <a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF</a></div>'
+           : '<div class="txt-rojo" style="margin:.4rem 0">Falta</div>') +
+        '<input type="file" accept="application/pdf" class="oculto in-pdf" data-tipo="' + tipo + '" data-grupo="' + esc(parte.nombre) + '">' +
+        '<button class="btn peq ' + (x ? 'sec' : '') + ' b-pdf" type="button" data-tipo="' + tipo + '" data-grupo="' + esc(parte.nombre) + '">' + (x ? 'Cambiar PDF' : 'Subir PDF') + '</button></div>';
+    };
+    var listaPdf = '<h2 style="margin-top:1rem">Paso 1 · Sube los PDF</h2>' +
+      partes.map(function (k) {
+        var pt = porParte[k];
+        return '<div class="item"><div class="fila"><strong style="font-size:1.05rem">Parte: ' + esc(pt.nombre) + '</strong>' +
+          (pt.firmado && pt.ejecucion ? '<span class="etiqueta">Completa</span>' : '<span class="etiqueta pend">Falta un PDF</span>') + '</div>' +
+          '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem">' +
+          hueco(pt, 'firmado', 1, 'Presupuesto firmado', 'El que firmó el cliente, con precios. Solo lo ves tú.') +
+          hueco(pt, 'ejecucion', 2, 'Lista de ejecución', 'Las partidas sin precios, para el equipo.') + '</div></div>';
+      }).join('') +
+      '<button class="btn peq sec" type="button" id="b-otra-parte" style="margin-top:.6rem">+ Añadir otra parte (por ejemplo, Carpintería)</button>' +
+      '<h2 style="margin-top:1.2rem">Paso 2 · Saca las partidas</h2>';
     var html = '<div class="tarjeta" style="background:var(--gris-claro)"><div class="fila"><h2>Presupuesto y partidas · ' + esc(o.dr) + '</h2><button class="btn peq sec" type="button" id="b-cerrar-part">Cerrar</button></div>' +
       (r.esLead ? '<div class="aviso">Esto todavía es un lead. Cuando lo marques como ganado, la obra nace con estos PDF y estas partidas.</div>' : '') +
-      '<p class="muted">El firmado lo ves solo tú (lleva precios). Las partidas salen de los dos PDF: el orden y las fases de la lista de ejecución, y el importe de cada una del presupuesto. Con el importe se calcula cuánto pesa cada partida en la obra.</p>' +
+      '<p class="muted">Si el presupuesto tiene varias partes (obra y carpintería, por ejemplo), cada parte lleva su presupuesto firmado y su lista de ejecución.</p>' +
       listaPdf +
-      '<div style="margin-top:.8rem"><button class="btn" type="button" id="b-leer-part">' + (r.partidas.length ? 'Volver a leer las partidas de los PDF' : 'Leer las partidas de los PDF') + '</button> ' +
+      '<div><button class="btn" type="button" id="b-leer-part">' + (r.partidas.length ? 'Volver a leer las partidas de los PDF' : 'Leer las partidas de los PDF') + '</button> ' +
       '<button class="btn sec" type="button" id="b-pegar">Pegar el texto</button></div>' +
       '<div id="pegar" class="oculto"><label class="campo">Texto del presupuesto firmado</label><textarea id="t-firm" rows="5" placeholder="Abre el PDF, selecciona todo (Ctrl+A), copia y pega aquí"></textarea>' +
       '<label class="campo">Texto de la lista de ejecución (opcional)</label><textarea id="t-ejec" rows="5"></textarea><button class="btn peq" type="button" id="b-leer-texto" style="margin-top:.4rem">Leer el texto pegado</button></div>' +
@@ -1235,13 +1255,23 @@ function partidasUI(o) {
     box.innerHTML = html;
     $('b-cerrar-part').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
     $('b-pegar').onclick = function () { $('pegar').classList.toggle('oculto'); };
-    box.querySelector('.b-subir-pdf').onclick = function () {
-      var b = this, inp = $('pdf-archivo');
-      if (!inp.files || !inp.files[0]) return toast('Elige antes el PDF.');
-      b.disabled = true; b.textContent = 'Subiendo…';
-      leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: $('pdf-tipo').value, grupo: $('pdf-grupo').value, pdf: b64 }); })
-        .then(function () { toast('PDF guardado'); partidasUI(o); })
-        .catch(function (e) { b.disabled = false; b.textContent = 'Subir'; toast(e.mensaje || 'No se ha podido subir.'); });
+    Array.prototype.forEach.call(box.querySelectorAll('.b-pdf'), function (b) {
+      var inp = b.previousElementSibling;
+      b.onclick = function () { inp.click(); };
+      inp.onchange = function () {
+        if (!inp.files || !inp.files[0]) return;
+        b.disabled = true; b.textContent = 'Subiendo…';
+        leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: b.dataset.tipo, grupo: b.dataset.grupo, pdf: b64 }); })
+          .then(function () { toast('PDF guardado'); partidasUI(o); })
+          .catch(function (e) { b.disabled = false; b.textContent = 'Subir PDF'; toast(e.mensaje || 'No se ha podido subir.'); });
+      };
+    });
+    $('b-otra-parte').onclick = function () {
+      var g = (prompt('Nombre de la otra parte del presupuesto (por ejemplo: Carpintería, Cocina):', 'Carpintería') || '').trim();
+      if (!g) return;
+      estado.partesNuevas = estado.partesNuevas || {};
+      (estado.partesNuevas[o.dr] = estado.partesNuevas[o.dr] || []).push(g.slice(0, 30));
+      partidasUI(o);
     };
     var leer = function (b, datos) {
       b.disabled = true; var txt = b.textContent; b.textContent = 'Leyendo…';

@@ -116,3 +116,10 @@ El botón **"Presupuesto y partidas"** también está en cada lead de **Ventas y
 2. Si hay dos presupuestos, la app junta cada uno con su lista de la misma parte. Los códigos llevan delante la parte (OBR-01.01, CAR-01.01) para que no se mezclen.
 3. Pulsa **"Leer las partidas de los PDF"**, revisa y guarda.
 4. Cuando el cliente acepte, marca el lead como **Ganado**. La app te propone como importe la suma de las partidas (pon el que aceptó, con descuento si lo hubo). La obra nace con los PDF, ya movidos a su carpeta, y con las partidas.
+
+
+### Subir los PDF más fácil (versión 0.9.14)
+En el lead, pulsa **"Abrir"** y luego **"Presupuesto y partidas (PDF)"**, o pulsa directamente **"PDF y partidas"** en la fila del lead.
+- **Paso 1 · Sube los PDF**: cada parte (Obra, Carpintería…) tiene dos huecos: **1. Presupuesto firmado** y **2. Lista de ejecución**. Pulsa **"Subir PDF"** en el hueco que toque. Sale ✓ en verde cuando está subido y "Falta" en rojo si no.
+- **"+ Añadir otra parte"**: para un segundo presupuesto, por ejemplo Carpintería.
+- **Paso 2 · Saca las partidas**: **"Leer las partidas de los PDF"**, revisa y guarda.
