@@ -810,6 +810,8 @@ function formLead(l) {
     fechaVisita: '', fechaEnvio: '', importe: '', proxima: '', proximaFecha: '', motivo: '', observaciones: '' };
   var val = function (x) { return esc(x === '' || x === null || x === undefined || x === 0 ? '' : String(x)); };
   var euros = function (x) { return x ? eur(x).replace(/\s?€$/, '') : ''; };
+  var mRec = /^(.*?)\s*\((.*)\)\s*$/.exec(l.origen || '');
+  var origenBase = mRec ? mRec[1] : (l.origen || ''), quienRecomendo = mRec ? mRec[2] : '';
   var box = $('f-lead');
   box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" autocomplete="off">' +
     '<h2>' + (l.dr ? esc(l.dr) + ' · ' + esc(l.nombre) : 'Nuevo lead · ' + esc(v.siguiente)) + '</h2>' +
@@ -817,7 +819,9 @@ function formLead(l) {
     '<div class="dos"><div><label class="campo">Teléfono</label><input name="telefono" type="tel" maxlength="30" value="' + val(l.telefono) + '"></div>' +
     '<div><label class="campo">Correo</label><input name="email" type="email" maxlength="120" value="' + val(l.email) + '"></div></div>' +
     '<div class="dos"><div><label class="campo">Origen</label><select name="origen"><option value="">— Elige —</option>' +
-      v.listas.origenes.concat(l.origen && v.listas.origenes.indexOf(l.origen) === -1 ? [l.origen] : []).map(function (o) { return '<option' + (o === l.origen ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>' +
+      v.listas.origenes.concat(origenBase && v.listas.origenes.indexOf(origenBase) === -1 ? [origenBase] : []).map(function (o) { return '<option' + (o === origenBase ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' +
+      '<div id="c-origen-det" class="' + (origenBase === 'Recomendado' || origenBase === 'Otro' ? '' : 'oculto') + '"><label class="campo" id="l-origen-det">' + (origenBase === 'Otro' ? '¿De dónde viene?' : '¿Quién nos recomendó?') + '</label>' +
+      '<input name="origenDetalle" maxlength="50" placeholder="' + (origenBase === 'Otro' ? 'Ej.: Feria de Alicante' : 'Ej.: Antonio Pérez, cliente de 2025') + '" value="' + val(quienRecomendo) + '"></div></div>' +
     '<div><label class="campo">Obra / servicio</label><input name="servicio" maxlength="120" placeholder="Ej.: Baño, reforma integral" value="' + val(l.servicio) + '"></div></div>' +
     '<label class="campo">Zona / dirección</label><input name="zona" maxlength="160" value="' + val(l.zona) + '">' +
     '<div class="dos"><div><label class="campo">Estado</label><select name="estado">' +
@@ -846,10 +850,16 @@ function formLead(l) {
     ev.preventDefault();
     var b = fm.querySelector('button[type=submit]'); b.disabled = true;
     var d = { dr: l.dr || '' };
-    ['nombre', 'telefono', 'email', 'origen', 'servicio', 'zona', 'estado', 'valor', 'fechaVisita', 'fechaEnvio', 'importe', 'motivo', 'proxima', 'proximaFecha', 'observaciones']
+    ['nombre', 'telefono', 'email', 'origen', 'origenDetalle', 'servicio', 'zona', 'estado', 'valor', 'fechaVisita', 'fechaEnvio', 'importe', 'motivo', 'proxima', 'proximaFecha', 'observaciones']
       .forEach(function (k) { d[k] = fm[k].value; });
     api('guardarLead', d).then(function (r) { toast((l.dr ? 'Guardado ' : 'Creado ') + r.dr); abrir('ventas'); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+  };
+  fm.origen.onchange = function () {
+    var o = this.value, caja = $('c-origen-det');
+    caja.classList.toggle('oculto', o !== 'Recomendado' && o !== 'Otro');
+    $('l-origen-det').textContent = o === 'Otro' ? '¿De dónde viene?' : '¿Quién nos recomendó?';
+    fm.origenDetalle.placeholder = o === 'Otro' ? 'Ej.: Feria de Alicante' : 'Ej.: Antonio Pérez, cliente de 2025';
   };
   if ($('b-ganar')) $('b-ganar').onclick = function () {
     var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€ sin IVA):' + (l.totalPartidas ? '\nLas partidas que subiste suman ' + euros(l.totalPartidas) + ' (pon el importe con el descuento si lo hubo).' : ''),

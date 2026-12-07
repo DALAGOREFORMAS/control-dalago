@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1168,6 +1168,12 @@ function accGuardarObra_(u, d) {
 /* ------------------------------------------------------------------ */
 
 var ESTADOS_LEAD = ['Lead', 'Visita agendada', 'Visita hecha', 'Proyecto', 'Presupuesto enviado', 'En espera', 'Ganado', 'Perdido'];
+/** "Recomendado" u "Otro" + el detalle → "Recomendado (Nombre)", "Otro (Feria de Alicante)". */
+function origenLeadForm_(origen, detalle) {
+  var o = texto_(origen, 60).replace(/\s*\(.*\)\s*$/, '');
+  var q = texto_(detalle || '', 50).replace(/[()]/g, '');
+  return (o === 'Recomendado' || o === 'Otro') && q ? o + ' (' + q + ')' : o;
+}
 var ORIGENES_LEAD = ['Kubik', 'DAMI', 'Web / landing page', 'Recomendado', 'Instagram', 'Facebook', 'Google', 'Cliente anterior', 'Otro'];
 var MOTIVOS_PERDIDO = ['Precio', 'No contesta', 'Se va con otro', 'Lo deja para más adelante', 'No era viable', 'Otro'];
 var SEGUIMIENTO_DIAS = [2, 7, 15];   // llamadas tras enviar el presupuesto (regla de negocio)
@@ -1230,7 +1236,7 @@ function accVentas_() {
   var conVisita = leads.filter(function (l) { return l.fechaVisita && l.fechaVisita <= hoy; });
   var origenes = {};
   leads.forEach(function (l) {
-    var o = l.origen || 'Sin origen';
+    var o = String(l.origen || 'Sin origen').replace(/\s*\(.*\)\s*$/, '');   // "Recomendado (Juan)" cuenta como Recomendado
     origenes[o] = origenes[o] || { origen: o, total: 0, ganados: 0, perdidos: 0 };
     origenes[o].total++;
     if (l.estado === 'Ganado') origenes[o].ganados++;
@@ -1276,7 +1282,7 @@ function accGuardarLead_(u, d) {
     var n = Math.round(num_(v) * 100) / 100; if (!(n >= 0 && n < 100000000)) throw errorUsuario_('DATOS', 'Revisa ' + que + '.'); return n;
   };
   var datos = {
-    nombre: nombre, telefono: texto_(d.telefono, 30), email: texto_(d.email, 120), origen: texto_(d.origen, 60),
+    nombre: nombre, telefono: texto_(d.telefono, 30), email: texto_(d.email, 120), origen: origenLeadForm_(d.origen, d.origenDetalle),
     servicio: texto_(d.servicio, 120), zona: texto_(d.zona, 160), valor: euros(d.valor, 'el valor estimado'), estado: estado,
     fechaVisita: fecha(d.fechaVisita, 'visita'), fechaEnvio: fecha(d.fechaEnvio, 'envío del presupuesto'),
     importe: euros(d.importe, 'el importe del presupuesto'), proxima: texto_(d.proxima, 160),

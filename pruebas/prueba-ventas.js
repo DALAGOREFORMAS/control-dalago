@@ -123,4 +123,12 @@ const alf = v.leads.find((x) => x.nombre === 'Alfonso');
 assert.strictEqual(alf.valor, 60000); assert.strictEqual(alf.origen, 'Facebook');
 ok('lee los formularios de la web del correo: crea lead + cliente con teléfono, origen, zona y valor; ignora pruebas y no repite');
 
+{ const r1 = gas.llamar({}, 'guardarLead', { nombre: 'Recomendada', telefono: '611000111', origen: 'Recomendado', origenDetalle: 'Antonio Pérez', estado: 'Lead' });
+  assert.ok(r1.ok, JSON.stringify(r1));
+  const r2 = gas.llamar({}, 'guardarLead', { nombre: 'De feria', telefono: '611000222', origen: 'Otro', origenDetalle: 'Feria de Alicante', estado: 'Lead' });
+  const vv = gas.llamar({}, 'ventas', {}).datos;
+  assert.strictEqual(vv.leads.find((x) => x.dr === r1.datos.dr).origen, 'Recomendado (Antonio Pérez)');
+  assert.strictEqual(vv.leads.find((x) => x.dr === r2.datos.dr).origen, 'Otro (Feria de Alicante)');
+  assert.ok(vv.origenes.some((o) => o.origen === 'Recomendado') && !vv.origenes.some((o) => /\(/.test(o.origen)));
+  console.log('  ✓ origen "Recomendado (quién)" y "Otro (de dónde)"; en las cuentas por origen cuentan como Recomendado y Otro'); }
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

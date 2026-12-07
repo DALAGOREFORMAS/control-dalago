@@ -36,3 +36,7 @@ Los formularios de la web ("Lead LP Reformas Dalago" y "Nuevo presupuesto web") 
 **Desde una hoja:** botón **"Traer de una hoja"**, pega el enlace de la hoja y la fecha desde la que quieres traerlos. Si lo dejas vacío, usa la hoja antigua de leads.
 
 Después, en cada lead, pulsa **Editar** y ponlo en su etapa real (Visita agendada, Presupuesto enviado, Perdido con motivo…).
+
+
+## Quién nos recomendó (versión 0.9.10)
+Si en **Origen** eliges **Recomendado**, sale la casilla **"¿Quién nos recomendó?"**. Si eliges **Otro**, sale **"¿De dónde viene?"**. Se guarda como "Recomendado (Antonio Pérez)" u "Otro (Feria de Alicante)". En las cuentas por origen siguen contando como "Recomendado" y "Otro".
