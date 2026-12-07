@@ -24,3 +24,11 @@ Más detalle en **Todos-mis-dias-y-nominas.md**.
 - Arriba del todo tienes la barra azul ⏱. Al llegar a la obra pulsa **Fichar entrada**; al terminar, **Fichar salida**.
 - La hora la pone la app (no se puede cambiar desde el móvil).
 - Pon dos alarmas en tu móvil (entrada y salida) para no olvidarte. Si se te olvida, díselo a la Isa: ella lo corrige.
+
+
+## Las partidas de la obra (desde la versión 0.9.7)
+
+Cuando eliges la obra, salen sus **partidas** por fases. En las que hayas trabajado hoy, elige cómo las dejas:
+- **25 %**, **50 % · falta rematar**, **75 %** o **Terminada (100 %)**.
+- En las que no has tocado, deja "No he trabajado".
+Haz fotos del trabajo: el Edson las mira para aceptar tu %.

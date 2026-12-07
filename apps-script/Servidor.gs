@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.6 · Editar y quitar deudas y fijos en su sitio · cambios de la Isa arriba · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -111,6 +111,10 @@ var ESQUEMA = {
         ['fechaAprobado', 'Aprobado el', 'f'], ['ficha', 'Ficha técnica', 't'], ['notas', 'Notas', 't'],
         ['registro', 'Registrado el', 'fh'], ['usuario', 'Por', 't'], ['archivado', 'Archivado', 's']
       ],
+      Presupuestos: [
+        ['id', 'ID', 't'], ['dr', 'Código DR', 't'], ['tipo', 'Tipo', 't'], ['nombre', 'Archivo', 't'], ['url', 'Enlace', 't'],
+        ['fileId', 'ID del archivo', 't'], ['subido', 'Subido el', 'fh'], ['usuario', 'Subido por', 't'], ['archivado', 'Archivado', 's']
+      ],
       Encargos: [
         ['id', 'ID', 't'], ['fecha', 'Pedido el', 'fh'], ['dr', 'Código DR', 't'], ['cliente', 'Cliente', 't'],
         ['telefono', 'Teléfono', 't'], ['zona', 'Zona / dirección', 't'], ['servicio', 'Obra / servicio', 't'],
@@ -143,6 +147,16 @@ var ESQUEMA = {
         ['importe', 'Importe (€)', 'e'], ['estado', 'Estado', 't'],
         ['revisadoPor', 'Revisada por (ID)', 't'], ['revision', 'Revisada el', 'fh'],
         ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
+      ],
+      Partidas: [
+        ['id', 'ID', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'], ['fase', 'Fase', 't'], ['orden', 'Orden', 'n'],
+        ['descripcion', 'Partida', 't'], ['oficio', 'Oficio', 't'], ['cantidad', 'Cantidad', 't'], ['importe', 'Importe sin IVA (€)', 'e'],
+        ['peso', 'Peso en la obra (%)', 'n'], ['avance', 'Avance validado (%)', 'n'], ['actualizado', 'Actualizado', 'fh'], ['archivado', 'Archivado', 's']
+      ],
+      Avances: [
+        ['id', 'ID', 't'], ['fecha', 'Fecha', 'f'], ['parte', 'Parte', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'],
+        ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['porcentaje', 'Dice que va al (%)', 'n'], ['anterior', 'Antes (%)', 'n'],
+        ['estado', 'Estado', 't'], ['revisadoPor', 'Revisado por', 't'], ['revisado', 'Revisado el', 'fh']
       ],
       Partes: [
         ['id', 'ID', 't'], ['registro', 'Enviado el', 'fh'], ['fecha', 'Fecha del trabajo', 'f'], ['dr', 'Obra (DR)', 't'],
@@ -195,7 +209,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -223,6 +237,13 @@ var ACCIONES = {
   rrhh:          { roles: ['FINANCIERO'] },
   facturaPreparada: { roles: ['FINANCIERO'] },
   validarCierre: { roles: ['PRODUCCION'] },
+  subirPresupuesto: { roles: [] },            // solo Fernando
+  presupuestoObra: { roles: [] },
+  leerPartidas:  { roles: [] },
+  guardarPartidas: { roles: [] },
+  partidasParte: { roles: ['OPERARIO', 'PRODUCCION'] },   // sin precios
+  avancesPorValidar: { roles: ['PRODUCCION'] },
+  validarAvance: { roles: ['PRODUCCION'] },
   cierres:       { roles: ['PRODUCCION'] },
   guardarCompra: { roles: ['PRODUCCION'] },
   comprasTodas:  { roles: ['FINANCIERO'] },
@@ -315,7 +336,9 @@ function llamar(ctx, accion, datos) {
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
-      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
+    leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
+    avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -1597,6 +1620,7 @@ function accGuardarParte_(u, d) {
   var fotos = Array.isArray(d.fotos) ? d.fotos : [];
   if (fotos.length > MAX_FOTOS_PARTE) throw errorUsuario_('DATOS', 'Máximo ' + MAX_FOTOS_PARTE + ' fotos por parte.');
   if (cierre && fotos.length < 2) throw errorUsuario_('DATOS', 'El parte de cierre necesita al menos 2 fotos del trabajo terminado.');
+  revisarAvances_(String(d.dr || ''), d.avances);
   var blobs = fotos.map(function (b64) {
     if (typeof b64 !== 'string' || b64.length > 8000000) throw errorUsuario_('DATOS', 'Una foto es demasiado grande.');
     var bytes;
@@ -1621,7 +1645,8 @@ function accGuardarParte_(u, d) {
     anadir_('produccion', 'Partes', { id: id, registro: new Date(), fecha: fecha, dr: obra.dr, usuario: u.id, nombre: u.nombre,
       horas: horas, trabajo: trabajo, numFotos: urls.length, fotos: urls.join(' '), cierre: cierre ? 'Sí' : 'No', facturado: 'No', archivado: 'No' });
     registrar_(u.id, cierre ? 'Parte de cierre' : 'Parte diario', id + ' · ' + obra.dr);
-    return { id: id };
+    var nAv = apuntarAvances_(u, obra.dr, id, fecha, d.avances);
+    return { id: id, avances: nAv };
   } finally { lock.releaseLock(); }
 }
 
@@ -2120,6 +2145,296 @@ function accValidarCierre_(u, d) {
     actualizarFila_('produccion', 'Partes', p._fila, { facturado: ok ? 'Validado' : 'Rechazado' });
     registrar_(u.id, ok ? 'Cierre validado' : 'Cierre rechazado', p.id + ' · ' + p.dr);
     return { id: p.id, estado: ok ? 'Validado' : 'Rechazado' };
+  } finally { lock.releaseLock(); }
+}
+
+/* ================================================================== */
+/* PRESUPUESTO Y PARTIDAS: el avance de la obra sale de los partes     */
+/* ================================================================== */
+var PORCENTAJES_PARTIDA = [25, 50, 75, 100];
+var TIPOS_PRESUPUESTO = { firmado: 'Presupuesto firmado (con precios)', ejecucion: 'Lista de ejecución (sin precios)' };
+
+/** Fernando sube el PDF del presupuesto firmado o el de la lista de ejecución. Se guarda en la carpeta de la obra. */
+function accSubirPresupuesto_(u, d) {
+  var o = obraExiste_(d.dr);
+  if (!TIPOS_PRESUPUESTO[d.tipo]) throw errorUsuario_('DATOS', 'Elige qué PDF es.');
+  var a = archivoSubido_(d.pdf, false, 15);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var carpeta = subcarpeta_(carpetaObra_(o), 'Presupuesto');
+    var nombre = o.dr + '_' + (d.tipo === 'firmado' ? 'presupuesto_firmado' : 'lista_ejecucion') + '_' + iso_(new Date()) + '.pdf';
+    var f = carpeta.createFile(Utilities.newBlob(a.bytes, 'application/pdf', nombre));
+    // el anterior del mismo tipo queda archivado (no se borra)
+    leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === o.dr && x.tipo === d.tipo && !siNo_(x.archivado); })
+      .forEach(function (x) { actualizarFila_('ventas', 'Presupuestos', x._fila, { archivado: 'Sí' }); });
+    var id = 'PR-' + ('0000' + hoja_('ventas', 'Presupuestos').getLastRow()).slice(-5);
+    anadir_('ventas', 'Presupuestos', { id: id, dr: o.dr, tipo: d.tipo, nombre: nombre, url: f.getUrl(), fileId: f.getId(),
+      subido: new Date(), usuario: u.nombre, archivado: 'No' });
+    registrar_(u.id, 'PDF de presupuesto', id + ' · ' + o.dr);
+    return { id: id, url: f.getUrl() };
+  } finally { lock.releaseLock(); }
+}
+
+function pdfsObra_(dr) {
+  var r = {};
+  leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === dr && !siNo_(x.archivado); })
+    .forEach(function (x) { r[x.tipo] = { nombre: x.nombre, url: x.url, fileId: x.fileId, subido: fmtFecha_(x.subido) }; });
+  return r;
+}
+
+/** Ejecútala UNA vez desde el editor tras pegar appsscript.json: pide los permisos nuevos (leer PDF con Drive y Documentos). No cambia nada. */
+function autorizarLecturaPdf() {
+  DocumentApp.getActiveDocument;  // pide el permiso de Documentos
+  if (typeof Drive === 'undefined') throw new Error('Falta el servicio Drive API: revisa que has pegado appsscript.json entero.');
+  Drive.About.get({ fields: 'user' });
+  Logger.log('Listo: la app ya puede leer los PDF de los presupuestos.');
+}
+
+function partidasDe_(dr) {
+  return leer_('produccion', 'Partidas').filter(function (p) { return p.dr === dr && !siNo_(p.archivado); })
+    .sort(function (a, b) { return num_(a.orden) - num_(b.orden); });
+}
+
+/** Avance de la obra: suma de (peso de cada partida × su avance validado). */
+function avanceDePartidas_(partidas) {
+  var t = 0, peso = 0;
+  partidas.forEach(function (p) { peso += num_(p.peso); t += num_(p.peso) * num_(p.avance) / 100; });
+  return peso > 0 ? Math.round(t / peso * 1000) / 10 : null;
+}
+
+/** Ficha de presupuesto y partidas de una obra (solo Fernando: lleva importes). */
+function accPresupuestoObra_(u, d) {
+  var o = obraExiste_(d.dr);
+  var pend = {};
+  leer_('produccion', 'Avances').filter(function (a) { return a.dr === o.dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = true; });
+  var partidas = partidasDe_(o.dr).map(function (p) {
+    return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, cantidad: p.cantidad,
+      importe: num_(p.importe), peso: num_(p.peso), avance: num_(p.avance), pendiente: !!pend[p.codigo] };
+  });
+  return { dr: o.dr, pdfs: pdfsObra_(o.dr), partidas: partidas, avance: avanceDePartidas_(partidas),
+    total: Math.round(partidas.reduce(function (t, p) { return t + p.importe; }, 0) * 100) / 100 };
+}
+
+/** Saca el texto de un PDF convirtiéndolo un momento en documento de Google (gratis, dentro de Drive). */
+function textoDePdf_(fileId) {
+  if (typeof Drive === 'undefined') throw errorUsuario_('DATOS', 'Falta activar el servicio "Drive API" en el editor. Mientras, usa "Pegar el texto".');
+  var copia = Drive.Files.copy({ name: 'lectura-temporal-control-dalago', mimeType: MimeType.GOOGLE_DOCS }, fileId);
+  try { return DocumentApp.openById(copia.id).getBody().getText(); }
+  finally { try { DriveApp.getFileById(copia.id).setTrashed(true); } catch (e) { /* copia temporal */ } }
+}
+
+var RE_UNIDAD = '(?:m²|m2|m³|m3|ml|m|Ud|ud|uds|Uds|u|kg|h|pa|PA|l)';
+var RE_NUM = '(\\d{1,3}(?:\\.\\d{3})*(?:,\\d+)?|\\d+(?:,\\d+)?)';
+
+/** Lee las partidas del presupuesto firmado: código, título e importe (cantidad × precio). */
+function partidasDePresupuesto_(texto) {
+  var t = String(texto || '').replace(/\r/g, '').replace(/\\\./g, '.');
+  var re = /^[ \t]*(\d{2}\.\d{2})[ \t]+([A-Za-zÁÉÍÓÚÑÜáéíóúñü¿(][^\n]*)$/gm, m, marcas = [];
+  while ((m = re.exec(t))) marcas.push({ codigo: m[1], titulo: m[2], desde: m.index, fin: re.lastIndex });
+  var reMed = new RegExp('(?:^|\\s)' + RE_UNIDAD + '\\s+' + RE_NUM + '\\s+' + RE_NUM + '\\s+' + RE_NUM + '(?=\\s|$)');
+  var vistas = {};
+  return marcas.map(function (k, i) {
+    var trozo = t.slice(k.desde, i + 1 < marcas.length ? marcas[i + 1].desde : t.length);
+    var x = reMed.exec(trozo);
+    var importe = '', cantidad = '';
+    if (x) {
+      var c = num_(x[1]), pr = num_(x[2]), im = num_(x[3]);
+      if (Math.abs(c * pr - im) <= Math.max(1, im * 0.02)) { importe = im; cantidad = x[1] + ' ' + x[0].trim().split(/\s+/)[0]; }
+    }
+    var titulo = k.titulo.split(/\s{2,}/)[0].replace(/\s*·\s*a confirmar.*$/i, '').trim();
+    if (x && titulo.indexOf(x[0].trim()) > 0) titulo = titulo.slice(0, titulo.indexOf(x[0].trim())).trim();
+    return { codigo: k.codigo, descripcion: titulo.slice(0, 160), importe: importe, cantidad: cantidad };
+  }).filter(function (p) { if (vistas[p.codigo]) return false; vistas[p.codigo] = true; return true; });
+}
+
+var RE_OFICIOS = /\s+((?:Albañil|Fontanero|Electricista|Pladurista|Alicatador|Solador|Pintor|Carpintero|Mamparista|Cristalero|Escayolista|Cerrajero|Limpieza|Peón|Instalador)(?:\s*\/\s*[A-Za-zÁÉÍÓÚáéíóúñ]+)?)$/i;
+
+/** Lee la lista de ejecución: fases y partidas (sin precios), en el orden de trabajo. */
+function partidasDeEjecucion_(texto) {
+  var t = String(texto || '').replace(/\r/g, '').replace(/\\\./g, '.').replace(/\\\[ ?\\\]/g, '[ ]');
+  var lineas = t.split('\n'), fase = '', orden = 0, res = [], vistas = {};
+  lineas.forEach(function (l) {
+    var f = /^\s*(\d{1,2})\.\s+([A-ZÁÉÍÓÚÑ][^\[\]]{2,60})$/.exec(l);
+    if (f && !/^\s*\d{2}\.\d{2}/.test(l)) { fase = f[1] + '. ' + f[2].trim(); return; }
+    var m = /^\s*(?:\[\s*\]|☐|□|•|-)?\s*(\d{2}\.\d{2})\s+(.+)$/.exec(l);
+    if (!m || vistas[m[1]]) return;
+    var resto = m[2].trim(), cantidad = '';
+    var q = new RegExp('\\s+' + RE_NUM + '\\s*(' + RE_UNIDAD + ')\\s*$').exec(resto);
+    if (q) { cantidad = q[1] + ' ' + q[2]; resto = resto.slice(0, q.index).trim(); }
+    var of = RE_OFICIOS.exec(resto), oficio = '';
+    if (of) { oficio = of[1]; resto = resto.slice(0, of.index).trim(); }
+    vistas[m[1]] = true;
+    res.push({ codigo: m[1], fase: fase, orden: ++orden, descripcion: resto.slice(0, 160), oficio: oficio, cantidad: cantidad });
+  });
+  return res;
+}
+
+/** Junta las dos listas: orden y fases de la ejecución, importes del presupuesto firmado. Devuelve una propuesta para revisar. */
+function unirPartidas_(firmado, ejecucion) {
+  var porCodigo = {}; firmado.forEach(function (p) { porCodigo[p.codigo] = p; });
+  var avisos = [], lista;
+  if (ejecucion.length) {
+    lista = ejecucion.map(function (e) {
+      var f = porCodigo[e.codigo];
+      if (!f) avisos.push(e.codigo + ' está en la lista de ejecución pero no en el presupuesto: ponle el importe.');
+      return { codigo: e.codigo, fase: e.fase, descripcion: e.descripcion || (f ? f.descripcion : ''), oficio: e.oficio,
+        cantidad: e.cantidad || (f ? f.cantidad : ''), importe: f && f.importe !== '' ? f.importe : '' };
+    });
+    var enEjec = {}; ejecucion.forEach(function (e) { enEjec[e.codigo] = true; });
+    firmado.filter(function (f) { return !enEjec[f.codigo]; }).forEach(function (f) {
+      avisos.push(f.codigo + ' está en el presupuesto pero no en la lista de ejecución.');
+      lista.push({ codigo: f.codigo, fase: 'Solo en el presupuesto', descripcion: f.descripcion, oficio: '', cantidad: f.cantidad, importe: f.importe });
+    });
+  } else {
+    lista = firmado.map(function (f) { return { codigo: f.codigo, fase: 'Capítulo ' + f.codigo.slice(0, 2), descripcion: f.descripcion, oficio: '', cantidad: f.cantidad, importe: f.importe }; });
+  }
+  lista.forEach(function (p) { if (p.importe === '' && porCodigo[p.codigo]) avisos.push(p.codigo + ': no he podido leer el importe.'); });
+  return { partidas: lista, avisos: avisos };
+}
+
+/** Lee los PDF de la obra (o el texto pegado) y propone las partidas con su peso. No guarda nada. */
+function accLeerPartidas_(u, d) {
+  var o = obraExiste_(d.dr);
+  // texto pegado: se conservan los saltos de línea (cada partida va en su línea); solo se lee, nunca se ejecuta
+  var limpio = function (v) { return String(v || '').slice(0, 200000).replace(/\r/g, '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').trim(); };
+  var txtF = limpio(d.textoFirmado), txtE = limpio(d.textoEjecucion);
+  if (!txtF && !txtE) {
+    var pdfs = pdfsObra_(o.dr);
+    if (!pdfs.firmado && !pdfs.ejecucion) throw errorUsuario_('DATOS', 'Sube antes el PDF del presupuesto firmado (y, si la tienes, la lista de ejecución).');
+    if (pdfs.firmado) txtF = textoDePdf_(pdfs.firmado.fileId);
+    if (pdfs.ejecucion) txtE = textoDePdf_(pdfs.ejecucion.fileId);
+  }
+  var r = unirPartidas_(partidasDePresupuesto_(txtF), partidasDeEjecucion_(txtE));
+  if (!r.partidas.length) throw errorUsuario_('DATOS', 'No he encontrado partidas con código (01.01, 01.02…). Prueba con "Pegar el texto".');
+  return r;
+}
+
+/** Guarda las partidas revisadas por Fernando. Si ya había, se archivan y se conserva el avance de las que siguen. */
+function accGuardarPartidas_(u, d) {
+  var o = obraExiste_(d.dr);
+  var lista = Array.isArray(d.partidas) ? d.partidas.slice(0, 400) : [];
+  if (!lista.length) throw errorUsuario_('DATOS', 'No hay partidas que guardar.');
+  var vistas = {};
+  lista = lista.map(function (p, i) {
+    var codigo = texto_(p.codigo, 12);
+    if (!/^\d{1,3}(\.\d{1,3}){0,2}$/.test(codigo)) throw errorUsuario_('DATOS', 'La partida ' + (i + 1) + ' no tiene un código válido (ej.: 01.02).');
+    if (vistas[codigo]) throw errorUsuario_('DATOS', 'El código ' + codigo + ' está repetido.');
+    vistas[codigo] = true;
+    var imp = Math.round(num_(p.importe) * 100) / 100;
+    if (!(imp >= 0 && imp < 10000000)) throw errorUsuario_('DATOS', 'Revisa el importe de ' + codigo + '.');
+    var desc = texto_(p.descripcion, 160);
+    if (desc.length < 2) throw errorUsuario_('DATOS', 'Falta la descripción de ' + codigo + '.');
+    return { codigo: codigo, fase: texto_(p.fase, 80), descripcion: desc, oficio: texto_(p.oficio, 40), cantidad: texto_(p.cantidad, 30), importe: imp };
+  });
+  var total = lista.reduce(function (t, p) { return t + p.importe; }, 0);
+  if (!(total > 0)) throw errorUsuario_('DATOS', 'Pon el importe de las partidas: sin importes no se puede calcular el peso.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var antes = {};
+    partidasDe_(o.dr).forEach(function (p) { antes[p.codigo] = num_(p.avance); actualizarFila_('produccion', 'Partidas', p._fila, { archivado: 'Sí' }); });
+    var n = hoja_('produccion', 'Partidas').getLastRow();
+    lista.forEach(function (p, i) {
+      anadir_('produccion', 'Partidas', { id: 'PA-' + ('00000' + (n + i)).slice(-6), dr: o.dr, codigo: p.codigo, fase: p.fase, orden: i + 1,
+        descripcion: p.descripcion, oficio: p.oficio, cantidad: p.cantidad, importe: p.importe,
+        peso: Math.round(p.importe / total * 10000) / 100, avance: antes[p.codigo] || 0, actualizado: new Date(), archivado: 'No' });
+    });
+    recalcularAvanceObra_(o.dr);
+    registrar_(u.id, 'Partidas guardadas', o.dr + ' · ' + lista.length);
+    return { partidas: lista.length, total: Math.round(total * 100) / 100 };
+  } finally { lock.releaseLock(); }
+}
+
+/** El % de la ficha de obra pasa a ser el calculado con las partidas. */
+function recalcularAvanceObra_(dr) {
+  var av = avanceDePartidas_(partidasDe_(dr));
+  if (av === null) return null;
+  var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === dr && !siNo_(x.archivado); })[0];
+  if (o) actualizarFila_('ventas', 'Obras', o._fila, { avance: Math.round(av) });
+  return av;
+}
+
+/** Partidas para el parte diario: sin importes ni pesos. */
+function accPartidasParte_(u, d) {
+  var dr = String(d.dr || '');
+  if (!obrasActivas_().some(function (o) { return o.dr === dr; })) throw errorUsuario_('DATOS', 'Elige la obra.');
+  var pend = {};
+  leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; })
+    .forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
+  return { partidas: partidasDe_(dr).map(function (p) {
+    return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0 };
+  }), porcentajes: PORCENTAJES_PARTIDA };
+}
+
+function revisarAvances_(dr, avances) {
+  if (avances === undefined || avances === null) return;
+  if (!Array.isArray(avances) || avances.length > 60) throw errorUsuario_('DATOS', 'Revisa las partidas marcadas.');
+  if (!avances.length) return;
+  var partidas = {}; partidasDe_(dr).forEach(function (p) { partidas[p.codigo] = p; });
+  avances.forEach(function (a) {
+    var p = partidas[String(a && a.codigo || '')];
+    if (!p) throw errorUsuario_('DATOS', 'Una de las partidas ya no está en la obra. Vuelve a abrir el parte.');
+    var pct = Number(a.porcentaje);
+    if (PORCENTAJES_PARTIDA.indexOf(pct) === -1) throw errorUsuario_('DATOS', 'El avance de ' + p.codigo + ' debe ser 25, 50, 75 o 100 %.');
+    if (pct <= num_(p.avance)) throw errorUsuario_('DATOS', p.codigo + ' ya estaba al ' + num_(p.avance) + ' %.');
+  });
+}
+
+function apuntarAvances_(u, dr, parteId, fecha, avances) {
+  if (!Array.isArray(avances) || !avances.length) return 0;
+  var partidas = {}; partidasDe_(dr).forEach(function (p) { partidas[p.codigo] = p; });
+  var n = hoja_('produccion', 'Avances').getLastRow();
+  avances.forEach(function (a, i) {
+    var p = partidas[a.codigo];
+    anadir_('produccion', 'Avances', { id: 'AV-' + ('00000' + (n + i)).slice(-6), fecha: fecha, parte: parteId, dr: dr, codigo: p.codigo,
+      usuario: u.id, nombre: u.nombre, porcentaje: Number(a.porcentaje), anterior: num_(p.avance), estado: 'Pendiente', revisadoPor: '', revisado: '' });
+  });
+  return avances.length;
+}
+
+/** Lo que el Edson tiene que revisar: el % que dicen los operarios, con las fotos de su parte. */
+function accAvancesPorValidar_() {
+  var partes = {}; leer_('produccion', 'Partes').forEach(function (p) { partes[p.id] = p; });
+  var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
+  var desc = {}; leer_('produccion', 'Partidas').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) { desc[p.dr + '|' + p.codigo] = p; });
+  var grupos = {};
+  leer_('produccion', 'Avances').filter(function (a) { return a.estado === 'Pendiente'; }).forEach(function (a) {
+    var g = grupos[a.parte];
+    if (!g) {
+      var pt = partes[a.parte] || {}, o = obras[a.dr] || {};
+      g = grupos[a.parte] = { parte: a.parte, dr: a.dr, obra: o.dr ? nombreCortoObra_(o) : a.dr, quien: a.nombre, fecha: fmtFecha_(a.fecha),
+        trabajo: pt.trabajo || '', fotos: String(pt.fotos || '').split(' ').filter(String), avances: [] };
+    }
+    var p = desc[a.dr + '|' + a.codigo] || {};
+    g.avances.push({ id: a.id, codigo: a.codigo, descripcion: p.descripcion || '', fase: p.fase || '', antes: num_(a.anterior), ahora: num_(a.porcentaje) });
+  });
+  return { grupos: Object.keys(grupos).map(function (k) { return grupos[k]; }) };
+}
+
+/** El Edson (o Fernando) acepta o rechaza el % de una partida. Si acepta, sube el avance de la obra. */
+function accValidarAvance_(u, d) {
+  var ids = Array.isArray(d.ids) ? d.ids.slice(0, 60).map(function (x) { return texto_(x, 20); }) : [];
+  if (!ids.length) throw errorUsuario_('DATOS', 'No hay nada que validar.');
+  var ok = d.validar === true;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var obrasTocadas = {};
+    ids.forEach(function (id) {
+      var a = buscarPorId_('produccion', 'Avances', id);
+      if (!a || a.estado !== 'Pendiente') return;
+      actualizarFila_('produccion', 'Avances', a._fila, { estado: ok ? 'Aceptado' : 'Rechazado', revisadoPor: u.nombre, revisado: new Date() });
+      if (ok) {
+        var p = partidasDe_(a.dr).filter(function (x) { return x.codigo === a.codigo; })[0];
+        if (p && num_(a.porcentaje) > num_(p.avance)) actualizarFila_('produccion', 'Partidas', p._fila, { avance: num_(a.porcentaje), actualizado: new Date() });
+        obrasTocadas[a.dr] = true;
+      }
+    });
+    var avance = {};
+    Object.keys(obrasTocadas).forEach(function (dr) { avance[dr] = recalcularAvanceObra_(dr); });
+    registrar_(u.id, ok ? 'Avance aceptado' : 'Avance rechazado', ids.join(', '));
+    return { avance: avance };
   } finally { lock.releaseLock(); }
 }
 

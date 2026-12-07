@@ -44,3 +44,8 @@ Abajo verás **Mis últimas compras**: *Pendiente de revisar* (la oficina aún n
 - Mira las fotos. Si está terminado de verdad, pulsa **Terminado: se puede facturar** y le llega a la Isa para preparar la factura.
 - Si falta algo, pulsa **Falta algo**: el operario tendrá que mandar otro parte de cierre cuando lo acabe.
 - Solo tú (o Fernando) podéis dar una obra por terminada para facturar.
+
+
+## Avance de partidas por revisar (desde la versión 0.9.7)
+
+Arriba de "Nueva compra" te salen los partes con el **% que dice cada operario** en cada partida. Abre las fotos y pulsa **Sí** si el trabajo está así, o **No** si no. Con **"Sí a todo este parte"** aceptas todas las de ese parte. Solo lo que aceptas cuenta para el avance de la obra.

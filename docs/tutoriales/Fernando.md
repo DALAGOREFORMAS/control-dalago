@@ -93,3 +93,12 @@ En **Ventas y leads**, cada lead tiene el botón **"Pedir a la Fabíola"**. Escr
 - Ella solo ve el nombre, teléfono, zona, servicio y lo que le escribes. No entra en Ventas.
 - Lo verás en la tarjeta **"Encargos a la Fabíola"**: Pendiente, En curso o Hecho, con su respuesta y un enlace a los planos o al presupuesto en Drive.
 - Cuando lo termina, o si se le pasa la fecha, te sale en "Hoy necesita acción".
+
+
+## Presupuesto en PDF y partidas (desde la versión 0.9.7)
+
+En **Ventas aprobadas**, cada obra tiene el botón **"Presupuesto y partidas"**:
+1. Sube el **presupuesto firmado** (PDF con precios; solo lo ves tú) y la **lista de ejecución** (PDF sin precios). Se guardan en la carpeta de la obra, en "Presupuesto".
+2. Pulsa **"Leer las partidas de los PDF"**. La app saca cada partida con su código (01.01, 02.03…), la fase y el oficio de la lista de ejecución, y el importe del presupuesto. Si un PDF no se deja leer, usa **"Pegar el texto"**.
+3. Revisa la tabla (te avisa si una partida está en un PDF y no en el otro) y pulsa **"Guardar partidas"**. Cada partida pesa en la obra lo que vale: su importe sobre el total.
+4. Los operarios, en su parte diario, dicen cómo dejan cada partida (25, 50 —falta rematar—, 75 o 100 %). El Edson lo acepta o lo rechaza mirando las fotos. Solo lo aceptado sube el **% de avance de la obra**, que se calcula solo y se apunta en la ficha.

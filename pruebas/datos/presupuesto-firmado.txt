@@ -1,0 +1,75 @@
+Presupuesto DR-EJ-9 Cliente de prueba - Reforma de dos baños
+PRESUPUESTO N.º DR-EJ-9 Fecha: 6 de diciembre de 2026
+Código Descripción Ud Cant. Precio (€) Importe (€)
+
+01 BAÑO SUITE · DEMOLICIONES Y ALBAÑILERÍA
+
+01.01 Picado de alicatado de paredes
+
+Picado del alicatado existente en todas las paredes del baño hasta dejar el soporte listo para alicatar de nuevo.
+
+m² 21,70 11,40 247,38
+
+01.02 Levantado de pavimento
+
+Levantado del suelo existente y de su capa de agarre.
+
+m² 5,08 13,20 67,06
+
+01.03 Retirada de sanitarios
+
+Desmontaje y retirada del plato de ducha con su mampara, inodoro, bidé y mueble de lavabo.
+
+Ud 1 144,65 144,65
+
+Subtotal capítulo 01 — Baño suite · demoliciones y albañilería 459,09
+
+07 BAÑO SUITE · ALICATADO Y SOLADO
+
+07.01 Alicatado de paredes hasta techo
+
+Alicatado de paredes con porcelánico de gama media hasta el falso techo.
+
+m² 21,70 50,40 1.093,68
+
+07.02 Solado porcelánico antideslizante
+
+m² 5,08 54,25 275,59
+
+10 DORMITORIO · PINTURA
+
+10.01 Protección
+
+Protección de suelo, muebles y carpinterías.
+
+Ud 1 54,25 54,25
+
+10.04 Pintura de techo y falso techo del baño · a confirmar Pintura plástica en el techo del dormitorio (9,00 m²) y pintura antihumedad en el falso techo del baño (5,08 m²), dos manos.
+
+m² 14,08 10,20 143,62
+
+11.03 Retirada de plato e inodoro y desmontaje del mueble
+
+Ud 1 108,75 108,75
+
+13.01 Plato de resina 120 × 80
+
+Suministro e instalación de plato de ducha de resina antideslizante de 120 × 80 cm.
+
+Ud 1 384,85 384,85
+
+13.03 Mampara en L
+
+Ud 1 504,35 504,35
+
+16.01 Limpieza final de obra
+
+Ud 1 180,25 180,25
+
+Resumen económico
+
+01 Baño suite · demoliciones y albañilería 459,09 €
+
+Base imponible (sin IVA)
+15.070,81 €
+IVA 10 % 1.507,08 €

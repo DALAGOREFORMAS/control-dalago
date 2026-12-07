@@ -71,6 +71,10 @@
 
   /* Listas */
   .item { border-top: 1px solid var(--borde); padding: .7rem 0; }
+  details.fase { border: 1px solid var(--borde); border-radius: 8px; padding: .4rem .6rem; margin: .4rem 0; }
+  details.fase summary { cursor: pointer; padding: .3rem 0; }
+  .partida { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--borde); }
+  .partida select { max-width: 11rem; }
   .item.cambiado { background: #FFF6DB; border-left: 4px solid #E0A100; padding-left: .6rem; }
   .aviso-cambio { margin-top: .4rem; font-size: .9rem; color: #6B4A00; }
   .item:first-child { border-top: none; }
@@ -951,7 +955,8 @@ function pObras(c) {
               '<br><span class="muted">' + o.costes.horas + ' h</span></td><td class="num ' + (o.margen.pctMargen === null ? '' : o.margen.pctMargen < 0 ? 'txt-rojo' : o.margen.pctMargen < 10 ? '' : 'txt-verde') + '">' +
               (o.margen.margenPrevisto === null ? '—' : eur0(o.margen.margenPrevisto) + '<br><span class="muted">' + String(o.margen.pctMargen).replace('.', ',') + ' %</span>') + '</td>' : '') +
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
-              '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button></td></tr>';
+              '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button>' +
+              (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
     if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
@@ -959,6 +964,9 @@ function pObras(c) {
     if ($('b-nueva-obra')) $('b-nueva-obra').onclick = function () { fichaObra(null); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-dr]'), function (b) {
       b.onclick = function () { fichaObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.dr; })[0]); };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-part]'), function (b) {
+      b.onclick = function () { partidasUI(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.part; })[0]); };
     });
     Array.prototype.forEach.call(c.querySelectorAll('button[data-proy]'), function (b) {
       b.onclick = function () { proyectoObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.proy; })[0]); };
@@ -980,6 +988,7 @@ function pParte(c) {
       '<label class="campo">5. Fotos del trabajo <span class="muted">(máximo 6)</span></label>' +
       '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
       '<div id="p-fotos" class="fotos"></div>' +
+      '<div id="p-partidas"></div>' +
       '<label class="opcion" style="margin-top:.8rem"><input type="checkbox" name="cierre"> <strong>Parte de cierre</strong>: el trabajo está terminado (mínimo 2 fotos)</label>' +
       '<button class="btn grande" style="margin-top:1.2rem" type="submit">Enviar parte</button>' +
     '</form></div>' +
@@ -998,14 +1007,17 @@ function pParte(c) {
     });
   };
   $('b-pedir').onclick = function () { estado.abrirPedir = true; abrir('personal'); };
+  $('f-parte').dr.onchange = function () { partidasEnParte($('p-partidas'), this.value); };
   $('f-parte').onsubmit = function (ev) {
     ev.preventDefault(); var f = ev.target;
     if (!f.dr.value) return toast('Elige la obra.');
     if (f.cierre.checked && estado.fotosParte.length < 2) return toast('El parte de cierre necesita al menos 2 fotos.');
     var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Enviando…';
+    var avances = Array.prototype.filter.call(document.querySelectorAll('#p-partidas select'), function (x) { return x.value; })
+      .map(function (x) { return { codigo: x.dataset.codigo, porcentaje: Number(x.value) }; });
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, horas: f.horas.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
-      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }) })
-      .then(function () { toast('Parte enviado. ¡Gracias!'); abrir('parte'); })
+      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances })
+      .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
   };
   api('misPartes').then(function (r) {
@@ -1014,6 +1026,159 @@ function pParte(c) {
         '<div class="muted">' + esc(p.trabajo) + ' · ' + p.numFotos + ' foto(s)</div></div>';
     }).join('') : '<p class="muted">Todavía no has enviado partes.</p>';
   }).catch(function (e) { $('mis-partes').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
+}
+
+/* ===================== PARTIDAS: el avance de la obra sale de los partes ===================== */
+function agruparPorFase(lista) {
+  var orden = [], g = {};
+  lista.forEach(function (p) { var f = p.fase || 'Sin fase'; if (!g[f]) { g[f] = []; orden.push(f); } g[f].push(p); });
+  return orden.map(function (f) { return { fase: f, partidas: g[f] }; });
+}
+
+/** En el parte diario: el operario dice cómo deja cada partida en la que ha trabajado (sin precios). */
+function partidasEnParte(cont, dr) {
+  cont.innerHTML = '';
+  if (!dr) return;
+  cont.innerHTML = '<p class="muted"><span class="girando oscuro"></span> Cargando partidas…</p>';
+  api('partidasParte', { dr: dr }).then(function (r) {
+    var abiertas = r.partidas.filter(function (p) { return p.avance < 100; });
+    if (!r.partidas.length) { cont.innerHTML = ''; return; }
+    var primeraFase = (abiertas[0] || {}).fase;
+    cont.innerHTML = '<label class="campo">6. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
+      (abiertas.length ? agruparPorFase(abiertas).map(function (g) {
+        return '<details class="fase"' + (g.fase === primeraFase ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
+          g.partidas.map(function (p) {
+            var desde = Math.max(p.avance, p.pendiente);
+            return '<div class="partida"><div><strong>' + esc(p.codigo) + '</strong> ' + esc(p.descripcion) + (p.oficio ? ' <span class="muted">· ' + esc(p.oficio) + '</span>' : '') +
+              '<div class="muted">Va al ' + p.avance + ' %' + (p.pendiente ? ' · pendiente del Edson: ' + p.pendiente + ' %' : '') + '</div></div>' +
+              '<select data-codigo="' + esc(p.codigo) + '" aria-label="Avance de ' + esc(p.codigo) + '"><option value="">No he trabajado</option>' +
+              r.porcentajes.filter(function (x) { return x > desde; }).map(function (x) { return '<option value="' + x + '">' + (x === 100 ? 'Terminada (100 %)' : x === 50 ? '50 % · falta rematar' : x + ' %') + '</option>'; }).join('') +
+              '</select></div>';
+          }).join('') + '</details>';
+      }).join('') : '<p class="muted">Todas las partidas de esta obra están terminadas.</p>');
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
+/** El Edson acepta o rechaza el % que dicen los operarios, mirando las fotos de su parte. */
+function avancesPorValidar(cont) {
+  if (!cont) return;
+  api('avancesPorValidar').then(function (r) {
+    if (!r.grupos.length) { cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div class="tarjeta" style="border:2px solid var(--azul)"><h2>Avance de partidas por revisar</h2>' +
+      '<p class="muted">Mira las fotos del parte. Si el trabajo está como dicen, pulsa "Sí"; si no, "No". Solo cuenta para el avance de la obra lo que aceptas.</p>' +
+      r.grupos.map(function (g) {
+        return '<div class="item"><div class="fila"><strong>' + esc(g.obra) + '</strong><span class="muted">' + esc(g.quien) + ' · ' + esc(g.fecha) + '</span></div>' +
+          (g.trabajo ? '<div>' + esc(g.trabajo) + '</div>' : '') +
+          '<div class="muted">' + (g.fotos.length ? g.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') : 'Sin fotos') + '</div>' +
+          g.avances.map(function (a) {
+            return '<div class="partida" data-id="' + esc(a.id) + '"><div><strong>' + esc(a.codigo) + '</strong> ' + esc(a.descripcion) +
+              '<div>' + a.antes + ' % → <strong>' + a.ahora + ' %</strong></div></div>' +
+              '<div style="white-space:nowrap"><button class="btn peq b-av-si" type="button">Sí</button> <button class="btn peq sec b-av-no" type="button">No</button></div></div>';
+          }).join('') +
+          (g.avances.length > 1 ? '<button class="btn peq b-av-todo" type="button" data-ids="' + esc(g.avances.map(function (a) { return a.id; }).join(',')) + '" style="margin-top:.4rem">Sí a todo este parte</button>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+    var enviar = function (b, ids, ok) {
+      b.disabled = true;
+      api('validarAvance', { ids: ids, validar: ok }).then(function (x) {
+        var t = Object.keys(x.avance || {}).map(function (dr) { return dr + ' va al ' + String(x.avance[dr]).replace('.', ',') + ' %'; }).join(' · ');
+        toast(ok ? 'Aceptado' + (t ? ': ' + t : '') : 'Rechazado'); avancesPorValidar(cont);
+      }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-av-si, .b-av-no'), function (b) {
+      b.onclick = function () { enviar(b, [b.closest('.partida').dataset.id], b.classList.contains('b-av-si')); };
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-av-todo'), function (b) { b.onclick = function () { enviar(b, b.dataset.ids.split(','), true); }; });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
+/** Fernando: PDF del presupuesto firmado y de la lista de ejecución, y las partidas con su peso. */
+function partidasUI(o) {
+  var box = $('ficha');
+  box.classList.remove('oculto');
+  box.innerHTML = '<div class="tarjeta" style="background:var(--gris-claro)"><span class="girando oscuro"></span></div>';
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  api('presupuestoObra', { dr: o.dr }).then(function (r) {
+    var filaPdf = function (tipo, titulo) {
+      var x = r.pdfs[tipo];
+      return '<div class="item"><div class="fila"><strong>' + titulo + '</strong>' + (x ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF (' + esc(x.subido) + ')</a>' : '<span class="muted">Sin subir</span>') + '</div>' +
+        '<div style="display:flex;gap:.4rem;align-items:center;margin-top:.3rem"><input type="file" accept="application/pdf" data-tipo="' + tipo + '"><button class="btn peq sec b-subir-pdf" type="button" data-tipo="' + tipo + '">' + (x ? 'Cambiar' : 'Subir') + '</button></div></div>';
+    };
+    var html = '<div class="tarjeta" style="background:var(--gris-claro)"><div class="fila"><h2>Presupuesto y partidas · ' + esc(o.dr) + '</h2><button class="btn peq sec" type="button" id="b-cerrar-part">Cerrar</button></div>' +
+      '<p class="muted">El firmado lo ves solo tú (lleva precios). Las partidas salen de los dos PDF: el orden y las fases de la lista de ejecución, y el importe de cada una del presupuesto. Con el importe se calcula cuánto pesa cada partida en la obra.</p>' +
+      filaPdf('firmado', '1. Presupuesto firmado con el cliente') + filaPdf('ejecucion', '2. Lista de ejecución (sin precios)') +
+      '<div style="margin-top:.8rem"><button class="btn" type="button" id="b-leer-part">' + (r.partidas.length ? 'Volver a leer las partidas de los PDF' : 'Leer las partidas de los PDF') + '</button> ' +
+      '<button class="btn sec" type="button" id="b-pegar">Pegar el texto</button></div>' +
+      '<div id="pegar" class="oculto"><label class="campo">Texto del presupuesto firmado</label><textarea id="t-firm" rows="5" placeholder="Abre el PDF, selecciona todo (Ctrl+A), copia y pega aquí"></textarea>' +
+      '<label class="campo">Texto de la lista de ejecución (opcional)</label><textarea id="t-ejec" rows="5"></textarea><button class="btn peq" type="button" id="b-leer-texto" style="margin-top:.4rem">Leer el texto pegado</button></div>' +
+      '<div id="propuesta"></div>';
+    if (r.partidas.length) {
+      html += '<h2 style="margin-top:1.2rem">Partidas guardadas · avance de la obra: ' + (r.avance === null ? '—' : String(r.avance).replace('.', ',') + ' %') + '</h2>' +
+        '<div class="tabla-scroll"><table><thead><tr><th>Código</th><th>Partida</th><th>Oficio</th><th class="num">Importe</th><th class="num">Peso</th><th class="num">Avance</th></tr></thead><tbody>' +
+        agruparPorFase(r.partidas).map(function (g) {
+          return '<tr><td colspan="6" style="background:#f1f3f7"><strong>' + esc(g.fase) + '</strong></td></tr>' + g.partidas.map(function (p) {
+            return '<tr><td>' + esc(p.codigo) + '</td><td>' + esc(p.descripcion) + '</td><td class="muted">' + esc(p.oficio) + '</td><td class="num">' + eur(p.importe) + '</td>' +
+              '<td class="num">' + String(p.peso).replace('.', ',') + ' %</td><td class="num ' + (p.avance >= 100 ? 'txt-verde' : '') + '">' + p.avance + ' %' + (p.pendiente ? '<br><span class="muted">por revisar</span>' : '') + '</td></tr>';
+          }).join('');
+        }).join('') + '<tr><td></td><td><strong>Total sin IVA</strong></td><td></td><td class="num"><strong>' + eur(r.total) + '</strong></td><td class="num">100 %</td><td></td></tr></tbody></table></div>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+    $('b-cerrar-part').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
+    $('b-pegar').onclick = function () { $('pegar').classList.toggle('oculto'); };
+    Array.prototype.forEach.call(box.querySelectorAll('.b-subir-pdf'), function (b) {
+      b.onclick = function () {
+        var inp = box.querySelector('input[type=file][data-tipo="' + b.dataset.tipo + '"]');
+        if (!inp.files || !inp.files[0]) return toast('Elige antes el PDF.');
+        b.disabled = true; b.textContent = 'Subiendo…';
+        leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: b.dataset.tipo, pdf: b64 }); })
+          .then(function () { toast('PDF guardado en la carpeta de la obra'); partidasUI(o); })
+          .catch(function (e) { b.disabled = false; b.textContent = 'Subir'; toast(e.mensaje || 'No se ha podido subir.'); });
+      };
+    });
+    var leer = function (b, datos) {
+      b.disabled = true; var txt = b.textContent; b.textContent = 'Leyendo…';
+      api('leerPartidas', datos).then(function (p) { b.disabled = false; b.textContent = txt; propuestaPartidas(o, p); })
+        .catch(function (e) { b.disabled = false; b.textContent = txt; toast(e.mensaje || 'No se han podido leer.'); });
+    };
+    $('b-leer-part').onclick = function () { leer(this, { dr: o.dr }); };
+    $('b-leer-texto').onclick = function () { leer(this, { dr: o.dr, textoFirmado: $('t-firm').value, textoEjecucion: $('t-ejec').value }); };
+  }).catch(function (e) { errorEn(box, e); });
+}
+
+/** Propuesta de partidas para revisar y corregir antes de guardar. */
+function propuestaPartidas(o, p) {
+  var cont = $('propuesta');
+  var filas = p.partidas;
+  var pintarTotal = function () {
+    var t = Array.prototype.reduce.call(cont.querySelectorAll('input[name=importe]'), function (s, i) { return s + (parseFloat(String(i.value).replace(/\./g, '').replace(',', '.')) || 0); }, 0);
+    $('prop-total').textContent = eur(t);
+  };
+  cont.innerHTML = '<div class="tarjeta" style="margin-top:1rem"><h2>Revisa las partidas (' + filas.length + ')</h2>' +
+    (p.avisos.length ? '<div class="aviso">' + p.avisos.map(esc).join('<br>') + '</div>' : '<p class="muted">Todo cuadra entre los dos PDF.</p>') +
+    '<p class="muted">Corrige lo que haga falta. El importe es sin IVA y sirve para el peso de cada partida; los operarios y el Edson no lo ven.</p>' +
+    '<div class="tabla-scroll"><table><thead><tr><th>Código</th><th>Fase</th><th>Partida</th><th>Oficio</th><th class="num">Importe (€)</th></tr></thead><tbody>' +
+    filas.map(function (x) {
+      return '<tr><td><input name="codigo" style="width:5.5rem" value="' + esc(x.codigo) + '"></td><td><input name="fase" value="' + esc(x.fase) + '"></td>' +
+        '<td><input name="descripcion" value="' + esc(x.descripcion) + '"><input type="hidden" name="cantidad" value="' + esc(x.cantidad || '') + '"></td>' +
+        '<td><input name="oficio" style="width:8rem" value="' + esc(x.oficio) + '"></td>' +
+        '<td class="num"><input name="importe" inputmode="decimal" style="width:7rem;text-align:right" value="' + (x.importe === '' ? '' : esc(eur(x.importe).replace(/\s*€$/, ''))) + '"></td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="fila" style="margin-top:.6rem"><span>Total sin IVA: <strong id="prop-total"></strong></span><button class="btn" type="button" id="b-guardar-part">Guardar partidas</button></div></div>';
+  pintarTotal();
+  Array.prototype.forEach.call(cont.querySelectorAll('input[name=importe]'), function (i) { i.oninput = pintarTotal; });
+  cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('b-guardar-part').onclick = function () {
+    var b = this;
+    var lista = Array.prototype.map.call(cont.querySelectorAll('tbody tr'), function (tr) {
+      var v = function (n) { return tr.querySelector('[name=' + n + ']').value; };
+      return { codigo: v('codigo').trim(), fase: v('fase'), descripcion: v('descripcion'), oficio: v('oficio'), cantidad: v('cantidad'), importe: v('importe') };
+    });
+    if (!confirm('¿Guardar ' + lista.length + ' partidas para ' + o.dr + '? Si ya había partidas, se archivan y se mantiene el avance de las que siguen igual.')) return;
+    b.disabled = true;
+    api('guardarPartidas', { dr: o.dr, partidas: lista }).then(function (r) { toast(r.partidas + ' partidas guardadas'); partidasUI(o); })
+      .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+  };
 }
 
 /* ===================== MIS DÍAS Y NÓMINAS (cada persona, solo lo suyo) ===================== */
@@ -1132,7 +1297,7 @@ function pPersonal(c) {
 /* ===================== EQUIPO (Edson y Fernando) ===================== */
 function pEquipo(c) {
   api('equipo').then(function (r) {
-    var html = '<div id="cierres-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
+    var html = '<div id="cierres-val"></div><div id="avances-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
       (r.operarios.length ? r.operarios.map(function (o) { return '<span class="etiqueta" style="margin:.2rem;' + (o.hoy ? 'background:#E6F4EA;color:var(--verde)' : '') + '">' + (o.hoy ? '✓ ' : '… ') + esc(o.nombre) + '</span>'; }).join('') + '<p class="muted">✓ = ya ha enviado el parte de hoy.</p>'
         : '<p class="muted">No hay operarios activos. Se activan en la hoja Usuarios (columna Activo = Sí).</p>') + '</div>';
     if (r.avisosFormacion && r.avisosFormacion.length) {
@@ -1160,7 +1325,7 @@ function pEquipo(c) {
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
       }).join('') : '<p class="muted">Todavía no hay partes.</p>') + '</div>';
     c.innerHTML = html;
-    cierresPorValidar($('cierres-val'));
+    cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val'));
     Array.prototype.forEach.call(c.querySelectorAll('.b-si, .b-no'), function (b) {
       b.onclick = function () {
         var si = b.classList.contains('b-si');
@@ -1540,7 +1705,7 @@ function pCompra(c) {
   var d = estado.inicio;
   estado.fotos = [];
   var obras = d.obras || [];
-  var html = '<div id="cierres-val"></div>' +
+  var html = '<div id="cierres-val"></div><div id="avances-val"></div>' +
     '<div class="tarjeta"><h2>Nueva compra</h2>' +
     '<div id="compra-ok" class="aviso ok oculto"></div>' +
     '<form id="f-compra" autocomplete="off">' +
@@ -1576,7 +1741,7 @@ function pCompra(c) {
     '</form></div>' +
     '<div class="tarjeta"><h2>Mis últimas compras</h2><div id="mis-compras"><span class="girando oscuro"></span></div></div>';
   c.innerHTML = html;
-  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') cierresPorValidar($('cierres-val'));
+  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); }
 
   $('c-prov').onchange = function () { $('c-prov-otro').classList.toggle('oculto', this.value !== '__otro'); if (this.value === '__otro') $('c-prov-otro').focus(); };
   $('c-pago').onchange = function () {
