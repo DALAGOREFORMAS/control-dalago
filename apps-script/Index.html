@@ -334,7 +334,10 @@ function abrir(p) {
 }
 
 function errorEn(c, e) {
-  c.innerHTML = '<div class="aviso error">' + esc(e && e.mensaje ? e.mensaje : 'Algo ha fallado.') + '</div>';
+  // Si es un fallo de la pantalla (no del servidor), enseñamos el detalle técnico para poder arreglarlo
+  var det = e && !e.mensaje && e.message ? ' (detalle: ' + String(e.message).slice(0, 160) + (e.stack ? ' · ' + String(e.stack).split('\n')[1] : '') + ')' : '';
+  c.innerHTML = '<div class="aviso error">' + esc(e && e.mensaje ? e.mensaje : 'Algo ha fallado' + det + '. Haz una captura y mándasela a Claude.') + '</div>';
+  if (window.console) console.error(e);
 }
 
 /* ================================================================
@@ -365,7 +368,8 @@ function marcarCambios(c, cambios, soyAdmin) {
     var txt = porRef[ref].map(function (x) { return 'Cambiado por ' + esc(x.usuario) + ' el ' + esc(x.fecha) + ': <s>' + esc(x.antes) + '</s> → <strong>' + esc(x.despues) + '</strong>'; }).join('<br>');
     var caja = '<div class="aviso-cambio">' + txt + (soyAdmin ? '<br><button class="btn peq b-aprobar-cambio" type="button" data-ref="' + esc(ref) + '">Aprobar cambio</button>' : '<br><span class="muted">Pendiente de que Fernando lo apruebe.</span>') + '</div>';
     if (item) { item.classList.add('cambiado'); item.insertAdjacentHTML('beforeend', caja); }
-    else if (soyAdmin && $('cambios-sueltos')) $('cambios-sueltos').insertAdjacentHTML('beforeend', '<div class="item cambiado"><strong>' + esc(ref) + ' · ' + esc(porRef[ref][0].hoja) + '</strong>' + caja + '</div>');
+    // Fernando lo ve además arriba, en la lista de cambios por aprobar, sin tener que buscarlo
+    if (soyAdmin && $('cambios-sueltos')) $('cambios-sueltos').insertAdjacentHTML('beforeend', '<div class="item cambiado"><strong>' + esc(ref) + ' · ' + esc(porRef[ref][0].hoja) + '</strong>' + caja + '</div>');
   });
   Array.prototype.forEach.call(c.querySelectorAll('.b-aprobar-cambio'), function (b) {
     b.onclick = function () {
@@ -458,7 +462,7 @@ function pCobros(c) {
           (x.tipo === 'Deuda' ? '<div class="muted">Quedan ' + x.quedan + ' cuota(s) · falta por pagar <strong>' + eur(x.pendiente) + '</strong></div>' : '') +
           (x.notas ? '<div class="muted">' + esc(x.notas) + '</div>' : '') +
           '<div style="margin-top:.4rem"><button class="btn peq sec b-edit-fijo" type="button">Editar</button> ' +
-          '<button class="btn peq sec b-arch-fijo" type="button">Archivar</button></div></div>';
+          '<button class="btn peq sec b-arch-fijo" type="button">Quitar (archivar)</button></div></div>';
       }).join('') : '<p class="muted">Todavía no hay ninguna.</p>') + '</div>';
 
     // Recibidos
@@ -467,7 +471,7 @@ function pCobros(c) {
         f.recibidos.map(function (x) { return '<tr><td>' + esc(x.dr) + '</td><td>' + esc(x.concepto) + '</td><td>' + esc(x.fecha) + '</td><td>' + esc(x.banco) + '</td><td class="num">' + eur(x.recibido) + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">Todavía nada.</p>') + '</div>';
     if (soyAdmin && f.cambios && f.cambios.length) html = '<div class="tarjeta" style="border-left:4px solid var(--ambar)"><h2>Cambios de la Isa por aprobar (' + f.cambios.length + ')</h2>' +
-      '<p class="muted">Lo que cambió sale abajo en ámbar, en su apunte. Pulsa "Aprobar cambio" y vuelve al color normal.</p><div id="cambios-sueltos"></div></div>' + html;
+      '<p class="muted">Pulsa "Aprobar cambio" y vuelve al color normal. También lo ves en ámbar en su sitio, más abajo.</p><div id="cambios-sueltos"></div></div>' + html;
     c.innerHTML = html;
     marcarCambios(c, f.cambios, soyAdmin);
 
@@ -531,16 +535,18 @@ function pCobros(c) {
         });
       }).catch(function (e) { $('lista-imp').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
     };
-    function formFijo(x) {
+    function formFijo(x, dondeItem) {
       x = x || { tipo: 'Deuda', cadaMeses: 1 };
       var box = $('f-nuevo-fijo');
+      // al editar, el formulario se abre justo debajo de esa deuda (no arriba del todo)
+      if (dondeItem) dondeItem.appendChild(box); else $('b-nuevo-fijo').closest('.tarjeta').insertBefore(box, $('b-nuevo-fijo').closest('.fila').nextSibling);
       var meses = [[1, 'Cada mes'], [2, 'Cada 2 meses'], [3, 'Cada 3 meses'], [4, 'Cada 4 meses'], [6, 'Cada 6 meses'], [12, 'Una vez al año']];
       box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
         '<label class="campo">Tipo</label><select name="tipo"><option value="Deuda"' + (x.tipo === 'Deuda' ? ' selected' : '') + '>Deuda o financiación (tiene final)</option>' +
           '<option value="Pago fijo"' + (x.tipo === 'Pago fijo' ? ' selected' : '') + '>Pago fijo (renting, alquiler…: no termina)</option></select>' +
         '<label class="campo">Con quién</label><input name="entidad" maxlength="80" placeholder="Ej.: Volkswagen Financial, casero…" value="' + esc(x.entidad || '') + '">' +
         '<label class="campo">Concepto</label><input name="concepto" maxlength="120" placeholder="Ej.: Furgoneta Transporter" value="' + esc(x.concepto || '') + '">' +
-        '<label class="campo">Cuota de cada cargo (€)</label><input name="cuota" inputmode="decimal" placeholder="Ej.: 238,00" value="' + (x.cuota ? eur(x.cuota).replace(/ €$/, '') : '') + '">' +
+        '<label class="campo">Cuota de cada cargo (€)</label><input name="cuota" inputmode="decimal" placeholder="Ej.: 238,00" value="' + (x.cuota ? eur(x.cuota).replace(/\s*€$/, '') : '') + '">' +
         '<label class="campo">Cada cuánto</label><select name="cadaMeses">' + meses.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === x.cadaMeses ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>' +
         '<label class="campo">Próximo cargo</label><input name="proxima" type="date" value="' + esc(x.proximaISO || x.inicioISO || hoyISO()) + '">' +
         '<div id="c-cuotas"><label class="campo">Cuotas que quedan (contando la próxima)</label><input name="cuotas" inputmode="numeric" placeholder="Ej.: 24" value="' + (x.quedan || '') + '"></div>' +
@@ -588,12 +594,12 @@ function pCobros(c) {
       };
     };
     Array.prototype.forEach.call(c.querySelectorAll('.b-edit-fijo'), function (bt) {
-      bt.onclick = function () { var id = bt.closest('.item').dataset.id; formFijo(fijos.filter(function (x) { return x.id === id; })[0]); };
+      bt.onclick = function () { var it = bt.closest('.item'), id = it.dataset.id; formFijo(fijos.filter(function (x) { return x.id === id; })[0], it); };
     });
     Array.prototype.forEach.call(c.querySelectorAll('.b-arch-fijo'), function (bt) {
       bt.onclick = function () {
         var id = bt.closest('.item').dataset.id;
-        if (!confirm('¿Archivar? Deja de contar en pagos y caja. No se borra: queda en la hoja como archivado.')) return;
+        if (!confirm('¿Quitar esta deuda o pago fijo? Deja de contar en pagos y caja. No se borra: queda en la hoja como archivado.')) return;
         bt.disabled = true;
         api('archivarFijo', { id: id }).then(function () { toast('Archivado'); abrir('cobros'); })
           .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido archivar.'); });
