@@ -71,6 +71,8 @@
 
   /* Listas */
   .item { border-top: 1px solid var(--borde); padding: .7rem 0; }
+  .item.cambiado { background: #FFF6DB; border-left: 4px solid #E0A100; padding-left: .6rem; }
+  .aviso-cambio { margin-top: .4rem; font-size: .9rem; color: #6B4A00; }
   .item:first-child { border-top: none; }
   .fila { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; flex-wrap: wrap; }
   .etiqueta { display: inline-block; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .1rem .55rem; background: var(--gris-claro); color: var(--gris); }
@@ -348,9 +350,30 @@ function opcionesObras(sel, vacio) {
 function opcionesBancos() {
   return '<option value="">— Banco —</option>' + (estado.inicio.bancos || []).map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('');
 }
-function botonesCorregir(tipo) {
+function botonesCorregir(tipo, admin) {
   return '<div style="margin-top:.4rem"><button class="btn peq sec b-editar-mov" type="button" data-tipo="' + tipo + '">Corregir</button> ' +
-    '<button class="btn peq sec b-anular" type="button" data-tipo="' + tipo + '">Anular (duplicado o error)</button><div class="f-editar-mov"></div></div>';
+    (admin ? '<button class="btn peq sec b-anular" type="button" data-tipo="' + tipo + '">Anular (duplicado o error)</button>' : '') + '<div class="f-editar-mov"></div></div>';
+}
+
+/** Cambios de la Isa sin aprobar: el apunte sale en ámbar con lo de antes y lo de ahora; Fernando lo aprueba. */
+function marcarCambios(c, cambios, soyAdmin) {
+  if (!cambios || !cambios.length) return;
+  var porRef = {};
+  cambios.forEach(function (x) { (porRef[x.ref] = porRef[x.ref] || []).push(x); });
+  Object.keys(porRef).forEach(function (ref) {
+    var item = c.querySelector('.item[data-id="' + ref.replace(/"/g, '') + '"]');
+    var txt = porRef[ref].map(function (x) { return 'Cambiado por ' + esc(x.usuario) + ' el ' + esc(x.fecha) + ': <s>' + esc(x.antes) + '</s> → <strong>' + esc(x.despues) + '</strong>'; }).join('<br>');
+    var caja = '<div class="aviso-cambio">' + txt + (soyAdmin ? '<br><button class="btn peq b-aprobar-cambio" type="button" data-ref="' + esc(ref) + '">Aprobar cambio</button>' : '<br><span class="muted">Pendiente de que Fernando lo apruebe.</span>') + '</div>';
+    if (item) { item.classList.add('cambiado'); item.insertAdjacentHTML('beforeend', caja); }
+    else if (soyAdmin && $('cambios-sueltos')) $('cambios-sueltos').insertAdjacentHTML('beforeend', '<div class="item cambiado"><strong>' + esc(ref) + ' · ' + esc(porRef[ref][0].hoja) + '</strong>' + caja + '</div>');
+  });
+  Array.prototype.forEach.call(c.querySelectorAll('.b-aprobar-cambio'), function (b) {
+    b.onclick = function () {
+      b.disabled = true;
+      api('aprobarCambio', { todosDe: b.dataset.ref }).then(function () { toast('Cambio aprobado'); abrir('cobros'); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido aprobar.'); });
+    };
+  });
 }
 function pCobros(c) {
   var soyAdmin = estado.inicio.usuario.rol === 'ADMIN';
@@ -400,7 +423,7 @@ function pCobros(c) {
             '<input type="date" aria-label="Fecha" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '">' +
             '<select aria-label="Banco" style="max-width:170px">' + opcionesBancos() + '</select>' +
             '<button class="btn peq" type="submit">Cobrado</button></form>' +
-          (x.recibido || !soyAdmin ? '' : botonesCorregir('cobro')) + '</div>';
+          (x.recibido ? '' : botonesCorregir('cobro', soyAdmin)) + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay cobros pendientes.</p>') + '</div>';
 
     // Pagos
@@ -412,7 +435,7 @@ function pCobros(c) {
           '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
           (x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
           '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
-          (soyAdmin ? botonesCorregir('pago') : '')) + '</div>';
+          botonesCorregir('pago', soyAdmin)) + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay pagos pendientes.</p>') + '</div>';
 
     // Impuestos
@@ -443,7 +466,10 @@ function pCobros(c) {
       (f.recibidos.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Concepto</th><th>Fecha</th><th>Banco</th><th class="num">Cobrado</th></tr></thead><tbody>' +
         f.recibidos.map(function (x) { return '<tr><td>' + esc(x.dr) + '</td><td>' + esc(x.concepto) + '</td><td>' + esc(x.fecha) + '</td><td>' + esc(x.banco) + '</td><td class="num">' + eur(x.recibido) + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">Todavía nada.</p>') + '</div>';
+    if (soyAdmin && f.cambios && f.cambios.length) html = '<div class="tarjeta" style="border-left:4px solid var(--ambar)"><h2>Cambios de la Isa por aprobar (' + f.cambios.length + ')</h2>' +
+      '<p class="muted">Lo que cambió sale abajo en ámbar, en su apunte. Pulsa "Aprobar cambio" y vuelve al color normal.</p><div id="cambios-sueltos"></div></div>' + html;
     c.innerHTML = html;
+    marcarCambios(c, f.cambios, soyAdmin);
 
     Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {
       b.onclick = function () {
@@ -672,6 +698,7 @@ function pVentas(c) {
       }).join('') : '<p class="txt-verde">✓ Nada pendiente para hoy.</p>') + '</div>';
 
     // Lista
+    html += '<div class="tarjeta"><h2>Encargos a la Fabíola</h2><div id="f-encargo"></div>' + pintarEncargos(v.encargos, false) + '</div>';
     html += '<div class="tarjeta"><div class="fila"><h2>Leads y presupuestos</h2><span>' +
       '<button class="btn peq" id="b-nuevo-lead">+ Nuevo lead (' + esc(v.siguiente) + ')</button> ' +
       '<button class="btn peq sec" id="b-correo">Traer leads del correo</button> ' +
@@ -749,8 +776,12 @@ function pintarLeads(filtro) {
         '<td>' + esc(l.estado) + (l.motivo ? '<br><span class="muted">' + esc(l.motivo) + '</span>' : '') + '</td>' +
         '<td class="muted">' + (l.tocaTexto ? esc(l.tocaTexto) + ' · ' + esc(l.tocaQue) : '—') + '</td>' +
         '<td class="num">' + (l.importe ? eur0(l.importe) : (l.valor ? '<span class="muted">~' + eur0(l.valor) + '</span>' : '—')) + '</td>' +
-        '<td>' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') + '</td></tr>';
+        '<td style="white-space:nowrap">' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') +
+          ' <button class="btn peq sec b-encargar" type="button">Pedir a la Fabíola</button></td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="muted">No hay leads en "' + esc(filtro) + '".</p>';
+  Array.prototype.forEach.call(document.querySelectorAll('.b-encargar'), function (b) {
+    b.onclick = function () { var dr = b.closest('tr').dataset.dr; formEncargo(v.leads.filter(function (x) { return x.dr === dr; })[0]); };
+  });
   Array.prototype.forEach.call(document.querySelectorAll('.b-abrir-lead'), function (b) {
     b.onclick = function () { var dr = b.closest('tr').dataset.dr; formLead(v.leads.filter(function (x) { return x.dr === dr; })[0]); };
   });
@@ -839,6 +870,65 @@ function pObrasEdson(c) {
   }).catch(function (e) { errorEn(c, e); });
 }
 
+// ---------- Encargos de Fernando a la Fabíola ----------
+function pintarEncargos(lista, paraFabiola) {
+  if (!lista.length) return '<p class="muted">' + (paraFabiola ? 'Fernando no te ha pedido nada por ahora.' : 'No hay encargos. En cada lead tienes el botón "Pedir a la Fabíola".') + '</p>';
+  return lista.map(function (e) {
+    var color = e.estado === 'Hecho' ? 'txt-verde' : e.atrasado ? 'txt-rojo' : '';
+    return '<div class="item" data-id="' + esc(e.id) + '"><div class="fila"><strong>' + esc(e.dr) + ' · ' + esc(e.cliente) + '</strong>' +
+      '<span class="etiqueta ' + (e.estado === 'Hecho' ? '' : 'pend') + '">' + esc(e.estado) + (e.para ? ' · para el ' + esc(e.para) : '') + '</span></div>' +
+      '<div class="muted">' + esc([e.servicio, e.zona].filter(String).join(' · ')) + (paraFabiola && e.telefono ? ' · <a href="tel:' + esc(e.telefono) + '">' + esc(e.telefono) + '</a>' : '') + ' · pedido el ' + esc(e.fecha) + '</div>' +
+      '<div style="white-space:pre-wrap;margin:.3rem 0"><strong>Fernando:</strong> ' + esc(e.pedido) + '</div>' +
+      (e.respuesta || e.enlace ? '<div class="' + color + '" style="white-space:pre-wrap"><strong>Fabíola:</strong> ' + esc(e.respuesta) +
+        (/^https:\/\//.test(e.enlace) ? ' <a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir enlace</a>' : '') + '</div>' : '') +
+      (e.atrasado ? '<div class="txt-rojo">Pasada la fecha</div>' : '') +
+      (paraFabiola ? '<button class="btn peq sec b-resp-encargo" type="button" style="margin-top:.4rem">Contestar / cambiar estado</button><div class="f-resp"></div>' : '') +
+      '</div>';
+  }).join('');
+}
+
+function formEncargo(l) {
+  var box = $('f-encargo');
+  box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)"><h2>Pedir a la Fabíola · ' + esc(l.dr) + ' · ' + esc(l.nombre) + '</h2>' +
+    '<p class="muted">Ella verá solo esto: nombre, teléfono, zona, servicio y lo que le escribas.</p>' +
+    '<label class="campo">¿Qué necesitas?</label><textarea name="pedido" rows="4" maxlength="1500" placeholder="Ej.: Proyecto de baño con plato de ducha y mampara; medidas en la visita del martes. Presupuesto de materiales."></textarea>' +
+    '<label class="campo">¿Para cuándo? (opcional)</label><input name="para" type="date" min="' + hoyISO() + '">' +
+    '<button class="btn" type="submit" style="margin-top:.8rem">Enviar a la Fabíola</button> <button class="btn sec" type="button" id="b-enc-cancelar">Cancelar</button></form>';
+  box.scrollIntoView({ behavior: 'smooth' });
+  $('b-enc-cancelar').onclick = function () { box.innerHTML = ''; };
+  box.querySelector('form').onsubmit = function (ev) {
+    ev.preventDefault(); var fm = ev.target, bg = fm.querySelector('button[type=submit]');
+    if (bg.disabled) return; bg.disabled = true;
+    api('encargar', { dr: l.dr, pedido: fm.pedido.value, para: fm.para.value })
+      .then(function (r) { toast('Encargo ' + r.id + ' enviado a la Fabíola'); abrir('ventas'); })
+      .catch(function (e) { bg.disabled = false; toast(e.mensaje || 'No se ha podido enviar.'); });
+  };
+}
+
+function tarjetaEncargosFabiola(cont) {
+  api('encargos').then(function (r) {
+    cont.innerHTML = '<div class="tarjeta"><h2>Encargos de Fernando</h2>' + pintarEncargos(r.encargos, true) + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-resp-encargo'), function (b) {
+      b.onclick = function () {
+        var item = b.closest('.item'), e = r.encargos.filter(function (x) { return x.id === item.dataset.id; })[0];
+        var box = item.querySelector('.f-resp');
+        box.innerHTML = '<form style="margin-top:.5rem"><label class="campo">Estado</label><select name="estado">' +
+          r.estados.map(function (x) { return '<option' + (x === e.estado ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+          '<label class="campo">Tu respuesta para Fernando</label><textarea name="respuesta" rows="3" maxlength="1500">' + esc(e.respuesta) + '</textarea>' +
+          '<label class="campo">Enlace a planos o presupuesto en Drive (opcional)</label><input name="enlace" type="url" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(e.enlace) + '">' +
+          '<button class="btn" type="submit" style="margin-top:.8rem">Guardar</button></form>';
+        box.querySelector('form').onsubmit = function (ev) {
+          ev.preventDefault(); var fm = ev.target, bg = fm.querySelector('button[type=submit]');
+          if (bg.disabled) return; bg.disabled = true;
+          api('responderEncargo', { id: e.id, estado: fm.estado.value, respuesta: fm.respuesta.value, enlace: fm.enlace.value.trim() })
+            .then(function () { toast('Guardado'); tarjetaEncargosFabiola(cont); })
+            .catch(function (er) { bg.disabled = false; toast(er.mensaje || 'No se ha podido guardar.'); });
+        };
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
 function pObras(c) {
   if (estado.inicio.usuario.rol === 'PRODUCCION') return pObrasEdson(c);
   api('obras').then(function (r) {
@@ -857,7 +947,9 @@ function pObras(c) {
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
               '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
+    if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
+    if ($('encargos-fab')) tarjetaEncargosFabiola($('encargos-fab'));
     if ($('b-nueva-obra')) $('b-nueva-obra').onclick = function () { fichaObra(null); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-dr]'), function (b) {
       b.onclick = function () { fichaObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.dr; })[0]); };

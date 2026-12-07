@@ -80,8 +80,16 @@ En tu pestaña **RRHH** ves lo mismo que la Isa: avisos de cursos y contratos, n
 
 ## Corregir o anular un cobro o un pago (desde la versión 0.9.4)
 
-Solo tú puedes hacerlo. Si la Isa se equivoca o algo sale duplicado, te avisa y tú lo cambias en **Cobros y pagos**:
+**Anular** solo puedes tú. **Corregir** también puede la Isa (desde la 0.9.5): lo que ella cambia sale **en ámbar** con lo de antes tachado y lo de ahora, y te aparece en "Hoy necesita acción". Pulsa **Aprobar cambio** y vuelve al color normal. En **Cobros y pagos**:
 - **Corregir**: cambia obra, proveedor, concepto, importe (por ejemplo, un descuento al cliente) o fecha. En la hoja queda apuntado qué había antes, quién lo cambió y cuándo.
 - **Anular (duplicado o error)**: escribe el motivo. No se borra: queda archivado en la hoja con el motivo y deja de contar en la caja, en los pagos y en el margen.
 - Solo se puede cambiar lo que está pendiente. Un pago ya pagado o un cobro con dinero recibido no se toca.
 - Los botones de guardar ya no crean dos apuntes aunque se pulsen dos veces.
+
+
+## Pedir algo a la Fabíola (desde la versión 0.9.5)
+
+En **Ventas y leads**, cada lead tiene el botón **"Pedir a la Fabíola"**. Escribe qué necesitas (proyecto, planos, presupuesto de materiales…) y, si quieres, para cuándo. Pulsa **Enviar a la Fabíola**.
+- Ella solo ve el nombre, teléfono, zona, servicio y lo que le escribes. No entra en Ventas.
+- Lo verás en la tarjeta **"Encargos a la Fabíola"**: Pendiente, En curso o Hecho, con su respuesta y un enlace a los planos o al presupuesto en Drive.
+- Cuando lo termina, o si se le pasa la fecha, te sale en "Hoy necesita acción".

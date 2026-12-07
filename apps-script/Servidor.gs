@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -111,6 +111,13 @@ var ESQUEMA = {
         ['fechaAprobado', 'Aprobado el', 'f'], ['ficha', 'Ficha técnica', 't'], ['notas', 'Notas', 't'],
         ['registro', 'Registrado el', 'fh'], ['usuario', 'Por', 't'], ['archivado', 'Archivado', 's']
       ],
+      Encargos: [
+        ['id', 'ID', 't'], ['fecha', 'Pedido el', 'fh'], ['dr', 'Código DR', 't'], ['cliente', 'Cliente', 't'],
+        ['telefono', 'Teléfono', 't'], ['zona', 'Zona / dirección', 't'], ['servicio', 'Obra / servicio', 't'],
+        ['pedido', 'Lo que pide Fernando', 't'], ['para', 'Para el', 'f'], ['estado', 'Estado', 't'],
+        ['respuesta', 'Respuesta de la Fabíola', 't'], ['enlace', 'Enlace (planos, presupuesto…)', 't'],
+        ['hecho', 'Hecho el', 'fh'], ['archivado', 'Archivado', 's']
+      ],
       Leads: [
         ['dr', 'Código DR', 't'], ['alta', 'Fecha de entrada', 'f'], ['nombre', 'Cliente / Lead', 't'],
         ['telefono', 'Teléfono', 't'], ['email', 'Correo', 't'], ['origen', 'Origen', 't'],
@@ -155,6 +162,10 @@ var ESQUEMA = {
         ['banco', 'Banco', 't'], ['notas', 'Notas', 't'],
         ['ejemplo', 'Ejemplo', 's'], ['archivado', 'Archivado', 's']
       ],
+      Cambios: [
+        ['id', 'ID', 't'], ['fecha', 'Cambiado el', 'fh'], ['usuario', 'Por', 't'], ['hoja', 'Dónde', 't'], ['ref', 'Apunte', 't'],
+        ['antes', 'Antes', 't'], ['despues', 'Ahora', 't'], ['aprobado', 'Aprobado por Fernando', 's'], ['fechaAprobado', 'Aprobado el', 'fh']
+      ],
       Pagos: [
         ['id', 'ID', 't'], ['dr', 'Obra (DR)', 't'], ['proveedor', 'Proveedor', 't'],
         ['concepto', 'Concepto', 't'], ['importe', 'Importe (€)', 'e'], ['vence', 'Vencimiento', 'f'],
@@ -184,7 +195,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -222,7 +233,8 @@ var ACCIONES = {
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
   anularMovimiento: { roles: [] },   // solo Fernando: la Isa le avisa
-  editarMovimiento: { roles: [] },
+  editarMovimiento: { roles: ['FINANCIERO'] },   // la Isa corrige; Fernando lo ve en otro color y lo aprueba
+  aprobarCambio: { roles: [] },
   saldos:        { roles: ['FINANCIERO'] },
   impuestos:     { roles: ['FINANCIERO'] },
   crearCalendarioFiscal: { roles: ['FINANCIERO'] },
@@ -233,6 +245,9 @@ var ACCIONES = {
   avanceObra:    { roles: ['PRODUCCION'] },
   guardarObra:   { roles: ['TECNICA'] },
   proyecto:      { roles: ['TECNICA'] },
+  encargar:      { roles: [] },              // solo Fernando pide
+  encargos:      { roles: ['TECNICA'] },
+  responderEncargo: { roles: ['TECNICA'] },
   guardarProyecto: { roles: ['TECNICA'] },
   guardarMaterial: { roles: ['TECNICA'] },
   archivarMaterial: { roles: ['TECNICA'] },
@@ -294,8 +309,8 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, editarMovimiento: accEditarMovimiento_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
+      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
@@ -644,6 +659,7 @@ function accFinanzas_() {
   var suma = function (l, k) { return Math.round(l.reduce(function (s, x) { return s + x[k]; }, 0) * 100) / 100; };
   return {
     obrasLista: obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; }),   // siempre al día (obras creadas después de entrar)
+    cambios: cambiosPendientes_(),
     resumen: {
       bancos: suma(bancos, 'saldo'),
       porCobrar: suma(pendientes, 'falta'),
@@ -789,6 +805,9 @@ function accGuardarFijo_(u, d) {
   try {
     if (d.id) {
       var x = buscarPorId_('financiero', 'Deudas y fijos', d.id);
+      if (u.rol !== 'ADMIN') registrarCambio_(u, 'Deudas y fijos', x.id,
+        [x.entidad, x.concepto, fmtEuro_(x.cuota), 'cada ' + x.cadaMeses + ' mes(es)', fmtFecha_(x.proxima), x.cuotas ? x.cuotas + ' cuotas' : ''],
+        [entidad, concepto, fmtEuro_(cuota), 'cada ' + cada + ' mes(es)', fmtFecha_(proxima), cuotas ? cuotas + ' cuotas' : '']);
       actualizarFila_('financiero', 'Deudas y fijos', x._fila, datos);
       registrar_(u.id, 'Deuda/pago fijo editado', x.id);
       return { id: x.id };
@@ -906,9 +925,51 @@ function accEditarMovimiento_(u, d) {
     if (esCobro && num_(x.recibido) > 0) throw errorUsuario_('DATOS', 'Ese cobro ya tiene dinero recibido: no se puede cambiar.');
     cambios.notas = texto_((x.notas ? x.notas + ' | ' : '') + 'Corregido el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ' (antes: ' +
       (esCobro ? num_(x.previsto) : x.proveedor + ', ' + num_(x.importe)) + ' €' + ')', 600);
+    if (u.rol !== 'ADMIN') registrarCambio_(u, hoja, x.id,
+      esCobro ? [x.dr, x.concepto, fmtEuro_(x.previsto), fmtFecha_(x.fechaPrevista)] : [x.proveedor, x.dr, x.concepto, fmtEuro_(x.importe), fmtFecha_(x.vence)],
+      esCobro ? [dr, concepto, fmtEuro_(importe), fmtFecha_(fecha)] : [cambios.proveedor, dr, concepto, fmtEuro_(importe), fmtFecha_(fecha)]);
     actualizarFila_('financiero', hoja, x._fila, cambios);
     registrar_(u.id, 'Corregido', x.id);
     return { id: x.id };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- Cambios de la Isa que Fernando aprueba ----------
+function fmtEuro_(n) {
+  var v = Math.round(num_(n) * 100) / 100, neg = v < 0, p = Math.abs(v).toFixed(2).split('.');
+  return (neg ? '-' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + p[1] + ' €';
+}
+
+/** Apunta qué cambió (solo los datos que cambian) para que Fernando lo vea en otro color y lo apruebe. */
+function registrarCambio_(u, hoja, ref, antes, despues) {
+  var a = [], b = [];
+  for (var i = 0; i < Math.max(antes.length, despues.length); i++) {
+    var x = String(antes[i] === undefined || antes[i] === null ? '' : antes[i]), y = String(despues[i] === undefined || despues[i] === null ? '' : despues[i]);
+    if (x !== y) { a.push(x || '—'); b.push(y || '—'); }
+  }
+  if (!a.length) return;
+  var id = 'CA-' + ('0000' + hoja_('financiero', 'Cambios').getLastRow()).slice(-5);
+  anadir_('financiero', 'Cambios', { id: id, fecha: new Date(), usuario: u.nombre, hoja: hoja, ref: ref,
+    antes: texto_(a.join(' · '), 600), despues: texto_(b.join(' · '), 600), aprobado: 'No', fechaAprobado: '' });
+}
+
+function cambiosPendientes_() {
+  return leer_('financiero', 'Cambios').filter(function (c) { return c.id && !siNo_(c.aprobado); }).map(function (c) {
+    return { id: c.id, fecha: fmtFecha_(c.fecha), usuario: c.usuario, hoja: c.hoja, ref: c.ref, antes: c.antes, despues: c.despues };
+  });
+}
+
+function accAprobarCambio_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ids = d.todosDe ? cambiosPendientes_().filter(function (c) { return c.ref === d.todosDe; }).map(function (c) { return c.id; }) : [texto_(d.id, 20)];
+    ids.forEach(function (id) {
+      var c = buscarPorId_('financiero', 'Cambios', id);
+      actualizarFila_('financiero', 'Cambios', c._fila, { aprobado: 'Sí', fechaAprobado: new Date() });
+    });
+    registrar_(u.id, 'Cambio aprobado', ids.join(', '));
+    return { aprobados: ids.length };
   } finally { lock.releaseLock(); }
 }
 
@@ -1122,6 +1183,7 @@ function accVentas_() {
   var motivos = {};
   perdidos.forEach(function (l) { var m = l.motivo || 'Sin motivo'; motivos[m] = (motivos[m] || 0) + 1; });
   return {
+    encargos: encargosLista_(),
     leads: leads.sort(function (a, b) { return a.altaISO < b.altaISO ? 1 : -1; }),
     hoyToca: hoyToca,
     resumen: {
@@ -1335,6 +1397,65 @@ function obraExiste_(dr) {
 }
 
 /** Proyecto técnico y materiales de una obra. */
+// ---------- Encargos de Fernando a la Fabíola (proyectos, presupuestos, planos…) ----------
+var ESTADOS_ENCARGO = ['Pendiente', 'En curso', 'Hecho'];
+
+/** Fernando pide algo a la Fabíola sobre un lead o una obra. Ella solo ve lo que va en el encargo. */
+function accEncargar_(u, d) {
+  var dr = texto_(d.dr, 20), pedido = texto_(d.pedido, 1500);
+  if (pedido.length < 3) throw errorUsuario_('DATOS', 'Escribe qué necesitas de la Fabíola.');
+  var lead = leer_('ventas', 'Leads').filter(function (l) { return l.dr === dr && !siNo_(l.archivado); })[0];
+  var obra = lead ? null : leer_('ventas', 'Obras').filter(function (o) { return o.dr === dr && !siNo_(o.archivado); })[0];
+  if (!lead && !obra) throw errorUsuario_('NO_EXISTE', 'No encuentro ese código DR.');
+  var para = d.para ? parseISO_(d.para) : '';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = 'EN-' + ('0000' + hoja_('ventas', 'Encargos').getLastRow()).slice(-5);
+    anadir_('ventas', 'Encargos', { id: id, fecha: new Date(), dr: dr,
+      cliente: lead ? lead.nombre : obra.cliente, telefono: lead ? lead.telefono : telObra_(obra),
+      zona: lead ? lead.zona : [obra.direccion, obra.barrio].filter(String).join(', '), servicio: lead ? lead.servicio : obra.tipo,
+      pedido: pedido, para: para || '', estado: 'Pendiente', respuesta: '', enlace: '', hecho: '', archivado: '' });
+    registrar_(u.id, 'Encargo a la Fabíola', id + ' · ' + dr);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+function telObra_(o) {
+  var c = o.idCliente ? leer_('ventas', 'Clientes').filter(function (x) { return x.id === o.idCliente; })[0] : null;
+  return c ? c.telefono || '' : '';
+}
+
+function encargosLista_() {
+  var hoy = iso_(new Date());
+  return leer_('ventas', 'Encargos').filter(function (e) { return e.id && !siNo_(e.archivado); }).map(function (e) {
+    var p = iso_(e.para);
+    return { id: e.id, fecha: fmtFecha_(e.fecha), dr: e.dr, cliente: e.cliente || '', telefono: e.telefono || '', zona: e.zona || '',
+      servicio: e.servicio || '', pedido: e.pedido || '', para: fmtFecha_(e.para), atrasado: !!(p && p < hoy && e.estado !== 'Hecho'),
+      estado: e.estado || 'Pendiente', respuesta: e.respuesta || '', enlace: e.enlace || '', hecho: fmtFecha_(e.hecho) };
+  }).sort(function (a, b) { return (a.estado === 'Hecho') - (b.estado === 'Hecho') || (a.id < b.id ? 1 : -1); });
+}
+
+function accEncargos_() { return { encargos: encargosLista_(), estados: ESTADOS_ENCARGO }; }
+
+/** La Fabíola cambia el estado y contesta (con un enlace opcional a planos o presupuesto en Drive). */
+function accResponderEncargo_(u, d) {
+  var estadoNuevo = ESTADOS_ENCARGO.indexOf(d.estado) >= 0 ? d.estado : '';
+  if (!estadoNuevo) throw errorUsuario_('DATOS', 'Elige el estado.');
+  var enlace = texto_(d.enlace, 400);
+  if (enlace && !/^https:\/\//.test(enlace)) throw errorUsuario_('DATOS', 'El enlace tiene que empezar por https://');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var e = buscarPorId_('ventas', 'Encargos', texto_(d.id, 20));
+    if (!e || siNo_(e.archivado)) throw errorUsuario_('NO_EXISTE', 'Ese encargo ya no está.');
+    actualizarFila_('ventas', 'Encargos', e._fila, { estado: estadoNuevo, respuesta: texto_(d.respuesta, 1500), enlace: enlace,
+      hecho: estadoNuevo === 'Hecho' ? new Date() : '' });
+    registrar_(u.id, 'Encargo ' + estadoNuevo, e.id);
+    return { id: e.id };
+  } finally { lock.releaseLock(); }
+}
+
 function accProyecto_(u, d) {
   var o = obraExiste_(d.dr);
   var p = leer_('ventas', 'Proyectos').filter(function (x) { return x.dr === o.dr; })[0] || {};
@@ -2293,6 +2414,8 @@ function accGuardarImpuesto_(u, d) {
     }
     if (d.notas !== undefined) cambios.notas = texto_(d.notas, 200);
     if (d.pagado === true) { cambios.pagado = 'Sí'; cambios.fechaPago = parseISO_(iso_(new Date())); }
+    if (u.rol !== 'ADMIN' && cambios.importe !== undefined && cambios.importe !== num_(x.importe))
+      registrarCambio_(u, 'Impuestos', x.id, [x.concepto, fmtEuro_(x.importe)], [x.concepto, fmtEuro_(cambios.importe)]);
     actualizarFila_('financiero', 'Impuestos', x._fila, cambios);
     registrar_(u.id, d.pagado ? 'Impuesto pagado' : 'Importe de impuesto', x.id);
     return { id: x.id };
@@ -2500,6 +2623,14 @@ function accPanel_() {
   });
   margenes.filter(function (m) { return !m.terminada && m.pct !== null && m.pct < 10; }).forEach(function (m) {
     accion.push({ persona: 'Fernando', texto: m.dr + ': margen previsto del ' + String(m.pct).replace('.', ',') + ' % (coste estimado ' + Math.round(m.costeFinal) + ' €)', nivel: m.pct < 0 ? 'rojo' : 'ambar' });
+  });
+  var nCambios = cambiosPendientes_().length;
+  if (nCambios) accion.push({ persona: 'Fernando', texto: 'La Isa ha cambiado ' + nCambios + ' dato(s) del financiero: revísalos en Cobros y pagos (en ámbar) y apruébalos', nivel: 'ambar' });
+  encargosLista_().filter(function (e) { return e.estado === 'Hecho' && e.hecho === fmtFecha_(new Date()); }).forEach(function (e) {
+    accion.push({ persona: 'Fabíola', texto: e.dr + ' · ' + e.cliente + ': encargo terminado (míralo en Ventas y leads)', nivel: 'verde' });
+  });
+  encargosLista_().filter(function (e) { return e.atrasado; }).forEach(function (e) {
+    accion.push({ persona: 'Fabíola', texto: e.dr + ' · ' + e.cliente + ': encargo pasado de fecha (' + e.para + ')', nivel: 'rojo' });
   });
   cierresPorValidar_().forEach(function (l) { accion.push({ persona: 'Edson', texto: l.dr + ': parte de cierre de ' + l.quien + ' por validar (¿trabajo terminado?)', nivel: 'ambar' }); });
   listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (cierre validado por el Edson): preparar borrador en Billdu', nivel: 'ambar' }); });

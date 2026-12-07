@@ -62,7 +62,10 @@ assert.strictEqual(gas.llamar(isa.ctx, 'guardarEmpleado', { id: 'U05', contrato:
 ok('la Isa guarda la ficha de Antonio (contrato, categoría, fechas); el texto con "=" queda como texto');
 
 // Petición de 5 días laborables (lunes a viernes) con un festivo en medio → cuenta 4
-const lunes = gas.lunesDe_(gas.sumarDias_(hoy, 21));
+let lunes = gas.lunesDe_(gas.sumarDias_(hoy, 21));
+// semana sin festivos nacionales (si no, la prueba depende del día en que se ejecuta)
+const FIJOS = ['01-01', '01-06', '05-01', '08-15', '10-12', '11-01', '12-06', '12-08', '12-25'];
+while ([0, 1, 2, 3, 4].some((k) => FIJOS.includes(gas.sumarDias_(lunes, k).slice(5)))) lunes = gas.sumarDias_(lunes, 7);
 const viernes = gas.sumarDias_(lunes, 4);
 const miercoles = gas.sumarDias_(lunes, 2);
 const festivo = miercoles.split('-').reverse().join('/');

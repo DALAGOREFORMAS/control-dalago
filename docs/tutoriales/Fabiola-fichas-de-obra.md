@@ -12,3 +12,12 @@ Entra en la app con tu cuenta **proyectos@dalagoreformas.net**. Solo verás la p
 3. Sube la **ficha técnica** (un PDF o una foto). Se guarda sola en la carpeta de la obra, dentro de "Materiales".
 4. Marca **Aprobado por el cliente** cuando él lo apruebe: la app apunta la fecha.
 5. La app calcula el total de cada material y el total de la obra. Si un material ya no va, pulsa **Archivar** (no se borra).
+
+
+## Encargos de Fernando (desde la versión 0.9.5)
+
+Arriba de "Fichas de obra" tienes **"Encargos de Fernando"**: lo que te pide (proyecto, planos, presupuesto…) con el nombre, teléfono y zona del cliente.
+1. Pulsa **Contestar / cambiar estado**.
+2. Elige **En curso** cuando empieces y **Hecho** cuando termines.
+3. Escribe tu respuesta y, si tienes planos o presupuesto en Drive, pega el enlace.
+4. Pulsa **Guardar**. Fernando lo ve al momento.

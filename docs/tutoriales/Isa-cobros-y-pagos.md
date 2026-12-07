@@ -63,3 +63,8 @@ Todo lo de personal (fichas, vacaciones, cursos y nóminas) está explicado paso
 ## Listo para facturar (arriba en Cobros y pagos)
 - Aparece cuando el Edson ha validado el parte de cierre con fotos (trabajo terminado).
 - Prepara el borrador en Billdu (la app no envía nada) y pulsa **Borrador preparado en Billdu**.
+
+
+## Corregir un cobro o un pago (desde la versión 0.9.5)
+
+Si te has equivocado en un cobro o un pago pendiente, pulsa **Corregir**, cambia lo que haga falta y **Guardar corrección**. Saldrá en ámbar hasta que Fernando lo apruebe. Para **anular** un duplicado, avisa a Fernando: solo él puede.
