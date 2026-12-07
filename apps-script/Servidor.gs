@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -2377,13 +2377,15 @@ function accLeerPartidas_(u, d) {
   if (!txtF && !txtE) {
     var pdfs = pdfsObra_(o.dr);
     if (!pdfs.some(function (x) { return x.tipo === 'firmado'; })) throw errorUsuario_('DATOS', 'Sube antes el PDF del presupuesto firmado (y, si la tienes, la lista de ejecución).');
-    var grupos = [];
-    pdfs.forEach(function (x) { if (grupos.indexOf(x.grupo) === -1) grupos.push(x.grupo); });
-    grupos.sort(function (a, b) { return (b === 'Obra') - (a === 'Obra'); });
+    // la parte se compara sin mayúsculas ni tildes: "obra carpintería" = "Obra Carpinteria"
+    var normaG = function (g) { return String(g || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+    var grupos = [], vistosG = {};
+    pdfs.forEach(function (x) { var k = normaG(x.grupo); x.grupoK = k; if (!vistosG[k]) { vistosG[k] = true; grupos.push(x.grupo); } });
+    grupos.sort(function (a, b) { return (/^obra$/i.test(b)) - (/^obra$/i.test(a)); });
     r = { partidas: [], avisos: [] };
     grupos.forEach(function (g) {
-      var f = pdfs.filter(function (x) { return x.grupo === g && x.tipo === 'firmado'; })[0];
-      var e = pdfs.filter(function (x) { return x.grupo === g && x.tipo === 'ejecucion'; })[0];
+      var f = pdfs.filter(function (x) { return x.grupoK === normaG(g) && x.tipo === 'firmado'; })[0];
+      var e = pdfs.filter(function (x) { return x.grupoK === normaG(g) && x.tipo === 'ejecucion'; })[0];
       if (!f) { r.avisos.push(g + ': falta el presupuesto firmado (sin él no hay importes).'); }
       var uno = unirPartidas_(partidasDePresupuesto_(f ? textoDePdf_(f.fileId) : ''), partidasDeEjecucion_(e ? textoDePdf_(e.fileId) : ''));
       var varios = grupos.length > 1;
@@ -2725,23 +2727,32 @@ function jornadaDias_(filtro, desdeIso) {
   regs.forEach(function (r) {
     if (corregidos[r.id]) return;
     var k = r.usuario + '|' + iso_(r.fecha);
-    var d = dias[k] = dias[k] || { usuario: r.usuario, nombre: r.nombre, iso: iso_(r.fecha), entrada: null, salida: null, corregido: false, ids: {} };
+    var d = dias[k] = dias[k] || { usuario: r.usuario, nombre: r.nombre, iso: iso_(r.fecha), entrada: null, salida: null, corregido: false, ids: {}, marcas: [] };
     if (r.corrige) d.corregido = true;
     if (r.tipo === 'Entrada' && (!d.entrada || r.hora < d.entrada)) { d.entrada = r.hora; d.ids.entrada = r.id; }
     if (r.tipo === 'Salida' && (!d.salida || r.hora > d.salida)) { d.salida = r.hora; d.ids.salida = r.id; }
+    if (r.tipo === 'Pausa' || r.tipo === 'Vuelta') d.marcas.push({ tipo: r.tipo, hora: r.hora });
   });
   return Object.keys(dias).map(function (k) {
     var d = dias[k];
-    var horas = d.entrada && d.salida && d.salida > d.entrada ? Math.round((d.salida - d.entrada) / 36000) / 100 : null;
+    // pausas (comida, etc.): cada "Pausa" se cierra con la "Vuelta" siguiente; ese tiempo no cuenta como trabajado
+    d.marcas.sort(function (a, b) { return a.hora - b.hora; });
+    var descanso = 0, abierta = null, tramos = [];
+    d.marcas.forEach(function (m) {
+      if (m.tipo === 'Pausa' && !abierta) abierta = m.hora;
+      else if (m.tipo === 'Vuelta' && abierta) { descanso += m.hora - abierta; tramos.push(horaTexto_(abierta) + '–' + horaTexto_(m.hora)); abierta = null; }
+    });
+    var horas = d.entrada && d.salida && d.salida > d.entrada ? Math.round((d.salida - d.entrada - descanso) / 36000) / 100 : null;
     return { usuario: d.usuario, nombre: d.nombre, iso: d.iso, fecha: fmtFecha_(parseISO_(d.iso)), entrada: horaTexto_(d.entrada), salida: horaTexto_(d.salida),
-      horas: horas, corregido: d.corregido, idEntrada: d.ids.entrada || '', idSalida: d.ids.salida || '' };
+      horas: horas, pausas: tramos.join(', '), enPausa: !!abierta && !d.salida, pausaDesde: abierta ? horaTexto_(abierta) : '',
+      corregido: d.corregido, idEntrada: d.ids.entrada || '', idSalida: d.ids.salida || '' };
   }).sort(function (a, b) { return a.iso === b.iso ? (a.nombre < b.nombre ? -1 : 1) : (a.iso < b.iso ? 1 : -1); });
 }
 
 /** Fichar entrada o salida (la hora es la del servidor, no la del móvil). */
 function accFichar_(u, d) {
-  var tipo = d.tipo === 'Entrada' ? 'Entrada' : (d.tipo === 'Salida' ? 'Salida' : '');
-  if (!tipo) throw errorUsuario_('DATOS', 'Elige entrada o salida.');
+  var tipo = ['Entrada', 'Salida', 'Pausa', 'Vuelta'].indexOf(d.tipo) >= 0 ? d.tipo : '';
+  if (!tipo) throw errorUsuario_('DATOS', 'Elige entrada, pausa, vuelta o salida.');
   var ahora = new Date(), hoy = iso_(ahora);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -2750,6 +2761,10 @@ function accFichar_(u, d) {
     if (tipo === 'Entrada' && dia && dia.entrada && !dia.salida) throw errorUsuario_('DATOS', 'Ya has fichado la entrada a las ' + dia.entrada + '.');
     if (tipo === 'Salida' && !(dia && dia.entrada)) throw errorUsuario_('DATOS', 'Primero ficha la entrada.');
     if (tipo === 'Salida' && dia.salida) throw errorUsuario_('DATOS', 'Ya has fichado la salida a las ' + dia.salida + '. Si te has equivocado, díselo a la Isa.');
+    if (tipo === 'Salida' && dia.enPausa) throw errorUsuario_('DATOS', 'Estás en pausa desde las ' + dia.pausaDesde + ': ficha antes "Vuelvo".');
+    if (tipo === 'Pausa' && !(dia && dia.entrada && !dia.salida)) throw errorUsuario_('DATOS', 'Primero ficha la entrada.');
+    if (tipo === 'Pausa' && dia.enPausa) throw errorUsuario_('DATOS', 'Ya estás en pausa desde las ' + dia.pausaDesde + '.');
+    if (tipo === 'Vuelta' && !(dia && dia.enPausa)) throw errorUsuario_('DATOS', 'No tienes ninguna pausa abierta.');
     var id = 'JR-' + ('00000' + (leer_('admin', 'Jornada').length + 1)).slice(-6);
     anadir_('admin', 'Jornada', { id: id, usuario: u.id, nombre: u.nombre, fecha: parseISO_(hoy), tipo: tipo, hora: ahora, corrige: '', motivo: '', registradoPor: u.id, momento: ahora });
     registrar_(u.id, 'Fichaje ' + tipo.toLowerCase(), id);
@@ -2782,8 +2797,8 @@ function accCorregirJornada_(u, d) {
   if (!persona) throw errorUsuario_('DATOS', 'Elige la persona.');
   var fecha = parseISO_(d.fecha);
   if (!fecha || iso_(fecha) > iso_(new Date())) throw errorUsuario_('DATOS', 'La fecha no es correcta.');
-  var tipo = d.tipo === 'Entrada' ? 'Entrada' : (d.tipo === 'Salida' ? 'Salida' : '');
-  if (!tipo) throw errorUsuario_('DATOS', 'Elige entrada o salida.');
+  var tipo = ['Entrada', 'Salida', 'Pausa', 'Vuelta'].indexOf(d.tipo) >= 0 ? d.tipo : '';
+  if (!tipo) throw errorUsuario_('DATOS', 'Elige entrada, salida, pausa o vuelta.');
   var m = /^(\d{1,2}):(\d{2})$/.exec(String(d.hora || ''));
   if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) throw errorUsuario_('DATOS', 'Escribe la hora como 08:00.');
   var motivo = texto_(d.motivo, 200);
@@ -2793,7 +2808,8 @@ function accCorregirJornada_(u, d) {
   lock.waitLock(20000);
   try {
     var dia = jornadaDias_(function (r) { return r.usuario === persona.id; }, iso_(fecha)).filter(function (x) { return x.iso === iso_(fecha); })[0];
-    var corrige = dia ? (tipo === 'Entrada' ? dia.idEntrada : dia.idSalida) : '';
+    // entrada y salida se sustituyen; una pausa olvidada se añade (no corrige nada)
+    var corrige = dia && (tipo === 'Entrada' || tipo === 'Salida') ? (tipo === 'Entrada' ? dia.idEntrada : dia.idSalida) : '';
     var id = 'JR-' + ('00000' + (leer_('admin', 'Jornada').length + 1)).slice(-6);
     anadir_('admin', 'Jornada', { id: id, usuario: persona.id, nombre: persona.nombre, fecha: fecha, tipo: tipo, hora: hora, corrige: corrige,
       motivo: motivo, registradoPor: u.id, momento: new Date() });

@@ -42,3 +42,7 @@ La tabla muestra para cada persona: derecho, días del año anterior, vacaciones
 
 ## 6. Peticiones de días
 Todas las peticiones y su estado. Las aprueba el Edson o Fernando; aquí quedan registradas.
+
+
+## Pausas en el registro de jornada (versión 0.9.11)
+La tabla de jornada tiene la columna **Pausa**. Las horas ya descuentan la comida. Si alguien olvidó fichar la pausa, en **Corregir** elige "Inicio de pausa (comida)" y luego "Vuelta de la pausa", con su hora y el motivo. Se añaden; no se borra nada.

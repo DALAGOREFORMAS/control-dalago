@@ -38,3 +38,7 @@ Haz fotos del trabajo: el Edson las mira para aceptar tu %.
 ## Estoy parado (desde la versión 0.9.8)
 
 Si falta material, tienes que esperar a otro oficio o hay un problema, pulsa **"Estoy parado"** arriba del todo. Elige la obra y el motivo, y cuéntalo en una frase. Al Edson le sale al momento.
+
+
+## Pausa para comer (versión 0.9.11)
+En la barra de arriba, después de fichar la entrada, tienes **"Salgo a comer / pausa"**. Al volver pulsa **"Vuelvo de la pausa"**. El tiempo de pausa no cuenta como trabajado. No puedes fichar la salida mientras estás en pausa.

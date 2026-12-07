@@ -250,21 +250,27 @@ function barraJornada() {
   api('miJornada').then(function (r) {
     var h = r.hoy;
     var texto, boton;
+    var bt = function (t, txt, sec) { return '<button class="btn peq' + (sec ? ' sec' : '') + '" type="button" data-t="' + t + '">' + txt + '</button>'; };
     if (!h || !h.entrada || (h.entrada && h.salida)) {
-      texto = h && h.salida ? 'Hoy: ' + h.entrada + ' → ' + h.salida + ' (' + String(h.horas).replace('.', ',') + ' h)' : 'Todavía no has fichado hoy';
-      boton = h && h.salida ? '' : '<button class="btn peq" type="button" data-t="Entrada">Fichar entrada</button>';
+      texto = h && h.salida ? 'Hoy: ' + h.entrada + ' → ' + h.salida + (h.pausas ? ' (pausa ' + esc(h.pausas) + ')' : '') + ' · ' + String(h.horas).replace('.', ',') + ' h trabajadas' : 'Todavía no has fichado hoy';
+      boton = h && h.salida ? '' : bt('Entrada', 'Fichar entrada');
+    } else if (h.enPausa) {
+      texto = 'En pausa desde las <strong>' + esc(h.pausaDesde) + '</strong>';
+      boton = bt('Vuelta', 'Vuelvo de la pausa');
     } else {
-      texto = 'Entrada a las <strong>' + esc(h.entrada) + '</strong>';
-      boton = '<button class="btn peq" type="button" data-t="Salida">Fichar salida</button>';
+      texto = 'Entrada a las <strong>' + esc(h.entrada) + '</strong>' + (h.pausas ? ' · pausa ' + esc(h.pausas) : '');
+      boton = bt('Pausa', 'Salgo a comer / pausa', true) + ' ' + bt('Salida', 'Fichar salida');
     }
     b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton + '</div>';
     b.classList.remove('oculto');
-    var bt = b.querySelector('button');
-    if (bt) bt.onclick = function () {
-      bt.disabled = true;
-      api('fichar', { tipo: bt.dataset.t }).then(function (x) { toast(x.tipo + ' fichada a las ' + x.hora); barraJornada(); })
-        .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
-    };
+    Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
+      x.onclick = function () {
+        x.disabled = true;
+        var nombres = { Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' };
+        api('fichar', { tipo: x.dataset.t }).then(function (y) { toast(nombres[y.tipo] + ' fichada a las ' + y.hora); barraJornada(); })
+          .catch(function (e) { x.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
+      };
+    });
   }).catch(function () { b.classList.add('oculto'); });
 }
 
@@ -1199,7 +1205,7 @@ function partidasUI(o) {
         return '<div class="fila"><span>' + esc(x.grupo) + ' · ' + (x.tipo === 'firmado' ? 'Presupuesto firmado' : 'Lista de ejecución') + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF (' + esc(x.subido) + ')</a></div>';
       }).join('') : '<div class="muted">Todavía ninguno.</div>') + '</div>' +
       '<div class="item"><strong>Subir un PDF</strong>' +
-      '<div class="dos"><div><label class="campo">¿De qué parte es?</label><input id="pdf-grupo" list="grupos-pdf" maxlength="30" value="Obra"><datalist id="grupos-pdf"><option>Obra</option><option>Carpintería</option><option>Cocina</option><option>Climatización</option></datalist></div>' +
+      '<div class="dos"><div><label class="campo">¿De qué parte es?</label><input id="pdf-grupo" list="grupos-pdf" maxlength="30" value="Obra"><datalist id="grupos-pdf">' + r.pdfs.map(function (x) { return x.grupo; }).concat(['Obra', 'Carpintería', 'Cocina', 'Climatización']).filter(function (g, i, a) { return a.indexOf(g) === i; }).map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</datalist></div>' +
       '<div><label class="campo">¿Qué PDF es?</label><select id="pdf-tipo"><option value="firmado">Presupuesto firmado (con precios)</option><option value="ejecucion">Lista de ejecución (sin precios)</option></select></div></div>' +
       '<div style="display:flex;gap:.4rem;align-items:center;margin-top:.4rem"><input type="file" accept="application/pdf" id="pdf-archivo"><button class="btn peq b-subir-pdf" type="button">Subir</button></div>' +
       '<p class="muted">Si tienes dos presupuestos (por ejemplo, obra y carpintería), sube cada uno con su lista de ejecución poniendo la misma parte: "Obra" con "Obra" y "Carpintería" con "Carpintería".</p></div>';
@@ -1589,13 +1595,13 @@ function pRrhh(c) {
         $('j-mes').value = j.mes;
         $('j-tabla').innerHTML = (j.sinSalida ? '<p class="txt-rojo">' + j.sinSalida + ' día(s) con entrada pero sin salida: corrígelos.</p>' : '') +
           (j.totales.length ? '<p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
-          (j.dias.length ? '<div class="tabla-scroll"><table><thead><tr><th>Día</th><th>Persona</th><th>Entrada</th><th>Salida</th><th class="num">Horas</th></tr></thead><tbody>' +
-            j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') + '</td></tr>'; }).join('') +
+          (j.dias.length ? '<div class="tabla-scroll"><table><thead><tr><th>Día</th><th>Persona</th><th>Entrada</th><th>Pausa</th><th>Salida</th><th class="num">Horas</th></tr></thead><tbody>' +
+            j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="muted">' + (esc(x.pausas) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') + '</td></tr>'; }).join('') +
             '</tbody></table></div>' : '<p class="muted">No hay fichajes este mes.</p>') +
           '<details style="margin-top:.8rem"><summary>Añadir una corrección (olvido o error)</summary><form id="f-corr" class="tarjeta" style="background:var(--gris-claro)">' +
             '<div class="dos"><div><label class="campo">Persona</label><select name="usuario">' + j.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
             '<div><label class="campo">Día</label><input name="fecha" type="date"></div></div>' +
-            '<div class="dos"><div><label class="campo">Entrada o salida</label><select name="tipo"><option>Entrada</option><option>Salida</option></select></div>' +
+            '<div class="dos"><div><label class="campo">Qué corriges</label><select name="tipo"><option>Entrada</option><option>Salida</option><option value="Pausa">Inicio de pausa (comida)</option><option value="Vuelta">Vuelta de la pausa</option></select></div>' +
             '<div><label class="campo">Hora real</label><input name="hora" placeholder="08:00" maxlength="5"></div></div>' +
             '<label class="campo">Motivo (obligatorio)</label><input name="motivo" maxlength="200" placeholder="Ej.: se olvidó de fichar la salida; confirmado con el Edson">' +
             '<button class="btn" style="margin-top:.6rem" type="submit">Guardar corrección</button>' +

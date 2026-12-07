@@ -125,6 +125,11 @@ assert.strictEqual(r.codigo, 'DATOS');
 r = gas.llamar(sd, 'fichar', { tipo: 'Entrada' });
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(gas.llamar(sd, 'fichar', { tipo: 'Entrada' }).codigo, 'DATOS');
+assert.strictEqual(gas.llamar(sd, 'fichar', { tipo: 'Vuelta' }).codigo, 'DATOS');
+assert.ok(gas.llamar(sd, 'fichar', { tipo: 'Pausa' }).ok);
+assert.ok(gas.llamar(sd, 'miJornada', {}).datos.hoy.enPausa);
+assert.strictEqual(gas.llamar(sd, 'fichar', { tipo: 'Salida' }).codigo, 'DATOS', 'en pausa no puede fichar la salida');
+assert.ok(gas.llamar(sd, 'fichar', { tipo: 'Vuelta' }).ok);
 r = gas.llamar(sd, 'fichar', { tipo: 'Salida' });
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(gas.llamar(sd, 'fichar', { tipo: 'Salida' }).codigo, 'DATOS');
@@ -147,6 +152,11 @@ assert.strictEqual(gas.leer_('admin', 'Jornada').length, antes + 1, 'la correcci
 const je = gas.llamar(si, 'jornadaEquipo', { mes: ayer.slice(0, 7) }).datos;
 const diaAyer = je.dias.find((x) => x.iso === ayer && x.nombre === 'Daverson');
 assert.strictEqual(diaAyer.entrada, '08:00'); assert.strictEqual(diaAyer.salida, '17:00'); assert.strictEqual(diaAyer.horas, 9); assert.ok(diaAyer.corregido);
+assert.ok(gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Pausa', hora: '13:30', motivo: 'Se olvidó de fichar la comida' }).ok);
+assert.ok(gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Vuelta', hora: '14:30', motivo: 'Se olvidó de fichar la comida' }).ok);
+const dia2 = gas.llamar(si, 'jornadaEquipo', { mes: ayer.slice(0, 7) }).datos.dias.find((x) => x.iso === ayer && x.nombre === 'Daverson');
+assert.strictEqual(dia2.horas, 8); assert.strictEqual(dia2.pausas, '13:30–14:30');
+ok('pausa para comer: no cuenta como trabajada; la Isa puede añadir una pausa olvidada (9 h - 1 h = 8 h)');
 ok('la Isa ve el registro del mes y añade correcciones con motivo; el original se queda en la hoja');
 
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');
