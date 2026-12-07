@@ -1594,6 +1594,9 @@ function pRrhh(c) {
       api('jornadaEquipo', { mes: mes }).then(function (j) {
         $('j-mes').value = j.mes;
         $('j-tabla').innerHTML = (j.sinSalida ? '<p class="txt-rojo">' + j.sinSalida + ' día(s) con entrada pero sin salida: corrígelos.</p>' : '') +
+          (j.revisar && j.revisar.length ? '<div class="aviso" style="margin:.6rem 0"><strong>Fichajes por revisar (' + j.revisar.length + ')</strong><br>' +
+            j.revisar.map(function (x) { return esc(x.fecha) + ' · ' + esc(x.nombre) + ' · ' + (esc(x.entrada) || '—') + ' → ' + (esc(x.salida) || '—') + ': ' + esc(x.motivo); }).join('<br>') +
+            '<br><span class="muted">Si algo no es real, añade la corrección abajo con su motivo (por ejemplo, la hora real de entrada o la pausa).</span></div>' : '') +
           (j.totales.length ? '<p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
           (j.dias.length ? '<div class="tabla-scroll"><table><thead><tr><th>Día</th><th>Persona</th><th>Entrada</th><th>Pausa</th><th>Salida</th><th class="num">Horas</th></tr></thead><tbody>' +
             j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="muted">' + (esc(x.pausas) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') + '</td></tr>'; }).join('') +

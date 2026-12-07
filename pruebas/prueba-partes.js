@@ -157,6 +157,16 @@ assert.ok(gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo:
 const dia2 = gas.llamar(si, 'jornadaEquipo', { mes: ayer.slice(0, 7) }).datos.dias.find((x) => x.iso === ayer && x.nombre === 'Daverson');
 assert.strictEqual(dia2.horas, 8); assert.strictEqual(dia2.pausas, '13:30–14:30');
 ok('pausa para comer: no cuenta como trabajada; la Isa puede añadir una pausa olvidada (9 h - 1 h = 8 h)');
+// Comida fija de Config: si no se ficha la pausa, se descuenta sola (menos a quien esté en la lista de excepciones)
+gas.asegurarConfigRrhh_();
+const filaCf = gas.leer_('admin', 'Config').find((x) => x.clave === 'Comida fija (hh:mm-hh:mm)');
+gas.actualizarFila_('admin', 'Config', filaCf._fila, { valor: '14:00-16:00' });
+const dosDias = gas.sumarDias_(hoy, -2);
+['Entrada|08:00', 'Salida|18:00'].forEach((t) => assert.ok(gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: dosDias, tipo: t.split('|')[0], hora: t.split('|')[1], motivo: 'Prueba de comida fija' }).ok));
+const d3 = gas.llamar(si, 'jornadaEquipo', { mes: dosDias.slice(0, 7) }).datos.dias.find((x) => x.iso === dosDias && x.usuario === 'U06');
+assert.strictEqual(d3.horas, 8); assert.ok(/fija/.test(d3.pausas));
+assert.ok(gas.llamar(si, 'jornadaEquipo', { mes: dosDias.slice(0, 7) }).datos.revisar.some((x) => x.iso === dosDias && /comida fija/.test(x.motivo)));
+ok('comida fija 14:00-16:00: de 8:00 a 18:00 sin fichar la pausa salen 8 h; si se ficha la pausa, cuenta la fichada');
 ok('la Isa ve el registro del mes y añade correcciones con motivo; el original se queda en la hoja');
 
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

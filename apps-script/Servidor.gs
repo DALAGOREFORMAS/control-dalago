@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1802,8 +1802,20 @@ var DIAS_AVISO = 30;
 var CONFIG_RRHH = [
   ['Días de vacaciones al año', '22', 'Días laborables de vacaciones por persona (convenio). En la ficha de cada empleado se puede poner otro número.'],
   ['Festivos (dd/mm/aaaa, separados por comas)', '', 'Festivos de Alicante del año. No cuentan como días de vacaciones. Ej.: 01/01/2027, 06/01/2027'],
-  ['Días del año anterior: se pueden usar hasta (dd/mm)', '31/03', 'Los días que sobran de un año se pueden gastar hasta esta fecha del año siguiente.']
+  ['Días del año anterior: se pueden usar hasta (dd/mm)', '31/03', 'Los días que sobran de un año se pueden gastar hasta esta fecha del año siguiente.'],
+  ['Comida fija (hh:mm-hh:mm)', '', 'Si alguien no ficha la pausa, se descuenta esta hora de comida. Vacío = solo cuenta la pausa que se ficha. Ej.: 14:00-16:00'],
+  ['Sin comida fija (nombres, separados por comas)', 'Fabíola', 'A estas personas no se les descuenta la comida fija: solo la pausa que fichen.']
 ];
+
+/** Comida fija de Config: {ini, fin} en minutos del día, o null. */
+function comidaFija_() {
+  var m = /^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/.exec(String(config_()[CONFIG_RRHH[3][0]] || ''));
+  if (!m) return null;
+  var ini = Number(m[1]) * 60 + Number(m[2]), fin = Number(m[3]) * 60 + Number(m[4]);
+  if (!(fin > ini)) return null;
+  var sin = String(config_()[CONFIG_RRHH[4][0]] || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+  return { ini: ini, fin: fin, texto: m[1] + ':' + m[2] + '–' + m[3] + ':' + m[4], sin: sin };
+}
 
 /** Añade a Config los ajustes de RRHH que falten (solo filas nuevas; no cambia nada de lo que ya hay). */
 function asegurarConfigRrhh_() {
@@ -2733,6 +2745,7 @@ function jornadaDias_(filtro, desdeIso) {
     if (r.tipo === 'Salida' && (!d.salida || r.hora > d.salida)) { d.salida = r.hora; d.ids.salida = r.id; }
     if (r.tipo === 'Pausa' || r.tipo === 'Vuelta') d.marcas.push({ tipo: r.tipo, hora: r.hora });
   });
+  var fija = comidaFija_();
   return Object.keys(dias).map(function (k) {
     var d = dias[k];
     // pausas (comida, etc.): cada "Pausa" se cierra con la "Vuelta" siguiente; ese tiempo no cuenta como trabajado
@@ -2742,6 +2755,12 @@ function jornadaDias_(filtro, desdeIso) {
       if (m.tipo === 'Pausa' && !abierta) abierta = m.hora;
       else if (m.tipo === 'Vuelta' && abierta) { descanso += m.hora - abierta; tramos.push(horaTexto_(abierta) + '–' + horaTexto_(m.hora)); abierta = null; }
     });
+    // sin pausa fichada: se descuenta la comida fija de Config (solo la parte que cae dentro de su jornada)
+    if (!tramos.length && fija && d.entrada && d.salida && fija.sin.indexOf(String(d.nombre).toLowerCase()) === -1) {
+      var minDe = function (h) { var t = horaTexto_(h).split(':'); return Number(t[0]) * 60 + Number(t[1]); };
+      var solape = Math.min(minDe(d.salida), fija.fin) - Math.max(minDe(d.entrada), fija.ini);
+      if (solape > 0) { descanso = solape * 60000; tramos.push(fija.texto + ' (fija)'); }
+    }
     var horas = d.entrada && d.salida && d.salida > d.entrada ? Math.round((d.salida - d.entrada - descanso) / 36000) / 100 : null;
     return { usuario: d.usuario, nombre: d.nombre, iso: d.iso, fecha: fmtFecha_(parseISO_(d.iso)), entrada: horaTexto_(d.entrada), salida: horaTexto_(d.salida),
       horas: horas, pausas: tramos.join(', '), enPausa: !!abierta && !d.salida, pausaDesde: abierta ? horaTexto_(abierta) : '',
@@ -2788,7 +2807,21 @@ function accJornadaEquipo_(u, d) {
   dias.forEach(function (x) { totales[x.nombre] = (totales[x.nombre] || 0) + (x.horas || 0); });
   return { mes: mes, dias: dias, personas: personas,
     totales: Object.keys(totales).map(function (k) { return { nombre: k, horas: Math.round(totales[k] * 100) / 100 }; }),
-    sinSalida: dias.filter(function (x) { return x.entrada && !x.salida && x.iso < iso_(new Date()); }).length };
+    sinSalida: dias.filter(function (x) { return x.entrada && !x.salida && x.iso < iso_(new Date()); }).length,
+    revisar: fichajesPorRevisar_(dias) };
+}
+
+/** Días que la Isa debe mirar: sin salida, jornadas muy largas sin pausa fichada o con la comida fija puesta por la app. */
+function fichajesPorRevisar_(dias) {
+  var hoy = iso_(new Date()), r = [];
+  dias.forEach(function (x) {
+    var motivo = '';
+    if (x.entrada && !x.salida && x.iso < hoy) motivo = 'Sin salida fichada';
+    else if (x.horas !== null && x.horas > 9 && !x.pausas) motivo = 'Más de 9 h sin pausa fichada';
+    else if (/\(fija\)/.test(x.pausas || '') && !x.corregido) motivo = 'No fichó la comida: se ha descontado la comida fija';
+    if (motivo) r.push({ fecha: x.fecha, iso: x.iso, nombre: x.nombre, entrada: x.entrada, salida: x.salida, horas: x.horas, motivo: motivo });
+  });
+  return r;
 }
 
 /** Corrección (olvido o error): se añade un registro nuevo con motivo; el original se queda en la hoja. */
