@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1210,8 +1210,12 @@ function accVentas_() {
   var obras = leer_('ventas', 'Obras');
   var drObras = {}; obras.forEach(function (o) { drObras[o.dr] = true; });
   var todos = leer_('ventas', 'Leads').filter(function (l) { return l.dr && !siNo_(l.archivado); });
+  var totalPart = {};
+  leer_('produccion', 'Partidas').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) { totalPart[p.dr] = (totalPart[p.dr] || 0) + num_(p.importe); });
   var leads = todos.map(function (l) {
-    var x = leadParaPantalla_(l, hoy); x.obraCreada = !!drObras[l.dr]; return x;
+    var x = leadParaPantalla_(l, hoy); x.obraCreada = !!drObras[l.dr];
+    x.totalPartidas = totalPart[l.dr] ? Math.round(totalPart[l.dr] * 100) / 100 : 0;   // para proponer el importe al ganarlo
+    return x;
   });
   var abiertos = leads.filter(function (l) { return l.estado !== 'Ganado' && l.estado !== 'Perdido'; });
   var hoyToca = abiertos.filter(function (l) { return (l.toca && l.toca <= hoy) || l.perdidoPropuesto; })
@@ -1362,8 +1366,9 @@ function accGanarLead_(u, d) {
     actualizarFila_('ventas', 'Leads', l._fila, { estado: 'Ganado', importe: importe, fechaCierre: firma, motivo: '' });
     try {
       var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === l.dr; })[0];
-      if (o) carpetaObra_(o);
+      if (o) { carpetaObra_(o); moverPresupuestosAObra_(o); }
     } catch (e) { console.error('No se pudo crear la carpeta de la obra'); }
+    if (partidasDe_(l.dr).length) recalcularAvanceObra_(l.dr);
     registrar_(u.id, 'Lead ganado → obra', l.dr);
     return { dr: l.dr };
   } finally { lock.releaseLock(); }
@@ -2185,31 +2190,41 @@ var TIPOS_PRESUPUESTO = { firmado: 'Presupuesto firmado (con precios)', ejecucio
 
 /** Fernando sube el PDF del presupuesto firmado o el de la lista de ejecución. Se guarda en la carpeta de la obra. */
 function accSubirPresupuesto_(u, d) {
-  var o = obraExiste_(d.dr);
+  var o = objetivoPartidas_(d.dr);
   if (!TIPOS_PRESUPUESTO[d.tipo]) throw errorUsuario_('DATOS', 'Elige qué PDF es.');
+  // un lead/obra puede tener varios presupuestos (ej.: "Obra" y "Carpintería"), cada uno con su lista de ejecución
+  var grupo = texto_(d.grupo || 'Obra', 30) || 'Obra';
+  var clave = d.tipo + '|' + grupo;
   var a = archivoSubido_(d.pdf, false, 15);
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var carpeta = subcarpeta_(carpetaObra_(o), 'Presupuesto');
-    var nombre = o.dr + '_' + (d.tipo === 'firmado' ? 'presupuesto_firmado' : 'lista_ejecucion') + '_' + iso_(new Date()) + '.pdf';
+    var carpeta = o.carpeta();
+    var nombre = o.dr + '_' + nombreArchivo_(grupo) + '_' + (d.tipo === 'firmado' ? 'presupuesto_firmado' : 'lista_ejecucion') + '_' + iso_(new Date()) + '.pdf';
     var f = carpeta.createFile(Utilities.newBlob(a.bytes, 'application/pdf', nombre));
     // el anterior del mismo tipo queda archivado (no se borra)
-    leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === o.dr && x.tipo === d.tipo && !siNo_(x.archivado); })
+    leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === o.dr && claveTipo_(x.tipo) === clave && !siNo_(x.archivado); })
       .forEach(function (x) { actualizarFila_('ventas', 'Presupuestos', x._fila, { archivado: 'Sí' }); });
     var id = 'PR-' + ('0000' + hoja_('ventas', 'Presupuestos').getLastRow()).slice(-5);
-    anadir_('ventas', 'Presupuestos', { id: id, dr: o.dr, tipo: d.tipo, nombre: nombre, url: f.getUrl(), fileId: f.getId(),
+    anadir_('ventas', 'Presupuestos', { id: id, dr: o.dr, tipo: clave, nombre: nombre, url: f.getUrl(), fileId: f.getId(),
       subido: new Date(), usuario: u.nombre, archivado: 'No' });
     registrar_(u.id, 'PDF de presupuesto', id + ' · ' + o.dr);
     return { id: id, url: f.getUrl() };
   } finally { lock.releaseLock(); }
 }
 
+/** "firmado" (antiguo, sin grupo) = "firmado|Obra". */
+function claveTipo_(t) { t = String(t || ''); return t.indexOf('|') === -1 ? t + '|Obra' : t; }
+
 function pdfsObra_(dr) {
-  var r = {};
-  leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === dr && !siNo_(x.archivado); })
-    .forEach(function (x) { r[x.tipo] = { nombre: x.nombre, url: x.url, fileId: x.fileId, subido: fmtFecha_(x.subido) }; });
-  return r;
+  return leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === dr && !siNo_(x.archivado); }).map(function (x) {
+    var k = claveTipo_(x.tipo).split('|');
+    return { id: x.id, tipo: k[0], grupo: k[1], nombre: x.nombre, url: x.url, fileId: x.fileId, subido: fmtFecha_(x.subido) };
+  });
+}
+
+function prefijoGrupo_(g) {
+  return String(g || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'G';
 }
 
 /** Ejecútala UNA vez desde el editor tras pegar appsscript.json: pide los permisos nuevos (leer PDF con Drive y Documentos). No cambia nada. */
@@ -2218,6 +2233,28 @@ function autorizarLecturaPdf() {
   if (typeof Drive === 'undefined') throw new Error('Falta el servicio Drive API: revisa que has pegado appsscript.json entero.');
   Drive.About.get({ fields: 'user' });
   Logger.log('Listo: la app ya puede leer los PDF de los presupuestos.');
+}
+
+/** Presupuesto y partidas se pueden preparar ya en el lead: el lead y su obra comparten el código DR. */
+function objetivoPartidas_(dr) {
+  dr = String(dr || '');
+  var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === dr && !siNo_(x.archivado); })[0];
+  if (o) return { dr: dr, obra: o, carpeta: function () { return subcarpeta_(carpetaObra_(o), 'Presupuesto'); } };
+  var l = leer_('ventas', 'Leads').filter(function (x) { return x.dr === dr && !siNo_(x.archivado); })[0];
+  if (!l) throw errorUsuario_('DATOS', 'No encuentro ese código DR.');
+  if (l.estado === 'Perdido') throw errorUsuario_('DATOS', 'Ese lead está perdido.');
+  return { dr: dr, lead: l, carpeta: function () {
+    // mientras es lead: carpeta "_Presupuestos de leads/DR-…"; al ganarlo, los PDF pasan a la carpeta de la obra
+    return subcarpeta_(subcarpeta_(DriveApp.getFolderById(prop_('CARPETA_OBRAS')), '_Presupuestos de leads'), dr);
+  } };
+}
+
+/** Al ganar un lead: los PDF del presupuesto se mueven a la carpeta de la obra (el enlace no cambia). */
+function moverPresupuestosAObra_(obra) {
+  var destino = subcarpeta_(carpetaObra_(obra), 'Presupuesto');
+  leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr === obra.dr && x.fileId; }).forEach(function (x) {
+    try { DriveApp.getFileById(x.fileId).moveTo(destino); } catch (e) { console.error('No se pudo mover un PDF de presupuesto'); }
+  });
 }
 
 function partidasDe_(dr) {
@@ -2234,7 +2271,7 @@ function avanceDePartidas_(partidas) {
 
 /** Ficha de presupuesto y partidas de una obra (solo Fernando: lleva importes). */
 function accPresupuestoObra_(u, d) {
-  var o = obraExiste_(d.dr);
+  var o = objetivoPartidas_(d.dr);
   var pend = {};
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === o.dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = true; });
   var partidas = partidasDe_(o.dr).map(function (p) {
@@ -2243,7 +2280,7 @@ function accPresupuestoObra_(u, d) {
   });
   var gasto = gastoPorPartida_(o.dr);
   partidas.forEach(function (p) { p.compras = Math.round((gasto.porCodigo[p.codigo] || 0) * 100) / 100; });
-  return { dr: o.dr, pdfs: pdfsObra_(o.dr), partidas: partidas, avance: avanceDePartidas_(partidas), comprasSinPartida: gasto.sinPartida,
+  return { dr: o.dr, esLead: !!o.lead, pdfs: pdfsObra_(o.dr), partidas: partidas, avance: avanceDePartidas_(partidas), comprasSinPartida: gasto.sinPartida,
     total: Math.round(partidas.reduce(function (t, p) { return t + p.importe; }, 0) * 100) / 100 };
 }
 
@@ -2326,30 +2363,46 @@ function unirPartidas_(firmado, ejecucion) {
 
 /** Lee los PDF de la obra (o el texto pegado) y propone las partidas con su peso. No guarda nada. */
 function accLeerPartidas_(u, d) {
-  var o = obraExiste_(d.dr);
+  var o = objetivoPartidas_(d.dr);
   // texto pegado: se conservan los saltos de línea (cada partida va en su línea); solo se lee, nunca se ejecuta
   var limpio = function (v) { return String(v || '').slice(0, 200000).replace(/\r/g, '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ').trim(); };
   var txtF = limpio(d.textoFirmado), txtE = limpio(d.textoEjecucion);
+  var r;
   if (!txtF && !txtE) {
     var pdfs = pdfsObra_(o.dr);
-    if (!pdfs.firmado && !pdfs.ejecucion) throw errorUsuario_('DATOS', 'Sube antes el PDF del presupuesto firmado (y, si la tienes, la lista de ejecución).');
-    if (pdfs.firmado) txtF = textoDePdf_(pdfs.firmado.fileId);
-    if (pdfs.ejecucion) txtE = textoDePdf_(pdfs.ejecucion.fileId);
+    if (!pdfs.some(function (x) { return x.tipo === 'firmado'; })) throw errorUsuario_('DATOS', 'Sube antes el PDF del presupuesto firmado (y, si la tienes, la lista de ejecución).');
+    var grupos = [];
+    pdfs.forEach(function (x) { if (grupos.indexOf(x.grupo) === -1) grupos.push(x.grupo); });
+    grupos.sort(function (a, b) { return (b === 'Obra') - (a === 'Obra'); });
+    r = { partidas: [], avisos: [] };
+    grupos.forEach(function (g) {
+      var f = pdfs.filter(function (x) { return x.grupo === g && x.tipo === 'firmado'; })[0];
+      var e = pdfs.filter(function (x) { return x.grupo === g && x.tipo === 'ejecucion'; })[0];
+      if (!f) { r.avisos.push(g + ': falta el presupuesto firmado (sin él no hay importes).'); }
+      var uno = unirPartidas_(partidasDePresupuesto_(f ? textoDePdf_(f.fileId) : ''), partidasDeEjecucion_(e ? textoDePdf_(e.fileId) : ''));
+      var varios = grupos.length > 1;
+      uno.partidas.forEach(function (p) {
+        if (varios) { p.codigo = prefijoGrupo_(g) + '-' + p.codigo; p.fase = g + ' · ' + p.fase; }
+        r.partidas.push(p);
+      });
+      uno.avisos.forEach(function (a) { r.avisos.push(varios ? g + ': ' + a : a); });
+    });
+  } else {
+    r = unirPartidas_(partidasDePresupuesto_(txtF), partidasDeEjecucion_(txtE));
   }
-  var r = unirPartidas_(partidasDePresupuesto_(txtF), partidasDeEjecucion_(txtE));
   if (!r.partidas.length) throw errorUsuario_('DATOS', 'No he encontrado partidas con código (01.01, 01.02…). Prueba con "Pegar el texto".');
   return r;
 }
 
 /** Guarda las partidas revisadas por Fernando. Si ya había, se archivan y se conserva el avance de las que siguen. */
 function accGuardarPartidas_(u, d) {
-  var o = obraExiste_(d.dr);
+  var o = objetivoPartidas_(d.dr);
   var lista = Array.isArray(d.partidas) ? d.partidas.slice(0, 400) : [];
   if (!lista.length) throw errorUsuario_('DATOS', 'No hay partidas que guardar.');
   var vistas = {};
   lista = lista.map(function (p, i) {
     var codigo = texto_(p.codigo, 12);
-    if (!/^\d{1,3}(\.\d{1,3}){0,2}$/.test(codigo)) throw errorUsuario_('DATOS', 'La partida ' + (i + 1) + ' no tiene un código válido (ej.: 01.02).');
+    if (!/^([A-Z]{1,4}-)?\d{1,3}(\.\d{1,3}){0,2}$/.test(codigo)) throw errorUsuario_('DATOS', 'La partida ' + (i + 1) + ' no tiene un código válido (ej.: 01.02 o CAR-01.02).');
     if (vistas[codigo]) throw errorUsuario_('DATOS', 'El código ' + codigo + ' está repetido.');
     vistas[codigo] = true;
     var imp = Math.round(num_(p.importe) * 100) / 100;

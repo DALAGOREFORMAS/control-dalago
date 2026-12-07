@@ -108,3 +108,11 @@ En **Ventas aprobadas**, cada obra tiene el botón **"Presupuesto y partidas"**:
 - **Lista de calidad**: para dar una partida al 100 %, el operario marca los puntos de su oficio. Los puntos están en la hoja **Producción**, pestaña **"Checklist"** (oficio y punto): puedes cambiarlos, añadir o poner "No" en Activo.
 - **Estoy parado**: si alguien está parado te sale en rojo en "Hoy necesita acción", y al Edson en su pantalla.
 - **Compras por partida**: en "Presupuesto y partidas" ves las compras de cada partida (en rojo si superan su importe) y las que faltan por asignar.
+
+
+### Desde el lead (versión 0.9.9)
+El botón **"Presupuesto y partidas"** también está en cada lead de **Ventas y leads**. Puedes subir los PDF el mismo día que mandas el presupuesto:
+1. En "¿De qué parte es?" escribe la parte (**Obra**, **Carpintería**…). En "¿Qué PDF es?" elige **Presupuesto firmado** o **Lista de ejecución**, y pulsa **Subir**. Repite con cada PDF.
+2. Si hay dos presupuestos, la app junta cada uno con su lista de la misma parte. Los códigos llevan delante la parte (OBR-01.01, CAR-01.01) para que no se mezclen.
+3. Pulsa **"Leer las partidas de los PDF"**, revisa y guarda.
+4. Cuando el cliente acepte, marca el lead como **Ganado**. La app te propone como importe la suma de las partidas (pon el que aceptó, con descuento si lo hubo). La obra nace con los PDF, ya movidos a su carpeta, y con las partidas.

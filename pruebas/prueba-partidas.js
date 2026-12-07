@@ -8,6 +8,8 @@ estado.emailDueno = F; estado.email = F; gas.instalar(); gas.OCULTAR_EJEMPLOS = 
 let n = 0; const ok = (t) => { n++; console.log('  ✓ ' + t); };
 const FIRM = fs.readFileSync(__dirname + '/datos/presupuesto-firmado.txt', 'utf8');
 const EJEC = fs.readFileSync(__dirname + '/datos/lista-ejecucion.txt', 'utf8');
+const FIRM_CAR = '01 CARPINTERÍA\n\n01.01 Armario empotrado\n\nUd 1 1.200,00 1.200,00\n\n01.02 Puerta de paso\n\nUd 2 300,00 600,00\n';
+const EJEC_CAR = '1. Montaje\n\n[ ] 01.01 Dormitorio · Armario empotrado Carpintero 1 Ud\n\n[ ] 01.02 Pasillo · Puerta de paso Carpintero 2 Ud\n';
 
 const f = gas.partidasDePresupuesto_(FIRM);
 assert.strictEqual(f.find((p) => p.codigo === '07.01').importe, 1093.68);
@@ -101,4 +103,38 @@ const pr = gas.llamar({}, 'presupuestoObra', { dr }).datos;
 assert.strictEqual(pr.partidas.find((p) => p.codigo === '07.01').compras, 3000);
 assert.strictEqual(pr.comprasSinPartida.compras, 0);
 ok('compras por partida: si no se sabe, queda pendiente de asignar; luego se asigna y se ve el gasto de cada partida');
+// Presupuesto y partidas desde el lead: al ganarlo, la obra nace con ellas
+const lead = gas.llamar({}, 'guardarLead', { nombre: 'Cliente lead', telefono: '600222333', servicio: 'Baños', zona: 'San Juan', estado: 'Visita hecha' }).datos.dr;
+r = gas.llamar({}, 'leerPartidas', { dr: lead, textoFirmado: FIRM, textoEjecucion: EJEC });
+assert.ok(r.ok, JSON.stringify(r));
+assert.ok(gas.llamar({}, 'guardarPartidas', { dr: lead, partidas: r.datos.partidas }).ok);
+assert.ok(gas.llamar({}, 'presupuestoObra', { dr: lead }).datos.esLead);
+const vl = gas.llamar({}, 'ventas', {}).datos.leads.find((x) => x.dr === lead);
+assert.ok(Math.abs(vl.totalPartidas - tot) < 0.01);
+assert.ok(!gas.llamar({}, 'partidasParte', { dr: lead }).ok, 'un lead no sale en los partes');
+r = gas.llamar({}, 'ganarLead', { dr: lead, importe: '14.000' });
+assert.ok(r.ok, JSON.stringify(r));
+const pl = gas.llamar({}, 'presupuestoObra', { dr: lead }).datos;
+assert.ok(!pl.esLead && pl.partidas.length === prop.length);
+assert.strictEqual(gas.leer_('ventas', 'Obras').find((o) => o.dr === lead).avance, 0);
+ok('se pueden subir el presupuesto y las partidas en el lead; al ganarlo, la obra nace con ellas (y propone el importe)');
+// Varios presupuestos en el mismo lead (obra y carpintería), cada uno con su lista de ejecución
+const lead2 = gas.llamar({}, 'guardarLead', { nombre: 'Cliente dos', telefono: '600444555', servicio: 'Reforma', zona: 'Centro', estado: 'Visita hecha' }).datos.dr;
+const pdf = Buffer.from('%PDF-1.4 prueba ' + 'x'.repeat(200)).toString('base64');
+const textos = {};
+[['firmado', 'Obra', FIRM], ['ejecucion', 'Obra', EJEC], ['firmado', 'Carpintería', FIRM_CAR], ['ejecucion', 'Carpintería', EJEC_CAR]].forEach(([tipo, grupo, txt]) => {
+  const x = gas.llamar({}, 'subirPresupuesto', { dr: lead2, tipo, grupo, pdf });
+  assert.ok(x.ok, JSON.stringify(x));
+  const fila = gas.leer_('ventas', 'Presupuestos').find((p) => p.id === x.datos.id);
+  textos[fila.fileId] = txt;
+});
+gas.textoDePdf_ = (id) => textos[id];
+assert.strictEqual(gas.llamar({}, 'presupuestoObra', { dr: lead2 }).datos.pdfs.length, 4);
+r = gas.llamar({}, 'leerPartidas', { dr: lead2 });
+assert.ok(r.ok, JSON.stringify(r));
+const cods = r.datos.partidas.map((p) => p.codigo);
+assert.ok(cods.includes('OBR-07.01') && cods.includes('CAR-01.01'), cods.join(','));
+assert.ok(r.datos.partidas.find((p) => p.codigo === 'CAR-01.01').fase.startsWith('Carpintería · '));
+assert.ok(gas.llamar({}, 'guardarPartidas', { dr: lead2, partidas: r.datos.partidas }).ok);
+ok('varios presupuestos en el mismo lead (Obra y Carpintería): cada uno se junta con su lista y los códigos no se mezclan');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

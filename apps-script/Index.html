@@ -710,6 +710,7 @@ function pVentas(c) {
       }).join('') : '<p class="txt-verde">✓ Nada pendiente para hoy.</p>') + '</div>';
 
     // Lista
+    html += '<div id="ficha" class="oculto"></div>';
     html += '<div class="tarjeta"><h2>Encargos a la Fabíola</h2><div id="f-encargo"></div>' + pintarEncargos(v.encargos, false) + '</div>';
     html += '<div class="tarjeta"><div class="fila"><h2>Leads y presupuestos</h2><span>' +
       '<button class="btn peq" id="b-nuevo-lead">+ Nuevo lead (' + esc(v.siguiente) + ')</button> ' +
@@ -789,8 +790,12 @@ function pintarLeads(filtro) {
         '<td class="muted">' + (l.tocaTexto ? esc(l.tocaTexto) + ' · ' + esc(l.tocaQue) : '—') + '</td>' +
         '<td class="num">' + (l.importe ? eur0(l.importe) : (l.valor ? '<span class="muted">~' + eur0(l.valor) + '</span>' : '—')) + '</td>' +
         '<td style="white-space:nowrap">' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') +
+          (l.estado === 'Perdido' ? '' : ' <button class="btn peq sec b-part-lead" type="button">Presupuesto y partidas' + (l.totalPartidas ? ' ✓' : '') + '</button>') +
           ' <button class="btn peq sec b-encargar" type="button">Pedir a la Fabíola</button></td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="muted">No hay leads en "' + esc(filtro) + '".</p>';
+  Array.prototype.forEach.call(document.querySelectorAll('.b-part-lead'), function (b) {
+    b.onclick = function () { partidasUI({ dr: b.closest('tr').dataset.dr }); };
+  });
   Array.prototype.forEach.call(document.querySelectorAll('.b-encargar'), function (b) {
     b.onclick = function () { var dr = b.closest('tr').dataset.dr; formEncargo(v.leads.filter(function (x) { return x.dr === dr; })[0]); };
   });
@@ -847,9 +852,10 @@ function formLead(l) {
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
   if ($('b-ganar')) $('b-ganar').onclick = function () {
-    var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€ sin IVA):', l.importe ? euros(l.importe) : '');
+    var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€ sin IVA):' + (l.totalPartidas ? '\nLas partidas que subiste suman ' + euros(l.totalPartidas) + ' (pon el importe con el descuento si lo hubo).' : ''),
+      l.importe ? euros(l.importe) : l.totalPartidas ? euros(l.totalPartidas) : '');
     if (!imp) return;
-    if (!confirm('Se crea la ficha de obra ' + l.dr + ' con su carpeta en Drive. ¿Seguimos?')) return;
+    if (!confirm('Se crea la ficha de obra ' + l.dr + ' con su carpeta en Drive' + (l.totalPartidas ? ', y pasan a la obra el presupuesto y las partidas que ya subiste' : '') + '. ¿Seguimos?')) return;
     api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada'); refrescarInicio().then(function () { abrir('ventas'); }); })
       .catch(function (e) { toast(e.mensaje || 'No se ha podido crear la obra.'); });
   };
@@ -1179,14 +1185,18 @@ function partidasUI(o) {
   box.innerHTML = '<div class="tarjeta" style="background:var(--gris-claro)"><span class="girando oscuro"></span></div>';
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   api('presupuestoObra', { dr: o.dr }).then(function (r) {
-    var filaPdf = function (tipo, titulo) {
-      var x = r.pdfs[tipo];
-      return '<div class="item"><div class="fila"><strong>' + titulo + '</strong>' + (x ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF (' + esc(x.subido) + ')</a>' : '<span class="muted">Sin subir</span>') + '</div>' +
-        '<div style="display:flex;gap:.4rem;align-items:center;margin-top:.3rem"><input type="file" accept="application/pdf" data-tipo="' + tipo + '"><button class="btn peq sec b-subir-pdf" type="button" data-tipo="' + tipo + '">' + (x ? 'Cambiar' : 'Subir') + '</button></div></div>';
-    };
+    var listaPdf = '<div class="item"><strong>PDF subidos</strong>' + (r.pdfs.length ? r.pdfs.map(function (x) {
+        return '<div class="fila"><span>' + esc(x.grupo) + ' · ' + (x.tipo === 'firmado' ? 'Presupuesto firmado' : 'Lista de ejecución') + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF (' + esc(x.subido) + ')</a></div>';
+      }).join('') : '<div class="muted">Todavía ninguno.</div>') + '</div>' +
+      '<div class="item"><strong>Subir un PDF</strong>' +
+      '<div class="dos"><div><label class="campo">¿De qué parte es?</label><input id="pdf-grupo" list="grupos-pdf" maxlength="30" value="Obra"><datalist id="grupos-pdf"><option>Obra</option><option>Carpintería</option><option>Cocina</option><option>Climatización</option></datalist></div>' +
+      '<div><label class="campo">¿Qué PDF es?</label><select id="pdf-tipo"><option value="firmado">Presupuesto firmado (con precios)</option><option value="ejecucion">Lista de ejecución (sin precios)</option></select></div></div>' +
+      '<div style="display:flex;gap:.4rem;align-items:center;margin-top:.4rem"><input type="file" accept="application/pdf" id="pdf-archivo"><button class="btn peq b-subir-pdf" type="button">Subir</button></div>' +
+      '<p class="muted">Si tienes dos presupuestos (por ejemplo, obra y carpintería), sube cada uno con su lista de ejecución poniendo la misma parte: "Obra" con "Obra" y "Carpintería" con "Carpintería".</p></div>';
     var html = '<div class="tarjeta" style="background:var(--gris-claro)"><div class="fila"><h2>Presupuesto y partidas · ' + esc(o.dr) + '</h2><button class="btn peq sec" type="button" id="b-cerrar-part">Cerrar</button></div>' +
+      (r.esLead ? '<div class="aviso">Esto todavía es un lead. Cuando lo marques como ganado, la obra nace con estos PDF y estas partidas.</div>' : '') +
       '<p class="muted">El firmado lo ves solo tú (lleva precios). Las partidas salen de los dos PDF: el orden y las fases de la lista de ejecución, y el importe de cada una del presupuesto. Con el importe se calcula cuánto pesa cada partida en la obra.</p>' +
-      filaPdf('firmado', '1. Presupuesto firmado con el cliente') + filaPdf('ejecucion', '2. Lista de ejecución (sin precios)') +
+      listaPdf +
       '<div style="margin-top:.8rem"><button class="btn" type="button" id="b-leer-part">' + (r.partidas.length ? 'Volver a leer las partidas de los PDF' : 'Leer las partidas de los PDF') + '</button> ' +
       '<button class="btn sec" type="button" id="b-pegar">Pegar el texto</button></div>' +
       '<div id="pegar" class="oculto"><label class="campo">Texto del presupuesto firmado</label><textarea id="t-firm" rows="5" placeholder="Abre el PDF, selecciona todo (Ctrl+A), copia y pega aquí"></textarea>' +
@@ -1209,16 +1219,14 @@ function partidasUI(o) {
     box.innerHTML = html;
     $('b-cerrar-part').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
     $('b-pegar').onclick = function () { $('pegar').classList.toggle('oculto'); };
-    Array.prototype.forEach.call(box.querySelectorAll('.b-subir-pdf'), function (b) {
-      b.onclick = function () {
-        var inp = box.querySelector('input[type=file][data-tipo="' + b.dataset.tipo + '"]');
-        if (!inp.files || !inp.files[0]) return toast('Elige antes el PDF.');
-        b.disabled = true; b.textContent = 'Subiendo…';
-        leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: b.dataset.tipo, pdf: b64 }); })
-          .then(function () { toast('PDF guardado en la carpeta de la obra'); partidasUI(o); })
-          .catch(function (e) { b.disabled = false; b.textContent = 'Subir'; toast(e.mensaje || 'No se ha podido subir.'); });
-      };
-    });
+    box.querySelector('.b-subir-pdf').onclick = function () {
+      var b = this, inp = $('pdf-archivo');
+      if (!inp.files || !inp.files[0]) return toast('Elige antes el PDF.');
+      b.disabled = true; b.textContent = 'Subiendo…';
+      leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: $('pdf-tipo').value, grupo: $('pdf-grupo').value, pdf: b64 }); })
+        .then(function () { toast('PDF guardado'); partidasUI(o); })
+        .catch(function (e) { b.disabled = false; b.textContent = 'Subir'; toast(e.mensaje || 'No se ha podido subir.'); });
+    };
     var leer = function (b, datos) {
       b.disabled = true; var txt = b.textContent; b.textContent = 'Leyendo…';
       api('leerPartidas', datos).then(function (p) { b.disabled = false; b.textContent = txt; propuestaPartidas(o, p); })
