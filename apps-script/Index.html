@@ -348,7 +348,12 @@ function opcionesObras(sel, vacio) {
 function opcionesBancos() {
   return '<option value="">— Banco —</option>' + (estado.inicio.bancos || []).map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('');
 }
+function botonesCorregir(tipo) {
+  return '<div style="margin-top:.4rem"><button class="btn peq sec b-editar-mov" type="button" data-tipo="' + tipo + '">Corregir</button> ' +
+    '<button class="btn peq sec b-anular" type="button" data-tipo="' + tipo + '">Anular (duplicado o error)</button><div class="f-editar-mov"></div></div>';
+}
 function pCobros(c) {
+  var soyAdmin = estado.inicio.usuario.rol === 'ADMIN';
   api('finanzas').then(function (f) {
     if (f.obrasLista) estado.inicio.obrasLista = f.obrasLista;   // lista de obras siempre al día
     var r = f.resumen;
@@ -394,7 +399,8 @@ function pCobros(c) {
             '<input type="text" inputmode="decimal" aria-label="Importe recibido" style="max-width:130px" value="' + eur(x.falta).replace(/ €$/, '') + '">' +
             '<input type="date" aria-label="Fecha" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '">' +
             '<select aria-label="Banco" style="max-width:170px">' + opcionesBancos() + '</select>' +
-            '<button class="btn peq" type="submit">Cobrado</button></form></div>';
+            '<button class="btn peq" type="submit">Cobrado</button></form>' +
+          (x.recibido || !soyAdmin ? '' : botonesCorregir('cobro')) + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay cobros pendientes.</p>') + '</div>';
 
     // Pagos
@@ -405,7 +411,8 @@ function pCobros(c) {
           (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
           '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
           (x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
-          '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>') + '</div>';
+          '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
+          (soyAdmin ? botonesCorregir('pago') : '')) + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay pagos pendientes.</p>') + '</div>';
 
     // Impuestos
@@ -566,6 +573,38 @@ function pCobros(c) {
           .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido archivar.'); });
       };
     });
+    Array.prototype.forEach.call(c.querySelectorAll('.b-editar-mov'), function (bt) {
+      bt.onclick = function () {
+        var item = bt.closest('.item'), id = item.dataset.id, tipo = bt.dataset.tipo;
+        var x = (tipo === 'cobro' ? f.pendientes : f.pagos).filter(function (y) { return y.id === id; })[0];
+        if (!x) return;
+        var box = item.querySelector('.f-editar-mov');
+        box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro);margin-top:.5rem">' +
+          (tipo === 'pago' ? '<label class="campo">Proveedor</label><input name="proveedor" maxlength="80" value="' + esc(x.proveedor) + '">' : '') +
+          '<label class="campo">Obra</label><select name="dr">' + opcionesObras(x.dr, tipo === 'pago' ? '— Gasto general (sin obra) —' : '') + '</select>' +
+          '<label class="campo">Concepto</label><input name="concepto" maxlength="120" value="' + esc(x.concepto) + '">' +
+          '<label class="campo">Importe (€)</label><input name="importe" inputmode="decimal" value="' + esc(eur(tipo === 'cobro' ? x.previsto : x.importe).replace(/\s*€$/, '')) + '">' +
+          '<label class="campo">' + (tipo === 'cobro' ? 'Fecha prevista' : 'Vencimiento') + '</label><input name="fecha" type="date" value="' + esc(x.iso || '') + '">' +
+          '<button class="btn" style="margin-top:.8rem" type="submit">Guardar corrección</button></form>';
+        box.querySelector('form').onsubmit = function (ev) {
+          ev.preventDefault(); var fm = ev.target, bg = fm.querySelector('button[type=submit]');
+          if (bg.disabled) return; bg.disabled = true;
+          api('editarMovimiento', { tipo: tipo, id: id, proveedor: fm.proveedor ? fm.proveedor.value : '', dr: fm.dr.value, concepto: fm.concepto.value, importe: fm.importe.value, fecha: fm.fecha.value })
+            .then(function () { toast(id + ' corregido'); abrir('cobros'); })
+            .catch(function (e) { bg.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+        };
+      };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('.b-anular'), function (bt) {
+      bt.onclick = function () {
+        var id = bt.closest('.item').dataset.id, tipo = bt.dataset.tipo;
+        var motivo = prompt('¿Por qué anulas ' + id + '? (por ejemplo: duplicado)\nNo se borra: queda archivado en la hoja con el motivo y deja de contar.', 'Duplicado');
+        if (!motivo) return;
+        bt.disabled = true;
+        api('anularMovimiento', { tipo: tipo, id: id, motivo: motivo }).then(function () { toast(id + ' anulado'); abrir('cobros'); })
+          .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido anular.'); });
+      };
+    });
     $('b-nuevo-cobro').onclick = function () {
       var box = $('f-nuevo-cobro');
       box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)">' +
@@ -576,10 +615,11 @@ function pCobros(c) {
         '<button class="btn" style="margin-top:.8rem" type="submit">Guardar cobro previsto</button></form>';
       box.classList.remove('oculto');
       box.querySelector('form').onsubmit = function (ev) {
-        ev.preventDefault(); var fm = ev.target;
+        ev.preventDefault(); var fm = ev.target; var bg = fm.querySelector('button[type=submit]');
+        if (bg.disabled) return; bg.disabled = true;   // un solo apunte aunque se pulse dos veces
         api('nuevoCobro', { dr: fm.dr.value, concepto: fm.concepto.value, importe: fm.importe.value, fecha: fm.fecha.value })
           .then(function (r) { toast('Cobro ' + r.id + ' guardado'); abrir('cobros'); })
-          .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
+          .catch(function (e) { bg.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
       };
     };
     $('b-nuevo-pago').onclick = function () {
@@ -593,10 +633,11 @@ function pCobros(c) {
         '<button class="btn" style="margin-top:.8rem" type="submit">Guardar factura a pagar</button></form>';
       box.classList.remove('oculto');
       box.querySelector('form').onsubmit = function (ev) {
-        ev.preventDefault(); var fm = ev.target;
+        ev.preventDefault(); var fm = ev.target; var bg = fm.querySelector('button[type=submit]');
+        if (bg.disabled) return; bg.disabled = true;   // un solo apunte aunque se pulse dos veces
         api('nuevoPago', { proveedor: fm.proveedor.value, dr: fm.dr.value, concepto: fm.concepto.value, importe: fm.importe.value, fecha: fm.fecha.value })
           .then(function (r) { toast('Pago ' + r.id + ' guardado'); abrir('cobros'); })
-          .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
+          .catch(function (e) { bg.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
       };
     };
   }).catch(function (e) { errorEn(c, e); });

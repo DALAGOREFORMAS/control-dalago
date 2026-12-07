@@ -76,3 +76,12 @@ En tu pestaña **RRHH** ves lo mismo que la Isa: avisos de cursos y contratos, n
   - `Otros gastos fijos al mes (€)` → gestoría, seguros, móviles, gasoil… lo que no esté en "Deudas y pagos fijos".
   - `Margen bruto objetivo (%)` → por defecto 30 (se usa mientras no haya obras con datos).
 - **Impuestos**: la Isa los ve en Cobros y pagos. Con el importe puesto entran solos en la caja; los atrasados salen como PRIORIDAD en rojo en tu panel.
+
+
+## Corregir o anular un cobro o un pago (desde la versión 0.9.4)
+
+Solo tú puedes hacerlo. Si la Isa se equivoca o algo sale duplicado, te avisa y tú lo cambias en **Cobros y pagos**:
+- **Corregir**: cambia obra, proveedor, concepto, importe (por ejemplo, un descuento al cliente) o fecha. En la hoja queda apuntado qué había antes, quién lo cambió y cuándo.
+- **Anular (duplicado o error)**: escribe el motivo. No se borra: queda archivado en la hoja con el motivo y deja de contar en la caja, en los pagos y en el margen.
+- Solo se puede cambiar lo que está pendiente. Un pago ya pagado o un cobro con dinero recibido no se toca.
+- Los botones de guardar ya no crean dos apuntes aunque se pulsen dos veces.

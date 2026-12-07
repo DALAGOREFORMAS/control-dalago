@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -221,6 +221,8 @@ var ACCIONES = {
   pagar:         { roles: ['FINANCIERO'] },
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
+  anularMovimiento: { roles: [] },   // solo Fernando: la Isa le avisa
+  editarMovimiento: { roles: [] },
   saldos:        { roles: ['FINANCIERO'] },
   impuestos:     { roles: ['FINANCIERO'] },
   crearCalendarioFiscal: { roles: ['FINANCIERO'] },
@@ -292,7 +294,7 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, editarMovimiento: accEditarMovimiento_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
@@ -857,6 +859,59 @@ function accNuevoCobro_(u, d) {
 }
 
 /** Nuevo pago a proveedor (factura recibida). */
+/** Anula un cobro o un pago apuntado por error (por ejemplo, duplicado). No se borra: queda archivado con el motivo. */
+function accAnularMovimiento_(u, d) {
+  var hoja = d.tipo === 'cobro' ? 'Cobros' : d.tipo === 'pago' ? 'Pagos' : '';
+  if (!hoja) throw errorUsuario_('DATOS', 'No sé qué quieres anular.');
+  var motivo = texto_(d.motivo, 200);
+  if (motivo.length < 3) throw errorUsuario_('DATOS', 'Escribe el motivo (por ejemplo: duplicado).');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var x = buscarPorId_('financiero', hoja, texto_(d.id, 20));
+    if (!x || siNo_(x.archivado)) throw errorUsuario_('NO_EXISTE', 'Ese apunte ya no está.');
+    if (hoja === 'Pagos' && siNo_(x.pagado)) throw errorUsuario_('DATOS', 'Ese pago ya está marcado como pagado: no se puede anular.');
+    if (hoja === 'Cobros' && num_(x.recibido) > 0) throw errorUsuario_('DATOS', 'Ese cobro ya tiene dinero recibido: no se puede anular.');
+    actualizarFila_('financiero', hoja, x._fila, { archivado: 'Sí',
+      notas: texto_((x.notas ? x.notas + ' | ' : '') + 'Anulado el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ': ' + motivo, 600) });
+    registrar_(u.id, 'Anulado', x.id + ' · ' + motivo);
+    return { id: x.id };
+  } finally { lock.releaseLock(); }
+}
+
+/** Corrige un cobro o un pago todavía pendiente (obra, proveedor, concepto, importe, fecha). */
+function accEditarMovimiento_(u, d) {
+  var esCobro = d.tipo === 'cobro';
+  if (!esCobro && d.tipo !== 'pago') throw errorUsuario_('DATOS', 'No sé qué quieres corregir.');
+  var hoja = esCobro ? 'Cobros' : 'Pagos';
+  var dr = obraValida_(d.dr, !esCobro);
+  var concepto = texto_(d.concepto, 120);
+  var importe = Math.round(num_(d.importe) * 100) / 100;
+  if (!(importe > 0 && importe < 10000000)) throw errorUsuario_('DATOS', 'Escribe el importe.');
+  var fecha = parseISO_(d.fecha);
+  if (!fecha) throw errorUsuario_('DATOS', 'Pon la fecha.');
+  var cambios;
+  if (esCobro) cambios = { dr: dr, concepto: concepto, previsto: importe, fechaPrevista: fecha };
+  else {
+    var proveedor = texto_(d.proveedor, 80);
+    if (proveedor.length < 2) throw errorUsuario_('DATOS', 'Escribe el proveedor.');
+    cambios = { dr: dr, proveedor: proveedor, concepto: concepto, importe: importe, vence: fecha };
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var x = buscarPorId_('financiero', hoja, texto_(d.id, 20));
+    if (!x || siNo_(x.archivado)) throw errorUsuario_('NO_EXISTE', 'Ese apunte ya no está.');
+    if (!esCobro && siNo_(x.pagado)) throw errorUsuario_('DATOS', 'Ese pago ya está pagado: no se puede cambiar.');
+    if (esCobro && num_(x.recibido) > 0) throw errorUsuario_('DATOS', 'Ese cobro ya tiene dinero recibido: no se puede cambiar.');
+    cambios.notas = texto_((x.notas ? x.notas + ' | ' : '') + 'Corregido el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ' (antes: ' +
+      (esCobro ? num_(x.previsto) : x.proveedor + ', ' + num_(x.importe)) + ' €' + ')', 600);
+    actualizarFila_('financiero', hoja, x._fila, cambios);
+    registrar_(u.id, 'Corregido', x.id);
+    return { id: x.id };
+  } finally { lock.releaseLock(); }
+}
+
 function accNuevoPago_(u, d) {
   var dr = obraValida_(d.dr, true);
   var proveedor = texto_(d.proveedor, 80);
