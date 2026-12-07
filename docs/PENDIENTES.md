@@ -19,3 +19,5 @@ Aprobadas por Fernando el 06/12/2026 ("las quiero todas"). Orden propuesto: prim
 12. **Revisiones entre oficios** (etapa 3 del Edson).
 13. **Marketing de la Isa:** leads por origen, coste por lead de Kubik y reseñas pendientes.
 14. **Documentos con caducidad** de cada empleado, con aviso a 30 días: YA HECHO en RRHH (versión 0.8).
+
+- Horario previsto por persona (07/12/2026): operarios de 8:00 a 18:00 con pausa de comida; la Fabíola empieza más tarde y solo para a comer. Idea: guardar el horario de cada uno en Empleados y avisar a la Isa si un día no cuadra (sin avisos automáticos a la persona). Pendiente de decidir con Fernando.
