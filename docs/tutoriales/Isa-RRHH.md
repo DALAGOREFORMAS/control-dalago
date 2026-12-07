@@ -49,5 +49,5 @@ La tabla de jornada tiene la columna **Pausa**. Las horas ya descuentan la comid
 
 
 ## Comida fija y fichajes por revisar (versión 0.9.12)
-- En la hoja **Administración**, pestaña **Config**, la fila **"Comida fija (hh:mm-hh:mm)"** (por ejemplo, 14:00-16:00) descuenta la comida a quien no la fiche. En **"Sin comida fija"** van las personas a las que no se les aplica, por ejemplo la Fabíola. Las dos filas aparecen solas la primera vez que abres RRHH.
+- En la hoja **Administración**, pestaña **Config**, la fila **"Comida fija (hh:mm-hh:mm)"** tiene las pausas fijas: **10:00-10:30, 14:00-15:30** (almuerzo y comida). Se descuentan a quien ese día no fiche ninguna pausa. En **"Sin comida fija"** van las personas a las que no se les aplica, por ejemplo la Fabíola. Las dos filas aparecen solas la primera vez que abres RRHH.
 - Encima de la tabla de jornada sale **"Fichajes por revisar"**: días sin salida, jornadas de más de 9 h sin pausa y días con la comida fija aplicada. Si algo no es real, corrígelo con su motivo.
