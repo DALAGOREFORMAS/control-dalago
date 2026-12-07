@@ -338,6 +338,8 @@ function errorEn(c, e) {
 /* ================================================================
    PANTALLA: COBROS Y PAGOS (Isa)
    ================================================================ */
+/** Vuelve a pedir las listas (obras, oficios…) tras crear una obra. */
+function refrescarInicio() { return api('inicio').then(function (d) { estado.inicio = d; }).catch(function () {}); }
 function hoyISO() { return estado.inicio.hoy; }
 function opcionesObras(sel, vacio) {
   return (vacio ? '<option value="">' + vacio + '</option>' : '<option value="">— Elige la obra —</option>') +
@@ -348,6 +350,7 @@ function opcionesBancos() {
 }
 function pCobros(c) {
   api('finanzas').then(function (f) {
+    if (f.obrasLista) estado.inicio.obrasLista = f.obrasLista;   // lista de obras siempre al día
     var r = f.resumen;
     var hayEj = f.pendientes.concat(f.pagos).some(function (x) { return x.ejemplo; });
     var html = '';
@@ -763,7 +766,7 @@ function formLead(l) {
     var imp = prompt('¡Ganado! Importe aceptado del presupuesto (€ sin IVA):', l.importe ? euros(l.importe) : '');
     if (!imp) return;
     if (!confirm('Se crea la ficha de obra ' + l.dr + ' con su carpeta en Drive. ¿Seguimos?')) return;
-    api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada'); abrir('ventas'); })
+    api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada'); refrescarInicio().then(function () { abrir('ventas'); }); })
       .catch(function (e) { toast(e.mensaje || 'No se ha podido crear la obra.'); });
   };
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1350,7 +1353,7 @@ function fichaObra(o) {
       dr: o.dr, cliente: f.cliente.value, direccion: f.direccion.value, barrio: f.barrio.value, telefono: f.telefono ? f.telefono.value : undefined, tipo: f.tipo.value, oficios: oficios,
       estado: f.estado.value, firma: f.firma.value, inicio: f.inicio.value, fin: f.fin.value, avance: f.avance.value,
       horasPrev: f.horasPrev.value, presupuesto: f.presupuesto.value, costePrev: f.costePrev.value, notas: f.notas.value
-    }).then(function (r) { toast('Ficha ' + r.dr + ' guardada'); abrir('obras'); })
+    }).then(function (r) { toast('Ficha ' + r.dr + ' guardada'); refrescarInicio().then(function () { abrir('obras'); }); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
 }
