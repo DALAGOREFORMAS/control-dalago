@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1216,11 +1216,17 @@ function accVentas_() {
   var obras = leer_('ventas', 'Obras');
   var drObras = {}; obras.forEach(function (o) { drObras[o.dr] = true; });
   var todos = leer_('ventas', 'Leads').filter(function (l) { return l.dr && !siNo_(l.archivado); });
+  var pdfsPorDr = {};
+  leer_('ventas', 'Presupuestos').filter(function (x) { return x.dr && !siNo_(x.archivado); }).forEach(function (x) {
+    var k = claveTipo_(x.tipo).split('|');
+    (pdfsPorDr[x.dr] = pdfsPorDr[x.dr] || []).push({ tipo: k[0] === 'firmado' ? 'Presupuesto firmado' : 'Lista de ejecución', grupo: k[1], url: x.url, subido: fmtFecha_(x.subido) });
+  });
   var totalPart = {};
   leer_('produccion', 'Partidas').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) { totalPart[p.dr] = (totalPart[p.dr] || 0) + num_(p.importe); });
   var leads = todos.map(function (l) {
     var x = leadParaPantalla_(l, hoy); x.obraCreada = !!drObras[l.dr];
     x.totalPartidas = totalPart[l.dr] ? Math.round(totalPart[l.dr] * 100) / 100 : 0;   // para proponer el importe al ganarlo
+    x.pdfs = pdfsPorDr[l.dr] || [];
     return x;
   });
   var abiertos = leads.filter(function (l) { return l.estado !== 'Ganado' && l.estado !== 'Perdido'; });

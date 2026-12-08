@@ -796,7 +796,7 @@ function pintarLeads(filtro) {
         '<td class="muted">' + (l.tocaTexto ? esc(l.tocaTexto) + ' · ' + esc(l.tocaQue) : '—') + '</td>' +
         '<td class="num">' + (l.importe ? eur0(l.importe) : (l.valor ? '<span class="muted">~' + eur0(l.valor) + '</span>' : '—')) + '</td>' +
         '<td style="white-space:nowrap">' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') +
-          (l.estado === 'Perdido' ? '' : ' <button class="btn peq sec b-part-lead" type="button">PDF y partidas' + (l.totalPartidas ? ' ✓' : '') + '</button>') +
+          (l.estado === 'Perdido' ? '' : ' <button class="btn peq sec b-part-lead" type="button">PDF y partidas' + (l.pdfs && l.pdfs.length ? ' (' + l.pdfs.length + ')' : '') + (l.totalPartidas ? ' ✓' : '') + '</button>') +
           ' <button class="btn peq sec b-encargar" type="button">Pedir a la Fabíola</button></td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="muted">No hay leads en "' + esc(filtro) + '".</p>';
   Array.prototype.forEach.call(document.querySelectorAll('.b-part-lead'), function (b) {
@@ -844,6 +844,9 @@ function formLead(l) {
     '<div style="margin-top:.8rem"><button class="btn" type="submit">' + (l.dr ? 'Guardar cambios' : 'Crear lead y cliente') + '</button> ' +
     (l.dr ? '<button class="btn sec" type="button" id="b-ganar">Ganado → crear obra</button>' : '') +
     (l.dr && l.estado !== 'Perdido' ? ' <button class="btn sec" type="button" id="b-part-ficha">Presupuesto y partidas (PDF)</button>' : '') + '</div>' +
+    (l.dr ? '<div class="item" style="margin-top:.8rem"><strong>Documentos del presupuesto</strong>' +
+      (l.pdfs && l.pdfs.length ? l.pdfs.map(function (x) { return '<div class="fila"><span>' + esc(x.grupo) + ' · ' + esc(x.tipo) + ' <span class="muted">(' + esc(x.subido) + ')</span></span><a href="' + esc(x.url) + '" target="_blank" rel="noopener">Ver PDF</a></div>'; }).join('')
+        : '<div class="muted">Todavía no hay PDF. Súbelos con "Presupuesto y partidas (PDF)".</div>') + '</div>' : '') +
     '<p class="muted">Al marcar "Presupuesto enviado", la app te pondrá las llamadas a los 2, 7 y 15 días. A los 30 días sin respuesta te propone darlo por perdido.</p>' +
     '</form>';
   box.classList.remove('oculto');
