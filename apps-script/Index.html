@@ -2030,6 +2030,26 @@ function pRevisar(c) {
 /* ================================================================
    PANTALLA: PANEL DE FERNANDO
    ================================================================ */
+/** Informe de la semana, obra por obra, en lenguaje de obra. */
+function pintarInforme(r) {
+  var dec = function (n) { return String(n).replace('.', ','); };
+  if (!r.obras.length) return '<p class="muted">No hay obras en marcha.</p>';
+  return '<p class="muted">Del ' + esc(r.desde) + ' al ' + esc(r.hasta) + '.' +
+      (r.cierresPorValidar ? ' Partes de cierre por validar: <strong>' + r.cierresPorValidar + '</strong>.' : '') +
+      (r.listosParaFacturar ? ' Listas para facturar: <strong>' + r.listosParaFacturar + '</strong>.' : '') + '</p>' +
+    r.obras.map(function (o) {
+      return '<div class="item"><div class="fila"><strong>' + esc(o.nombre) + '</strong><span>' +
+          '<strong>' + dec(o.avance) + ' %</strong>' + (o.ganado ? ' <span class="txt-verde">(+' + dec(o.ganado) + ' esta semana)</span>' : '') +
+          (o.finPrevisto ? ' <span class="muted">· fin previsto ' + esc(o.finPrevisto) + '</span>' : '') + '</span></div>' +
+        (o.alertas.length ? '<div class="txt-rojo">' + o.alertas.map(esc).join(' · ') + '</div>' : '<div class="txt-verde">Todo en orden</div>') +
+        '<div class="muted">' + o.partes + ' parte(s), ' + dec(o.horas) + ' h' + (o.personas.length ? ' (' + o.personas.map(esc).join(', ') + ')' : '') +
+          ' · ' + o.compras + ' compra(s)' + (o.importeCompras ? ' por ' + eur(o.importeCompras) : '') + (o.cierre ? ' · <strong>parte de cierre enviado</strong>' : '') + '</div>' +
+        (o.partidasAvanzadas.length ? '<details><summary>Partidas que avanzaron (' + o.partidasAvanzadas.length + ')</summary>' + o.partidasAvanzadas.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</details>' : '') +
+        (o.paradas.length ? '<div>' + o.paradas.map(function (p) { return (p.abierta ? '<span class="txt-rojo">Parado</span>: ' : 'Estuvo parado: ') + esc(p.quien) + ' · ' + esc(p.motivo) + ' (' + esc(p.detalle) + ')'; }).join('<br>') + '</div>' : '') +
+        '</div>';
+    }).join('');
+}
+
 function pPanel(c) {
   api('panel').then(function (p) {
     var pct = p.meta ? Math.min(100, Math.round(p.vendido / p.meta * 100)) : 0;
@@ -2043,6 +2063,10 @@ function pPanel(c) {
       kpi('Margen previsto en obras', eur0(p.margen.enMarcha), String(p.margen.pct).replace('.', ',') + ' % de lo que hay en marcha (coste completo, sin IVA)') +
       '</div>';
 
+    // Informe de la semana: los lunes abierto arriba; el resto de días, con un botón
+    var esLunes = new Date().getDay() === 1;
+    html += '<div class="tarjeta" id="informe-semana"><div class="fila"><h2>Informe de la semana de las obras</h2>' +
+      '<button class="btn peq sec" type="button" id="b-informe">' + (esLunes ? 'Ocultar' : 'Ver informe') + '</button></div><div id="informe-cuerpo"></div></div>';
     html += '<div class="dos">';
     html += '<div class="tarjeta"><h2>Hoy necesita acción</h2>' +
       (p.accion.length ? p.accion.map(function (a) {
@@ -2077,6 +2101,16 @@ function pPanel(c) {
       }).join('') + '</tbody></table></div>' +
       '<p class="muted">Parte del saldo de los bancos de hoy. Suma los cobros pendientes y resta los pagos pendientes de cada semana. Lo vencido cuenta en la primera semana.</p></div>';
     c.innerHTML = html;
+    var abrirInforme = function () {
+      var cuerpo = $('informe-cuerpo');
+      cuerpo.innerHTML = '<p class="muted"><span class="girando oscuro"></span> Preparando el informe…</p>';
+      api('informeSemana').then(function (r) { cuerpo.innerHTML = pintarInforme(r); }).catch(function (e) { errorEn(cuerpo, e); });
+    };
+    $('b-informe').onclick = function () {
+      var cuerpo = $('informe-cuerpo');
+      if (cuerpo.innerHTML) { cuerpo.innerHTML = ''; this.textContent = 'Ver informe'; } else { this.textContent = 'Ocultar'; abrirInforme(); }
+    };
+    if (esLunes) abrirInforme();
   }).catch(function (e) { errorEn(c, e); });
 }
 

@@ -137,4 +137,14 @@ assert.ok(cods.includes('OBR-07.01') && cods.includes('CAR-01.01'), cods.join(',
 assert.ok(r.datos.partidas.find((p) => p.codigo === 'CAR-01.01').fase.startsWith('Carpintería · '));
 assert.ok(gas.llamar({}, 'guardarPartidas', { dr: lead2, partidas: r.datos.partidas }).ok);
 ok('varios presupuestos en el mismo lead (Obra y Carpintería): cada uno se junta con su lista y los códigos no se mezclan');
+// Informe de la semana
+const inf = gas.llamar({}, 'informeSemana', {});
+assert.ok(inf.ok, JSON.stringify(inf));
+const io = inf.datos.obras.find((o) => o.dr === dr);
+assert.ok(io && io.ganado > 0 && io.partes >= 2 && io.compras === 2 && io.partidasAvanzadas.length >= 1, JSON.stringify(io));
+assert.ok(io.paradas.some((p) => !p.abierta), 'la parada resuelta sale como "estuvo parado"');
+estado.email = '';
+assert.ok(!gas.llamar(op, 'informeSemana', {}).ok, 'solo Fernando');
+estado.email = F;
+ok('informe de la semana: avance ganado, partes, horas, compras y paradas de cada obra (solo para Fernando)');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

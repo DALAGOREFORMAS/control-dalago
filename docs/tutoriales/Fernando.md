@@ -123,3 +123,11 @@ En el lead, pulsa **"Abrir"** y luego **"Presupuesto y partidas (PDF)"**, o puls
 - **Paso 1 · Sube los PDF**: cada parte (Obra, Carpintería…) tiene dos huecos: **1. Presupuesto firmado** y **2. Lista de ejecución**. Pulsa **"Subir PDF"** en el hueco que toque. Sale ✓ en verde cuando está subido y "Falta" en rojo si no.
 - **"+ Añadir otra parte"**: para un segundo presupuesto, por ejemplo Carpintería.
 - **Paso 2 · Saca las partidas**: **"Leer las partidas de los PDF"**, revisa y guarda.
+
+
+## Informe de la semana de las obras (versión 0.9.16)
+En el **Panel** está la tarjeta **"Informe de la semana de las obras"**. Los lunes sale ya abierta; el resto de días pulsa **"Ver informe"**. De cada obra en marcha, en los últimos 7 días:
+- **% de avance** y cuánto ha subido esa semana (sale de las partidas que el Edson ha aceptado).
+- **En rojo, lo que pide atención**: gente parada, obra sin partes, avances sin revisar y compras sin partida.
+- Partes, horas y quién ha ido; compras y su importe; partidas que avanzaron; si alguien estuvo parado y por qué.
+No manda ningún correo: lo ves tú en la app.

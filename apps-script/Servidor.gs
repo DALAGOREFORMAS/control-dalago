@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -293,6 +293,7 @@ var ACCIONES = {
   guardarMaterial: { roles: ['TECNICA'] },
   archivarMaterial: { roles: ['TECNICA'] },
   panel:         { roles: [] },
+  informeSemana: { roles: [] },   // solo Fernando
   ventas:        { roles: [] },
   anadirLista:   { roles: [] },
   guardarLead:   { roles: [] },
@@ -356,7 +357,7 @@ function llamar(ctx, accion, datos) {
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
-      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
@@ -2692,6 +2693,66 @@ function accAsignarPartida_(u, d) {
     registrar_(u.id, 'Compra asignada a partida', c.id + ' · ' + codigo);
     return { compra: c.id, codigo: codigo };
   } finally { lock.releaseLock(); }
+}
+
+/* ================================================================== */
+/* INFORME DE LA SEMANA (para Fernando, en el Panel; sin correos)       */
+/* ================================================================== */
+/** Últimos 7 días por obra: avance ganado, partes y horas, compras, gente parada y lo pendiente de revisar. */
+function accInformeSemana_(u, d) {
+  var hasta = new Date(), desde = new Date(hasta.getTime() - 7 * 86400000);
+  var enSemana = function (f) { return esFecha_(f) && f >= desde && f <= hasta; };
+  var obras = obrasActivas_();
+  var porDr = {};
+  obras.forEach(function (o) {
+    porDr[o.dr] = { dr: o.dr, nombre: nombreCortoObra_(o), estado: o.estado || '', avance: num_(o.avance), finPrevisto: fmtFecha_(o.fin),
+      ganado: 0, partidasAvanzadas: [], partidasPendientes: 0, partes: 0, horas: 0, personas: {},
+      compras: 0, importeCompras: 0, sinPartida: 0, paradas: [], tienePartidas: false, cierre: false };
+  });
+  var pesos = {};
+  leer_('produccion', 'Partidas').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) {
+    pesos[p.dr + '|' + p.codigo] = p; if (porDr[p.dr]) porDr[p.dr].tienePartidas = true;
+  });
+  leer_('produccion', 'Avances').forEach(function (a) {
+    var o = porDr[a.dr]; if (!o) return;
+    if (a.estado === 'Pendiente') { o.partidasPendientes++; return; }
+    if (a.estado === 'Aceptado' && enSemana(a.revisado)) {
+      var p = pesos[a.dr + '|' + a.codigo] || {};
+      o.ganado += num_(p.peso) * (num_(a.porcentaje) - num_(a.anterior)) / 100;
+      o.partidasAvanzadas.push((a.codigo || '') + ' ' + (p.descripcion || '') + ': ' + num_(a.anterior) + ' → ' + num_(a.porcentaje) + ' %');
+    }
+  });
+  leer_('produccion', 'Partes').filter(function (p) { return !siNo_(p.archivado) && enSemana(p.registro); }).forEach(function (p) {
+    var o = porDr[p.dr]; if (!o) return;
+    o.partes++; o.horas += num_(p.horas); o.personas[p.nombre] = true;
+    if (siNo_(p.cierre)) o.cierre = true;
+  });
+  var asig = asignacionesCompras_();
+  leer_('produccion', 'Compras').filter(function (c) { return !siNo_(c.archivado) && !siNo_(c.ejemplo); }).forEach(function (c) {
+    var o = porDr[c.dr]; if (!o) return;
+    if (enSemana(c.registro)) { o.compras++; o.importeCompras += num_(c.importe); }
+    if (o.tienePartidas && !asig[c.id]) o.sinPartida++;
+  });
+  leer_('produccion', 'Paradas').forEach(function (p) {
+    var o = porDr[p.dr]; if (!o) return;
+    if (p.estado === 'Abierta' || enSemana(p.fecha)) o.paradas.push({ quien: p.nombre, motivo: p.motivo, detalle: p.detalle, abierta: p.estado === 'Abierta' });
+  });
+  var lista = obras.map(function (o) {
+    var x = porDr[o.dr];
+    x.ganado = Math.round(x.ganado * 10) / 10;
+    x.horas = Math.round(x.horas * 10) / 10;
+    x.importeCompras = Math.round(x.importeCompras * 100) / 100;
+    x.personas = Object.keys(x.personas);
+    // aviso de una línea para lo que pide atención
+    x.alertas = [];
+    if (x.paradas.some(function (p) { return p.abierta; })) x.alertas.push('Hay gente parada');
+    if (x.partes === 0) x.alertas.push('Sin partes esta semana');
+    if (x.partidasPendientes) x.alertas.push(x.partidasPendientes + ' avance(s) sin revisar por el Edson');
+    if (x.sinPartida) x.alertas.push(x.sinPartida + ' compra(s) sin partida');
+    return x;
+  });
+  return { desde: fmtFecha_(desde), hasta: fmtFecha_(hasta), obras: lista,
+    cierresPorValidar: cierresPorValidar_().length, listosParaFacturar: listosParaFacturar_().length };
 }
 
 /** Obras con parte de cierre validado por el Edson y factura aún sin preparar: "listo para facturar". */
