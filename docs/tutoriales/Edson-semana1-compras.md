@@ -57,5 +57,11 @@ Arriba de "Nueva compra" te salen los partes con el **% que dice cada operario**
 - **Partida de la compra**: al registrar una compra, si la obra tiene partidas, elige para qué partida es. Si no lo sabes, deja "No lo sé": la compra se guarda igual y luego la asignas en **"Compras sin partida"**.
 
 
-## Agenda del equipo (versión 0.9.17)
-Pestaña **"Agenda del equipo"**: tú y Fernando decidís quién va a qué obra cada semana. Elige persona, obra, desde y hasta, y pulsa **"Asignar"**. Las flechas **◀ ▶** cambian de semanas. Cada operario ve su agenda en el móvil.
+## Agenda del equipo (versión 0.9.18)
+Pestaña **"Agenda del equipo"**: una semana cada vez, de lunes a viernes, con una columna por día y una fila por operario. Las flechas **◀ ▶** cambian de semana.
+1. Para poner a alguien en una obra un día: pulsa **"+ Asignar"** en su casilla de ese día y elige la obra. Se guarda solo.
+2. Para varios días seguidos: abajo, en **"Varios días seguidos"**, elige persona, obra, desde y hasta. Los sábados y domingos de en medio no cuentan.
+3. **Sábado**: solo si hace falta. Pulsa **"Añadir sábado"** y asígnalo ese día. Entonces el operario también ve el sábado en su móvil.
+4. La **×** quita a esa persona solo ese día. No se borra nada: queda archivado en la hoja.
+
+Cada operario ve en su móvil **"Mi semana"**: de lunes a viernes, día por día, en qué obra está.

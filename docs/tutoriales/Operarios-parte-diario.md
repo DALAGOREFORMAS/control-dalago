@@ -44,5 +44,5 @@ Si falta material, tienes que esperar a otro oficio o hay un problema, pulsa **"
 En la barra de arriba, después de fichar la entrada, tienes **"Salgo a comer / pausa"**. Al volver pulsa **"Vuelvo de la pausa"**. El tiempo de pausa no cuenta como trabajado. No puedes fichar la salida mientras estás en pausa.
 
 
-## Mi agenda (versión 0.9.17)
-Debajo del parte tienes **"Mi agenda"**: en qué obra estás cada semana. Con **◀ ▶** ves las semanas anteriores y siguientes.
+## Mi semana (versión 0.9.18)
+Debajo del parte tienes **"Mi semana"**: de lunes a viernes, día por día, en qué obra estás. Si el Edson te pone un sábado, también sale el sábado. Con **◀ ▶** ves la semana anterior y la siguiente.

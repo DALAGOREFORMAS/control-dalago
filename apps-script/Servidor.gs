@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -2767,7 +2767,6 @@ function accInformeSemana_(u, d) {
 /* ================================================================== */
 /* AGENDA DEL EQUIPO: quién está en qué obra cada semana                */
 /* ================================================================== */
-var SEMANAS_AGENDA = 6;
 
 function personasAgenda_() {
   return usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO'; }).map(function (x) { return { id: x.id, nombre: x.nombre }; });
@@ -2798,17 +2797,48 @@ function datosAgenda_() {
   return { asig: asig, vac: vac };
 }
 
-/** El Edson y Fernando: 6 semanas desde la que se pida, todo el equipo, y el primer hueco libre. */
+var DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+/** Día de la semana (0 = domingo) de una fecha ISO. */
+function diaSemana_(isoTxt) { return parseISO_(isoTxt).getDay(); }
+
+/** Lo que tiene una persona un día concreto. El sábado y el domingo solo cuentan si la asignación empieza o acaba ese día
+ *  (así una obra "de lunes 14 a viernes 25" no ocupa el fin de semana de en medio). */
+function diaAgenda_(asig, vac, persona, dia) {
+  var finde = [0, 6].indexOf(diaSemana_(dia)) >= 0;
+  var obras = asig.filter(function (a) {
+    return a.usuario === persona && solapa_(a.desdeIso, a.hastaIso, dia, dia) && (!finde || a.desdeIso === dia || a.hastaIso === dia);
+  });
+  var vacs = finde ? [] : vac.filter(function (v) { return v.usuario === persona && solapa_(v.desdeIso, v.hastaIso, dia, dia); });
+  return {
+    obras: obras.map(function (a) { return { id: a.id, dr: a.dr, nombre: a.obra, desde: fmtFecha_(parseISO_(a.desdeIso)), hasta: fmtFecha_(parseISO_(a.hastaIso)), nota: a.nota }; }),
+    vacaciones: vacs.map(function (v) { return v.tipo; }),
+    libre: !obras.length && !vacs.length
+  };
+}
+
+/** Los días de una semana: de lunes a viernes, y el sábado si alguien tiene algo ese sábado. */
+function diasSemanaAgenda_(lunes, asig, soloPersona) {
+  var hoy = iso_(new Date()), fest = festivos_(), sab = sumarDias_(lunes, 5);
+  var conSabado = asig.some(function (a) { return (!soloPersona || a.usuario === soloPersona) && (a.desdeIso === sab || a.hastaIso === sab); });
+  var dias = [];
+  for (var k = 0; k < (conSabado ? 6 : 5); k++) {
+    var dIso = sumarDias_(lunes, k);
+    dias.push({ iso: dIso, texto: DIAS_CORTOS[k + 1] + ' ' + fmtFecha_(parseISO_(dIso)).slice(0, 5), hoy: dIso === hoy, festivo: !!fest[dIso], sabado: k === 5 });
+  }
+  return { dias: dias, sabado: sab };
+}
+
+/** El Edson y Fernando: una semana (de lunes a viernes, y el sábado si se usa), todo el equipo, día por día. */
 function accAgenda_(u, d) {
   var hoyLunes = lunesDe_(iso_(new Date()));
   var desde = /^\d{4}-\d{2}-\d{2}$/.test(String(d.desde || '')) ? lunesDe_(d.desde) : hoyLunes;
   var datos = datosAgenda_(), personas = personasAgenda_();
-  var semanas = [];
-  for (var i = 0; i < SEMANAS_AGENDA; i++) semanas.push(sumarDias_(desde, 7 * i));
+  var sem = diasSemanaAgenda_(desde, datos.asig, null);
   var filas = personas.map(function (p) {
-    return { id: p.id, nombre: p.nombre, celdas: semanas.map(function (l) { return celdaAgenda_(datos.asig, datos.vac, p.id, l); }) };
+    return { id: p.id, nombre: p.nombre, celdas: sem.dias.map(function (x) { return x.festivo ? { festivo: true, obras: [], vacaciones: [], libre: false } : diaAgenda_(datos.asig, datos.vac, p.id, x.iso); }) };
   });
-  // primer hueco libre (desde esta semana, hasta 26 semanas): para 1 y para 2 personas a la vez
+  // primer hueco libre (una semana entera sin obra ni vacaciones, desde esta semana y hasta 26 semanas): para 1 y para 2 personas
   var hueco = function (n) {
     for (var k = 0; k < 26; k++) {
       var l = sumarDias_(hoyLunes, 7 * k);
@@ -2818,11 +2848,11 @@ function accAgenda_(u, d) {
     return null;
   };
   var ocupadas = 0, total = 0;
-  filas.forEach(function (f) { f.celdas.forEach(function (c) { total++; if (!c.libre) ocupadas++; }); });
+  filas.forEach(function (f) { f.celdas.forEach(function (c, k) { if (sem.dias[k].sabado || c.festivo) return; total++; if (!c.libre) ocupadas++; }); });
   return {
-    desde: desde, anterior: sumarDias_(desde, -7 * SEMANAS_AGENDA), siguiente: sumarDias_(desde, 7 * SEMANAS_AGENDA), estaSemana: hoyLunes,
-    semanas: semanas.map(function (l) { return { lunes: l, texto: fmtFecha_(parseISO_(l)).slice(0, 5), actual: l === hoyLunes }; }),
-    filas: filas, hueco1: hueco(1), hueco2: hueco(2), ocupacion: total ? Math.round(ocupadas / total * 100) : 0,
+    desde: desde, anterior: sumarDias_(desde, -7), siguiente: sumarDias_(desde, 7), estaSemana: hoyLunes,
+    titulo: fmtFecha_(parseISO_(desde)) + ' al ' + fmtFecha_(parseISO_(sumarDias_(desde, 4))), sabado: sem.sabado,
+    dias: sem.dias, filas: filas, hueco1: hueco(1), hueco2: hueco(2), ocupacion: total ? Math.round(ocupadas / total * 100) : 0,
     personas: personas, obras: obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; })
   };
 }
@@ -2853,30 +2883,47 @@ function accAsignarAgenda_(u, d) {
   } finally { lock.releaseLock(); }
 }
 
-/** Quitar una asignación: no se borra, se archiva. */
+/** Quitar una asignación: no se borra, se archiva. Con "dia", solo se quita ese día: la asignación se archiva
+ *  y se apunta de nuevo sin ese día (los trozos de antes y de después). */
 function accQuitarAgenda_(u, d) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var a = buscarPorId_('produccion', 'Agenda', texto_(d.id, 20));
+    if (siNo_(a.archivado)) throw errorUsuario_('DATOS', 'Esa asignación ya estaba quitada.');
+    var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(d.dia || '')) ? String(d.dia) : '';
+    var dIso = iso_(a.desde), hIso = iso_(a.hasta), nuevos = [];
+    if (dia && (dia < dIso || dia > hIso)) throw errorUsuario_('DATOS', 'Ese día no está en la asignación.');
     actualizarFila_('produccion', 'Agenda', a._fila, { archivado: 'Sí' });
-    registrar_(u.id, 'Agenda quitada', a.id);
-    return { id: a.id };
+    if (dia) {
+      var tramos = [];
+      if (dia > dIso) tramos.push([dIso, sumarDias_(dia, -1)]);
+      if (dia < hIso) tramos.push([sumarDias_(dia, 1), hIso]);
+      tramos.forEach(function (t) {
+        var id = 'AG-' + ('0000' + hoja_('produccion', 'Agenda').getLastRow()).slice(-5);
+        anadir_('produccion', 'Agenda', { id: id, usuario: a.usuario, nombre: a.nombre, dr: a.dr, desde: parseISO_(t[0]), hasta: parseISO_(t[1]),
+          nota: a.nota || '', creadoPor: u.nombre, creado: new Date(), archivado: 'No' });
+        nuevos.push(id);
+      });
+    }
+    registrar_(u.id, 'Agenda quitada', a.id + (dia ? ' · día ' + dia : ''));
+    return { id: a.id, nuevos: nuevos };
   } finally { lock.releaseLock(); }
 }
 
-/** Cada persona ve su agenda: 6 semanas, con flechas para moverse. */
+/** Cada persona ve su semana, día por día (de lunes a viernes, y el sábado si tiene algo), con flechas para moverse. */
 function accMiAgenda_(u, d) {
   var hoyLunes = lunesDe_(iso_(new Date()));
   var desde = /^\d{4}-\d{2}-\d{2}$/.test(String(d.desde || '')) ? lunesDe_(d.desde) : hoyLunes;
   var datos = datosAgenda_();
-  var semanas = [];
-  for (var i = 0; i < SEMANAS_AGENDA; i++) {
-    var l = sumarDias_(desde, 7 * i), c = celdaAgenda_(datos.asig, datos.vac, u.id, l);
-    semanas.push({ lunes: l, texto: 'Semana del ' + fmtFecha_(parseISO_(l)), actual: l === hoyLunes,
-      obras: c.obras.map(function (o) { return { nombre: o.nombre, desde: o.desde, hasta: o.hasta, nota: o.nota }; }), vacaciones: c.vacaciones });
-  }
-  return { anterior: sumarDias_(desde, -7 * SEMANAS_AGENDA), siguiente: sumarDias_(desde, 7 * SEMANAS_AGENDA), semanas: semanas };
+  var sem = diasSemanaAgenda_(desde, datos.asig, u.id);
+  var dias = sem.dias.map(function (x) {
+    var c = x.festivo ? { obras: [], vacaciones: [] } : diaAgenda_(datos.asig, datos.vac, u.id, x.iso);
+    return { texto: x.texto, hoy: x.hoy, festivo: x.festivo,
+      obras: c.obras.map(function (o) { return { nombre: o.nombre, nota: o.nota }; }), vacaciones: c.vacaciones };
+  });
+  return { titulo: 'Semana del ' + fmtFecha_(parseISO_(desde)), estaSemana: desde === hoyLunes,
+    anterior: sumarDias_(desde, -7), siguiente: sumarDias_(desde, 7), dias: dias };
 }
 
 /** Obras con parte de cierre validado por el Edson y factura aún sin preparar: "listo para facturar". */
