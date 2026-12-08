@@ -72,7 +72,7 @@ async function preparar(pagina, enlace) {
   await pe.fill('#pin', pinEdson);
   await pe.click('#b-pin');
   await pe.waitForSelector('#f-compra');
-  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'compra,personal', 'Edson (etapa 1) solo tiene Nueva compra y Mis días y nóminas');
+  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'compra,agenda,personal', 'Edson (etapa 1) tiene Nueva compra, Agenda del equipo y Mis días y nóminas');
   comprobar(!/€/.test(await pe.innerText('body')), 'no aparece ningún euro en su pantalla');
   await pe.screenshot({ path: path.join(SALIDA, '2-edson-compra-vacia.png'), fullPage: true });
 

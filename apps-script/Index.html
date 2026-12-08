@@ -71,6 +71,12 @@
 
   /* Listas */
   .item { border-top: 1px solid var(--borde); padding: .7rem 0; }
+  table.agenda td, table.agenda th { vertical-align: top; min-width: 7.5rem; }
+  .ag-obra { position: relative; border-radius: 6px; padding: .35rem 1.2rem .35rem .45rem; margin-bottom: .25rem; font-size: .85rem; }
+  .ag-x { position: absolute; top: 0; right: .15rem; background: none; border: 0; cursor: pointer; color: inherit; font-size: 1rem; }
+  .ag-libre { color: var(--gris); border: 1px dashed var(--borde); border-radius: 6px; text-align: center; font-size: .85rem; }
+  .ag-vac { background: #F1EFE8; color: #444441; border-radius: 6px; padding: .3rem .45rem; font-size: .8rem; margin-bottom: .25rem; }
+  .ag-hoy { color: var(--azul); }
   details.fase { border: 1px solid var(--borde); border-radius: 8px; padding: .4rem .6rem; margin: .4rem 0; }
   details.fase summary { cursor: pointer; padding: .3rem 0; }
   .partida { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--borde); }
@@ -184,7 +190,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', personal: 'Mis días y nóminas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', pronto: 'Inicio' };
+var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', personal: 'Mis días y nóminas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', agenda: 'Agenda del equipo', pronto: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -341,7 +347,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, pronto: pPronto }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, agenda: pAgenda, pronto: pPronto }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -1037,6 +1043,8 @@ function pParte(c) {
       comprimir(f).then(function (u) { estado.fotosParte.push(u); pintar(); }).catch(function () { toast('Esa foto no se ha podido leer.'); });
     });
   };
+  if (!$('mi-agenda')) c.insertAdjacentHTML('beforeend', '<div id="mi-agenda"></div>');
+  miAgenda($('mi-agenda'));
   $('b-pedir').onclick = function () { estado.abrirPedir = true; abrir('personal'); };
   $('f-parte').dr.onchange = function () { partidasEnParte($('p-partidas'), this.value); };
   $('b-parado').onclick = function () {
@@ -1319,6 +1327,81 @@ function propuestaPartidas(o, p) {
     api('guardarPartidas', { dr: o.dr, partidas: lista }).then(function (r) { toast(r.partidas + ' partidas guardadas'); partidasUI(o); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
+}
+
+/* ===================== AGENDA DEL EQUIPO (por semanas) ===================== */
+var COLORES_OBRA = [['#E1F5EE', '#085041'], ['#EEEDFE', '#3C3489'], ['#FAECE7', '#712B13'], ['#E6F1FB', '#0C447C'], ['#FBEAF0', '#72243E'], ['#EAF3DE', '#27500A']];
+function colorObra(dr) {
+  var h = 0; String(dr).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) % 997; });
+  return COLORES_OBRA[h % COLORES_OBRA.length];
+}
+
+function pAgenda(c, desde) {
+  api('agenda', desde ? { desde: desde } : {}).then(function (r) {
+    var celda = function (x, persona) {
+      if (x.libre) return '<td class="ag-libre">Libre</td>';
+      return '<td>' + x.obras.map(function (o) {
+        var col = colorObra(o.dr);
+        return '<div class="ag-obra" style="background:' + col[0] + ';color:' + col[1] + '" title="' + esc(o.desde + ' – ' + o.hasta + (o.nota ? ' · ' + o.nota : '')) + '">' +
+          '<strong>' + esc(o.dr.replace(/^DR-\d{4}-/, 'DR-')) + '</strong><br>' + esc(o.nombre.replace(/^DR-[\d-]+ · /, '')) +
+          '<button class="ag-x" type="button" data-id="' + esc(o.id) + '" aria-label="Quitar">×</button></div>';
+      }).join('') + x.vacaciones.map(function (v) { return '<div class="ag-vac">' + esc(v) + '</div>'; }).join('') + '</td>';
+    };
+    var hueco = function (h, n) {
+      return kpi('Primer hueco para ' + n, h ? 'Semana del ' + esc(h.semana) : '—', h ? 'Libres: ' + esc(h.personas.join(', ')) : 'Nada libre en 6 meses');
+    };
+    c.innerHTML = '<div class="kpis">' + hueco(r.hueco1, '1 persona') + hueco(r.hueco2, '2 personas') +
+        kpi('Ocupación de estas 6 semanas', r.ocupacion + ' %', 'del equipo de obra') + '</div>' +
+      '<div class="tarjeta"><div class="fila"><h2>Agenda del equipo</h2><span style="white-space:nowrap">' +
+        '<button class="btn peq sec" type="button" id="ag-ant" aria-label="Semanas anteriores">◀</button> ' +
+        '<button class="btn peq sec" type="button" id="ag-hoy">Esta semana</button> ' +
+        '<button class="btn peq sec" type="button" id="ag-sig" aria-label="Semanas siguientes">▶</button></span></div>' +
+      (r.filas.length ? '<div class="tabla-scroll"><table class="agenda"><thead><tr><th>Persona</th>' +
+        r.semanas.map(function (w) { return '<th class="' + (w.actual ? 'ag-hoy' : '') + '">' + esc(w.texto) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        r.filas.map(function (f) { return '<tr><td><strong>' + esc(f.nombre) + '</strong></td>' + f.celdas.map(function (x) { return celda(x, f.id); }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></div>' : '<p class="muted">No hay operarios activos en "Usuarios".</p>') +
+      '<p class="muted">Cada columna es una semana (de lunes a domingo). Las vacaciones aprobadas salen solas. Pasa el ratón por una obra para ver las fechas.</p></div>' +
+      '<div class="tarjeta"><h2>Asignar persona a obra</h2><form id="f-ag" autocomplete="off">' +
+        '<div class="dos"><div><label class="campo">Persona</label><select name="usuario"><option value="">— Elige —</option>' + r.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label class="campo">Obra</label><select name="dr"><option value="">— Elige —</option>' + r.obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="dos"><div><label class="campo">Desde</label><input type="date" name="desde"></div><div><label class="campo">Hasta</label><input type="date" name="hasta"></div></div>' +
+        '<label class="campo">Nota (opcional)</label><input name="nota" maxlength="200" placeholder="Ej.: solo mañanas, lleva la furgoneta">' +
+        '<button class="btn" type="submit" style="margin-top:.8rem">Asignar</button></form></div>';
+    $('ag-ant').onclick = function () { pAgenda(c, r.anterior); };
+    $('ag-sig').onclick = function () { pAgenda(c, r.siguiente); };
+    $('ag-hoy').onclick = function () { pAgenda(c); };
+    Array.prototype.forEach.call(c.querySelectorAll('.ag-x'), function (b) {
+      b.onclick = function () {
+        if (!confirm('¿Quitar esta asignación? No se borra: queda archivada en la hoja.')) return;
+        api('quitarAgenda', { id: b.dataset.id }).then(function () { toast('Quitada'); pAgenda(c, r.desde); }).catch(function (e) { toast(e.mensaje || 'No se ha podido quitar.'); });
+      };
+    });
+    $('f-ag').onsubmit = function (ev) {
+      ev.preventDefault(); var f = ev.target, b = f.querySelector('button');
+      if (b.disabled) return; b.disabled = true;
+      api('asignarAgenda', { usuario: f.usuario.value, dr: f.dr.value, desde: f.desde.value, hasta: f.hasta.value, nota: f.nota.value })
+        .then(function (x) { toast(x.aviso ? 'Asignado. Ojo: ' + x.aviso : 'Asignado'); pAgenda(c, r.desde); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido asignar.'); });
+    };
+  }).catch(function (e) { errorEn(c, e); });
+}
+
+/** La agenda de cada persona (operarios en el móvil). */
+function miAgenda(cont, desde) {
+  if (!cont) return;
+  api('miAgenda', desde ? { desde: desde } : {}).then(function (r) {
+    cont.innerHTML = '<div class="tarjeta"><div class="fila"><h2>Mi agenda</h2><span style="white-space:nowrap">' +
+        '<button class="btn peq sec" type="button" id="ma-ant" aria-label="Semanas anteriores">◀</button> ' +
+        '<button class="btn peq sec" type="button" id="ma-sig" aria-label="Semanas siguientes">▶</button></span></div>' +
+      r.semanas.map(function (w) {
+        return '<div class="item"' + (w.actual ? ' style="border-left:4px solid var(--azul);padding-left:.6rem;border-radius:0"' : '') + '><strong>' + esc(w.texto) + (w.actual ? ' (esta semana)' : '') + '</strong>' +
+          (w.obras.length ? w.obras.map(function (o) { return '<div>' + esc(o.nombre) + ' <span class="muted">· ' + esc(o.desde) + ' – ' + esc(o.hasta) + (o.nota ? ' · ' + esc(o.nota) : '') + '</span></div>'; }).join('') : '') +
+          w.vacaciones.map(function (v) { return '<div class="muted">' + esc(v) + '</div>'; }).join('') +
+          (!w.obras.length && !w.vacaciones.length ? '<div class="muted">Sin asignar todavía</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    $('ma-ant').onclick = function () { miAgenda(cont, r.anterior); };
+    $('ma-sig').onclick = function () { miAgenda(cont, r.siguiente); };
+  }).catch(function () { cont.innerHTML = ''; });
 }
 
 /* ===================== MIS DÍAS Y NÓMINAS (cada persona, solo lo suyo) ===================== */

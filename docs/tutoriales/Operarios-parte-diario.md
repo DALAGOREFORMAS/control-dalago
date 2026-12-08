@@ -42,3 +42,7 @@ Si falta material, tienes que esperar a otro oficio o hay un problema, pulsa **"
 
 ## Pausa para comer (versión 0.9.11)
 En la barra de arriba, después de fichar la entrada, tienes **"Salgo a comer / pausa"**. Al volver pulsa **"Vuelvo de la pausa"**. El tiempo de pausa no cuenta como trabajado. No puedes fichar la salida mientras estás en pausa.
+
+
+## Mi agenda (versión 0.9.17)
+Debajo del parte tienes **"Mi agenda"**: en qué obra estás cada semana. Con **◀ ▶** ves las semanas anteriores y siguientes.

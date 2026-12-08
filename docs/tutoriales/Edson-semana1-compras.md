@@ -55,3 +55,7 @@ Arriba de "Nueva compra" te salen los partes con el **% que dice cada operario**
 
 - **Gente parada**: arriba te sale quién está parado y por qué. Cuando lo arregles, escribe cómo y pulsa **Resuelto**.
 - **Partida de la compra**: al registrar una compra, si la obra tiene partidas, elige para qué partida es. Si no lo sabes, deja "No lo sé": la compra se guarda igual y luego la asignas en **"Compras sin partida"**.
+
+
+## Agenda del equipo (versión 0.9.17)
+Pestaña **"Agenda del equipo"**: tú y Fernando decidís quién va a qué obra cada semana. Elige persona, obra, desde y hasta, y pulsa **"Asignar"**. Las flechas **◀ ▶** cambian de semanas. Cada operario ve su agenda en el móvil.

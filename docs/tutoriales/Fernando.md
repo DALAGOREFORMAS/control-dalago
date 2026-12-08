@@ -131,3 +131,11 @@ En el **Panel** está la tarjeta **"Informe de la semana de las obras"**. Los lu
 - **En rojo, lo que pide atención**: gente parada, obra sin partes, avances sin revisar y compras sin partida.
 - Partes, horas y quién ha ido; compras y su importe; partidas que avanzaron; si alguien estuvo parado y por qué.
 No manda ningún correo: lo ves tú en la app.
+
+
+## Agenda del equipo (versión 0.9.17)
+Pestaña **"Agenda del equipo"**: una fila por operario y una columna por semana, con la obra de cada uno. Con **◀ ▶** cambias de semanas y **"Esta semana"** te devuelve a hoy.
+- Arriba ves el **primer hueco libre** para 1 y para 2 personas. Es la fecha que le puedes dar al cliente antes de cerrar la venta.
+- Para **asignar**: elige persona, obra, desde y hasta, y pulsa **"Asignar"**. Si esa persona ya tenía otra obra o vacaciones esas fechas, te avisa, pero te deja.
+- La **×** de una obra la quita de la agenda. No se borra: queda archivada en la hoja.
+- Las vacaciones aprobadas salen solas, en gris.

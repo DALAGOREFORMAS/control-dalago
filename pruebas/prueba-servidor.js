@@ -36,7 +36,7 @@ console.log('Acceso de Fernando (cuenta de empresa)');
 let r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(r.datos.usuario.rol, 'ADMIN');
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['panel', 'ventas', 'obras', 'cobros', 'revisar', 'equipo', 'rrhh', 'compra', 'accesos']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['panel', 'ventas', 'obras', 'agenda', 'cobros', 'revisar', 'equipo', 'rrhh', 'compra', 'accesos']);
 ok('Fernando entra y ve todas las pantallas (panel, cobros, compras, obras, accesos)');
 
 r = gas.llamar({}, 'panel', {});
@@ -100,7 +100,7 @@ const sesion = r.datos.s;
 r = gas.llamar({ s: sesion }, 'inicio', {});
 assert.ok(r.ok);
 assert.strictEqual(r.datos.usuario.rol, 'PRODUCCION');
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'personal']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'agenda', 'personal']);
 assert.strictEqual(r.datos.obras.length, 4);
 assert.ok(!JSON.stringify(r.datos).match(/presupuesto|48500|coste/i));
 ok('Edson entra con su PIN, solo ve Compras y las obras SIN euros');
