@@ -780,7 +780,7 @@ function pVentas(c) {
             '<span class="etiqueta pend">' + esc(l.tocaTexto) + '</span>') + '</div>' +
           '<div>' + esc(l.tocaQue || '') + (l.telefono ? ' · <a href="tel:' + esc(l.telefono) + '">' + esc(l.telefono) + '</a>' : '') + '</div>' +
           '<div style="margin-top:.4rem">' +
-            (l.estado === 'Presupuesto enviado' && !l.perdidoPropuesto ? '<button class="btn peq b-llamada" type="button">Llamada hecha</button> ' : '') +
+            ((l.estado === 'Presupuesto enviado' || l.estado === 'En espera') && !l.perdidoPropuesto ? '<button class="btn peq b-llamada" type="button">Llamada hecha</button> ' : '') +
             (l.perdidoPropuesto ? '<button class="btn peq sec b-perder" type="button">Dar por perdido</button> ' : '') +
             '<button class="btn peq sec b-lead" type="button">Abrir</button></div></div>';
       }).join('') : '<p class="txt-verde">✓ Nada pendiente para hoy.</p>') + '</div>';

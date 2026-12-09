@@ -175,3 +175,16 @@ console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');
   A.strictEqual(g.llamar({}, 'llamadaHecha', { dr: r1.datos.dr, proximaFecha: hace40 }).codigo, 'DATOS');
   console.log('  ✓ "Llamada hecha" con próxima cita: sale de Hoy toca y no se propone perdido (0.9.31)');
 }
+
+// 0.9.31: también se apunta la llamada en un lead "En espera"
+{
+  const { crearEntorno } = require('./simulador-gas');
+  const F4 = 'fernando@dalagoreformas.net'; const e4 = crearEntorno(); e4.estado.emailDueno = F4; e4.estado.email = F4; e4.gas.instalar(); e4.gas.OCULTAR_EJEMPLOS = true;
+  const g = e4.gas, A = require('assert');
+  const r1 = g.llamar({}, 'guardarLead', { nombre: 'Javi', telefono: '600999888', estado: 'En espera', proximaFecha: g.iso_(new Date()), proxima: 'Llamar' });
+  A.ok(r1.ok, JSON.stringify(r1));
+  const r2 = g.llamar({}, 'llamadaHecha', { dr: r1.datos.dr, nota: 'sigue en espera', proximaFecha: g.sumarDias_(g.iso_(new Date()), 5), proxima: 'Volver a llamar' });
+  A.ok(r2.ok, JSON.stringify(r2));
+  A.ok(!g.llamar({}, 'ventas', {}).datos.hoyToca.some((l) => l.dr === r1.datos.dr));
+  console.log('  ✓ "Llamada hecha" también en un lead En espera; pasa a dentro de 5 días (0.9.31)');
+}
