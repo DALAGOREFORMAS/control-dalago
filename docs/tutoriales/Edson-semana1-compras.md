@@ -1,5 +1,8 @@
 # Tutorial del Edson · Semana 1: compras con foto del ticket
 
+## Inicio (versión 0.9.27)
+Al abrir la app ves botones grandes: **Fichar** (verde), **Nueva compra** (azul), **Revisar partes** (naranja: avances, cierres y gente parada) y **Agenda del equipo** (negro). Las pestañas siguen arriba.
+
 **Desde el lunes 7 de diciembre.** Esta semana **solo** haces una cosa: **cada vez que compres algo para una obra, lo apuntas en la app con la foto del ticket.** Tardas 1 minuto.
 
 ## La primera vez (solo una vez)

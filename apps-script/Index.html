@@ -37,6 +37,17 @@
   .btn.peq { font-size: .85rem; padding: .45rem .8rem; border-radius: 8px; }
   .btn.sec { background: var(--blanco); color: var(--azul); border: 2px solid var(--azul); }
   .btn.grande { width: 100%; font-size: 1.1rem; padding: 1rem; }
+  /* Inicio con botones grandes (operarios y Edson, 0.9.27) */
+  .inicio-hola { font-family: Poppins, sans-serif; font-size: 1.35rem; margin: .4rem 0 .9rem; }
+  .bt-inicio { display: flex; align-items: center; gap: .9rem; width: 100%; min-height: 92px; border: 0; border-radius: 18px; padding: 1rem 1.1rem; margin-bottom: .9rem; color: #fff; text-align: left; cursor: pointer; font-family: Poppins, sans-serif; box-shadow: 0 4px 14px rgba(17,17,17,.12); }
+  .bt-inicio:active { transform: scale(.98); }
+  .bt-inicio:disabled { opacity: .6; }
+  .bt-inicio .ico { font-size: 2.2rem; line-height: 1; flex: none; width: 2.6rem; text-align: center; }
+  .bt-inicio .tit { display: block; font-size: 1.35rem; font-weight: 700; }
+  .bt-inicio .sub { display: block; font-family: 'DM Sans', sans-serif; font-size: .92rem; opacity: .9; margin-top: .15rem; }
+  .bt-inicio.c-verde { background: #1E9E4A; } .bt-inicio.c-azul { background: #114EAE; } .bt-inicio.c-negro { background: #111111; }
+  .bt-inicio.c-rojo { background: #C62828; } .bt-inicio.c-naranja { background: #B45309; } .bt-inicio.c-gris { background: #6B7280; }
+  .inicio-mas { text-align: center; margin-top: .3rem; }
 
   /* Pestañas */
   nav { display: flex; gap: .4rem; padding: .6rem 1rem; overflow-x: auto; background: var(--blanco); border-bottom: 1px solid var(--borde); }
@@ -207,7 +218,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', personal: 'Mis días y nóminas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', agenda: 'Agenda del equipo', pronto: 'Inicio' };
+var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', personal: 'Mis días y nóminas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', accesos: 'Accesos', agenda: 'Agenda del equipo', pronto: 'Inicio', inicio: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -290,7 +301,7 @@ function barraJornada() {
       x.onclick = function () {
         x.disabled = true;
         var nombres = { Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' };
-        api('fichar', { tipo: x.dataset.t }).then(function (y) { toast(nombres[y.tipo] + ' fichada a las ' + y.hora); barraJornada(); })
+        api('fichar', { tipo: x.dataset.t }).then(function (y) { toast(nombres[y.tipo] + ' fichada a las ' + y.hora); barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio'); })
           .catch(function (e) { x.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
       };
     });
@@ -346,6 +357,7 @@ function pintarApp() {
   $('pie').textContent = 'Control Dalago · versión ' + d.version;
   var nav = $('pestanas');
   nav.innerHTML = '';
+  if (conInicio() && d.pantallas.indexOf('inicio') === -1) d.pantallas.unshift('inicio');
   if (d.pantallas.length > 1) {
     d.pantallas.forEach(function (p) {
       var b = document.createElement('button');
@@ -361,10 +373,11 @@ function pintarApp() {
 
 function abrir(p) {
   estado.pantalla = p;
+  $('jornada').style.display = p === 'inicio' ? 'none' : '';   // en Inicio el fichaje es el botón grande
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, agenda: pAgenda, pronto: pPronto }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, agenda: pAgenda, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -2101,6 +2114,79 @@ function fichaObra(o) {
     }).then(function (r) { toast('Ficha ' + r.dr + ' guardada'); refrescarInicio().then(function () { abrir('obras'); }); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
+}
+
+/* ================================================================
+   PANTALLA: INICIO con botones grandes (operarios y Edson, 0.9.27)
+   Cuatro botones grandes y de colores, uno debajo de otro. El de fichar va
+   siempre primero y cambia según el momento del día.
+   ================================================================ */
+function conInicio() {
+  var r = estado.inicio && estado.inicio.usuario.rol;
+  return r === 'OPERARIO' || r === 'PRODUCCION';
+}
+/* Abre una pestaña y, cuando ya está pintada, baja hasta un trozo o pulsa un botón */
+function irA(p, idTrozo, pulsar) {
+  abrir(p);
+  var n = 0, t = setInterval(function () {
+    var el = document.getElementById(idTrozo);
+    if (el && (!pulsar || !el.disabled)) {
+      clearInterval(t);
+      if (pulsar) el.click();
+      setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    } else if (++n > 50) clearInterval(t);
+  }, 100);
+}
+function pInicio(c) {
+  var d = estado.inicio, u = d.usuario, esEdson = u.rol === 'PRODUCCION';
+  var tiene = function (p) { return d.pantallas.indexOf(p) !== -1; };
+  var boton = function (id, color, ico, tit, sub) {
+    return '<button class="bt-inicio ' + color + '" type="button" id="' + id + '"><span class="ico" aria-hidden="true">' + ico + '</span><span><span class="tit">' + tit + '</span><span class="sub">' + sub + '</span></span></button>';
+  };
+  var lista = esEdson ? [
+    tiene('compra') ? boton('bi-compra', 'c-azul', '🧾', 'Nueva compra', 'Foto del ticket, obra e importe') : '',
+    tiene('compra') ? boton('bi-revisar', 'c-naranja', '✅', 'Revisar partes', 'Avances, cierres y gente parada') : '',
+    tiene('agenda') ? boton('bi-agenda', 'c-negro', '📅', 'Agenda del equipo', 'Quién va a qué obra y qué hace') : ''
+  ] : [
+    tiene('parte') ? boton('bi-parte', 'c-azul', '📝', 'Parte de hoy', 'Horas, lo que has hecho y fotos') : '',
+    tiene('parte') ? boton('bi-semana', 'c-negro', '📅', 'Mi semana', 'Dónde trabajas cada día y qué te toca') : '',
+    tiene('parte') ? boton('bi-parado', 'c-rojo', '✋', 'Estoy parado', 'Falta material o esperas a otro oficio') : ''
+  ];
+  c.innerHTML = '<div class="inicio-hola">Hola, ' + esc(u.nombre) + '</div>' +
+    '<div id="bi-fichar-hueco"><button class="bt-inicio c-gris" type="button" disabled><span class="ico">⏱</span><span><span class="tit">Fichar</span><span class="sub">Cargando…</span></span></button></div>' +
+    lista.join('') +
+    (tiene('personal') ? '<div class="inicio-mas"><button class="btn sec" type="button" id="bi-dias">Mis días, vacaciones y nóminas</button></div>' : '');
+  var on = function (id, fn) { var b = $(id); if (b) b.onclick = fn; };
+  on('bi-compra', function () { abrir('compra'); });
+  on('bi-revisar', function () { irA('compra', 'paradas-val'); });
+  on('bi-agenda', function () { abrir('agenda'); });
+  on('bi-parte', function () { irA('parte', 'f-parte'); });
+  on('bi-semana', function () { irA('parte', 'mi-agenda'); });
+  on('bi-parado', function () { irA('parte', 'b-parado', true); });
+  on('bi-dias', function () { abrir('personal'); });
+  // El botón de fichar: entrada, pausa/vuelta o salida según el momento
+  api('miJornada').then(function (r) {
+    var h = r.hoy, hueco = $('bi-fichar-hueco');
+    if (!hueco) return;
+    var tipo, color, tit, sub, extra = '';
+    if (!h || !h.entrada) { tipo = 'Entrada'; color = 'c-verde'; tit = 'Fichar entrada'; sub = 'Púlsalo al llegar'; }
+    else if (h.salida) { tipo = ''; color = 'c-gris'; tit = 'Jornada terminada'; sub = 'Hoy: ' + esc(h.entrada) + ' → ' + esc(h.salida) + ' · ' + String(h.horas).replace('.', ',') + ' h'; }
+    else if (h.enPausa) { tipo = 'Vuelta'; color = 'c-verde'; tit = 'Vuelvo de la pausa'; sub = 'En pausa desde las ' + esc(h.pausaDesde); }
+    else {
+      tipo = 'Salida'; color = 'c-verde'; tit = 'Fichar salida'; sub = 'Entrada a las ' + esc(h.entrada) + ' · púlsalo al irte';
+      extra = '<div class="inicio-mas" style="margin:-.4rem 0 .9rem"><button class="btn peq sec" type="button" id="bi-pausa">Salgo a comer / pausa</button></div>';
+    }
+    hueco.innerHTML = '<button class="bt-inicio ' + color + '" type="button" id="bi-fichar"' + (tipo ? '' : ' disabled') + '><span class="ico" aria-hidden="true">⏱</span><span><span class="tit">' + tit + '</span><span class="sub">' + sub + '</span></span></button>' + extra;
+    var fichar = function (t, b) {
+      b.disabled = true;
+      api('fichar', { tipo: t }).then(function (y) {
+        toast({ Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' }[y.tipo] + ' fichada a las ' + y.hora);
+        barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio');
+      }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
+    };
+    if (tipo) $('bi-fichar').onclick = function () { fichar(tipo, this); };
+    if ($('bi-pausa')) $('bi-pausa').onclick = function () { fichar('Pausa', this); };
+  }).catch(function () { var hu = $('bi-fichar-hueco'); if (hu) hu.innerHTML = ''; });
 }
 
 /* ================================================================

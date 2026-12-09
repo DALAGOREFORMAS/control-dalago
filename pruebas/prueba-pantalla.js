@@ -71,8 +71,12 @@ async function preparar(pagina, enlace) {
   comprobar(/incorrecto/.test(await pe.textContent('#pin-error')), 'PIN erróneo muestra aviso');
   await pe.fill('#pin', pinEdson);
   await pe.click('#b-pin');
+  await pe.waitForSelector('#bi-fichar');
+  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,compra,agenda,personal', 'Edson (etapa 1) tiene Inicio, Nueva compra, Agenda del equipo y Mis días y nóminas');
+  comprobar((await pe.$$eval('.bt-inicio', (b) => b.map((x) => x.id))).join() === 'bi-fichar,bi-compra,bi-revisar,bi-agenda', 'Inicio del Edson: Fichar, Nueva compra, Revisar partes y Agenda, en botones grandes');
+  await pe.screenshot({ path: path.join(SALIDA, '0-edson-inicio.png'), fullPage: true });
+  await pe.click('#bi-compra');
   await pe.waitForSelector('#f-compra');
-  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'compra,agenda,personal', 'Edson (etapa 1) tiene Nueva compra, Agenda del equipo y Mis días y nóminas');
   comprobar(!/€/.test(await pe.innerText('body')), 'no aparece ningún euro en su pantalla');
   await pe.screenshot({ path: path.join(SALIDA, '2-edson-compra-vacia.png'), fullPage: true });
 
@@ -197,8 +201,15 @@ async function preparar(pagina, enlace) {
   await po.waitForSelector('#v-pin:not(.oculto)');
   await po.fill('#pin', enlDav.pin);
   await po.click('#b-pin');
-  await po.waitForSelector('#f-parte');
-  comprobar((await po.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'parte,personal', 'el operario solo tiene su parte diario y Mis días y nóminas');
+  await po.waitForSelector('#bi-fichar');
+  comprobar((await po.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,parte,personal', 'el operario solo tiene Inicio, su parte diario y Mis días y nóminas');
+  comprobar((await po.$$eval('.bt-inicio', (b) => b.map((x) => x.id))).join() === 'bi-fichar,bi-parte,bi-semana,bi-parado', 'Inicio del operario: Fichar, Parte de hoy, Mi semana y Estoy parado');
+  comprobar(/Fichar entrada/.test(await po.textContent('#bi-fichar')), 'el botón grande dice "Fichar entrada" antes de llegar');
+  await po.screenshot({ path: path.join(SALIDA, '11-operario-inicio.png'), fullPage: true });
+  await po.click('#bi-parado');
+  await po.waitForSelector('#f-parado form');
+  comprobar(true, '"Estoy parado" abre directamente el aviso al Edson');
+  await po.click('#b-parado');
   await po.selectOption('#f-parte select[name=dr]', { index: 1 });
   await po.fill('#f-parte input[name=horas]', '8');
   await po.fill('#f-parte textarea[name=trabajo]', 'Alicatado de la pared de la ducha');
@@ -207,10 +218,14 @@ async function preparar(pagina, enlace) {
   await po.click('#f-parte button[type=submit]');
   await po.waitForSelector('#mis-partes .item');
   comprobar(/Alicatado/.test(await po.textContent('#mis-partes')), 'el operario envía su parte con foto y lo ve en "Mis partes"');
-  await po.waitForSelector('#jornada button[data-t=Entrada]');
-  await po.click('#jornada button[data-t=Entrada]');
+  await po.click('#pestanas button[data-p=inicio]');
+  await po.waitForSelector('#bi-fichar:not([disabled])');
+  await po.click('#bi-fichar');
+  await po.waitForFunction(() => /Fichar salida/.test((document.querySelector('#bi-fichar') || {}).textContent || ''));
+  comprobar(true, 'el operario ficha la entrada con el botón grande y pasa a "Fichar salida"');
+  await po.click('#pestanas button[data-p=parte]');
   await po.waitForSelector('#jornada button[data-t=Salida]');
-  comprobar(/Entrada a las/.test(await po.textContent('#jornada')), 'el operario ficha la entrada desde la barra de jornada');
+  comprobar(/Entrada a las/.test(await po.textContent('#jornada')), 'la barra de jornada de las otras pestañas muestra la entrada');
   await po.screenshot({ path: path.join(SALIDA, '12-operario-parte.png'), fullPage: true });
 
   // ---------- RRHH: la Isa sube la nómina del Daverson y apunta un curso ----------

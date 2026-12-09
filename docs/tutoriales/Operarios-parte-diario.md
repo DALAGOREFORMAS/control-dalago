@@ -1,5 +1,12 @@
 # Operarios · Parte diario (Antonio, Daverson, Samuel, Inácio)
 
+## Inicio (versión 0.9.27)
+Al abrir la app ves 4 botones grandes:
+1. **Verde · Fichar**: pone «Fichar entrada» al llegar y «Fichar salida» después. Púlsalo y listo.
+2. **Azul · Parte de hoy**: te lleva al parte.
+3. **Negro · Mi semana**: dónde trabajas cada día y qué te toca.
+4. **Rojo · Estoy parado**: abre directamente el aviso al Edson.
+
 Fernando te manda **un enlace y un PIN** por WhatsApp (en dos mensajes). Guarda el enlace en la pantalla de inicio del móvil.
 
 ## Cada día, al terminar
