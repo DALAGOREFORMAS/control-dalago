@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.28 · Presupuestos enviados arriba en Ventas · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1252,6 +1252,16 @@ function leadParaPantalla_(l, hoy) {
   };
 }
 
+/* Orden de la lista de leads (0.9.28, decidido por Fernando el 09/12/2026): primero los presupuestos enviados
+   (lo más cerca de cobrar), luego el resto por lo avanzado que va; dentro de cada estado, el más reciente arriba. */
+var ORDEN_LEAD = { 'Presupuesto enviado': 0, 'En espera': 1, 'Proyecto': 2, 'Visita hecha': 3, 'Visita agendada': 4, 'Lead': 5, 'Ganado': 6, 'Perdido': 7 };
+function ordenLeads_(a, b) {
+  var pa = ORDEN_LEAD[a.estado] !== undefined ? ORDEN_LEAD[a.estado] : 5, pb = ORDEN_LEAD[b.estado] !== undefined ? ORDEN_LEAD[b.estado] : 5;
+  if (pa !== pb) return pa - pb;
+  var fa = a.fechaEnvio || a.altaISO || '', fb = b.fechaEnvio || b.altaISO || '';
+  return fa < fb ? 1 : fa > fb ? -1 : 0;
+}
+
 /** Pantalla de Ventas: leads, "hoy toca llamar" y resumen (embudo, cierre, origen, motivos). */
 function accVentas_() {
   var hoy = iso_(new Date());
@@ -1295,7 +1305,7 @@ function accVentas_() {
   perdidos.forEach(function (l) { var m = l.motivo || 'Sin motivo'; motivos[m] = (motivos[m] || 0) + 1; });
   return {
     encargos: encargosLista_(),
-    leads: leads.sort(function (a, b) { return a.altaISO < b.altaISO ? 1 : -1; }),
+    leads: leads.sort(ordenLeads_),
     hoyToca: hoyToca,
     resumen: {
       abiertos: abiertos.length,

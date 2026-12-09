@@ -147,3 +147,11 @@ console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');
   require('assert').ok(!g.llamar({}, 'descartarLejos', { dr: r1.datos.dr }).ok, 'no dos veces');
   console.log('  ✓ descartar lead a más de 50 km: queda Perdido con su motivo');
 }
+
+// 0.9.28: los presupuestos enviados salen arriba en la lista de leads
+{
+  const ls = gas.llamar({}, 'ventas', {}).datos.leads;
+  const pos = ls.map((l) => gas.ORDEN_LEAD[l.estado]);
+  for (let i = 1; i < pos.length; i++) assert.ok(pos[i - 1] <= pos[i], 'orden de estados: ' + ls.map((l) => l.estado).join(', '));
+  console.log('  ✓ la lista de leads empieza por los presupuestos enviados (0.9.28)');
+}
