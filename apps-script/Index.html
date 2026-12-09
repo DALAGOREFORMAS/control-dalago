@@ -105,6 +105,34 @@
   .tl { display: flex; gap: .4rem; align-items: center; margin-top: .3rem; } .tl input { flex: 1; }
   .mis-tareas { margin: .2rem 0 .2rem 1rem; padding: 0; font-size: .9rem; }
   .ag-sel { width: 100%; font-size: .85rem; }
+  /* Agenda en el móvil (0.9.30): la semana entera de un vistazo; al tocar un día se abre abajo con todos sus botones */
+  #ag-velo { display: none; }
+  @media (max-width: 700px) {
+    .ag-tarjeta { padding: .8rem .5rem; }
+    .ag-tarjeta .tabla-scroll { overflow-x: visible; }
+    table.agenda { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+    table.agenda td, table.agenda th { min-width: 0; padding: 2px; font-size: .72rem; }
+    table.agenda th:first-child, table.agenda td:first-child { width: 3.6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    table.agenda th { white-space: normal; line-height: 1.15; }
+    .ag-dia:not(.abierta) .ag-obra { padding: .3rem .1rem; text-align: center; font-size: .72rem; margin-bottom: 2px; }
+    .ag-dia:not(.abierta) .ag-nom, .ag-dia:not(.abierta) .ag-obra br, .ag-dia:not(.abierta) .ag-x, .ag-dia:not(.abierta) .ag-cambiar,
+    .ag-dia:not(.abierta) .ag-tar, .ag-dia:not(.abierta) .ag-tarea, .ag-dia:not(.abierta) .ag-txt { display: none; }
+    .ag-dia:not(.abierta) .ag-mini { display: block; }
+    .ag-dia:not(.abierta) .ag-vac { font-size: .62rem; padding: .25rem .1rem; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ag-dia:not(.abierta) .ag-mas { padding: .45rem 0; font-size: 1rem; }
+    .ag-dia.abierta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--blanco); max-height: 75vh; overflow-y: auto;
+      padding: 1rem 1rem 1.4rem; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.25); font-size: .95rem; display: block; }
+    .ag-dia.abierta::before { content: attr(data-titulo); display: block; font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.05rem; margin-bottom: .6rem; }
+    .ag-dia.abierta .ag-obra { font-size: .95rem; padding: .6rem 2rem .6rem .7rem; }
+    .ag-dia.abierta .ag-x { font-size: 1.5rem; top: .2rem; right: .4rem; }
+    .ag-dia.abierta .ag-cambiar, .ag-dia.abierta .ag-tar { font-size: .9rem; padding: .5rem; }
+    #ag-velo.visible { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 39; }
+    .ag-botones { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
+    .ag-tarjeta .fila h2 { font-size: 1.05rem; }
+  }
+  .ag-mini { display: none; margin-top: 2px; line-height: 1; }
+  .ag-cod { display: none; }
+  @media (max-width: 700px) { .ag-dia:not(.abierta) .ag-cod { display: inline; } .ag-dia:not(.abierta) .ag-largo { display: none; } }
   details.fase { border: 1px solid var(--borde); border-radius: 8px; padding: .4rem .6rem; margin: .4rem 0; }
   details.fase summary { cursor: pointer; padding: .3rem 0; }
   .partida { display: flex; justify-content: space-between; gap: .6rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--borde); }
@@ -153,6 +181,7 @@
   .logo-entrada { display: block; width: 170px; max-width: 60%; height: auto; margin: 0 auto 1rem; }
   header .marca { display: flex; align-items: center; gap: .5rem; }
   @media (max-width: 460px) { .quien { display: none; } .logo-cab { width: 28px; height: 28px; } }
+  @media (max-width: 460px) { header { padding: .6rem .6rem; } .marca { font-size: .82rem; letter-spacing: .03em; } .cab-der { gap: .4rem; } #b-actualizar { padding: .45rem .6rem; } }
   .logo-cab { width: 34px; height: 34px; object-fit: contain; background: #fff; border-radius: 50%; padding: 3px; flex: none; }
   .pin { font-size: 2rem !important; letter-spacing: .5em; text-align: center; padding: .6rem !important; }
 
@@ -1416,10 +1445,11 @@ function pAgenda(c, desde, verSabado, abrirTareas) {
     var nombreDe = {}; r.filas.forEach(function (f) { nombreDe[f.id] = f.nombre; });
     var celda = function (x, persona, dia) {
       if (x.festivo) return '<td class="ag-libre">Festivo</td>';
-      return '<td>' + x.obras.map(function (o) {
+      return '<td class="ag-dia" data-titulo="' + esc((nombreDe[persona] || '') + ' · ' + dia.texto) + '">' + x.obras.map(function (o) {
         var col = colorObra(o.dr);
         return '<div class="ag-obra" style="background:' + col[0] + ';color:' + col[1] + '" title="' + esc(o.desde + ' – ' + o.hasta + (o.nota ? ' · ' + o.nota : '')) + '">' +
-          '<strong>' + esc(o.dr.replace(/^DR-\d{4}-/, 'DR-')) + '</strong><br>' + esc(o.nombre.replace(/^DR-[\d-]+ · /, '')) +
+          '<strong class="ag-largo">' + esc(o.dr.replace(/^DR-\d{4}-/, 'DR-')) + '</strong><strong class="ag-cod">' + esc(o.dr.split('-').pop()) + '</strong><br><span class="ag-nom">' + esc(o.nombre.replace(/^DR-[\d-]+ · /, '')) + '</span>' +
+          ((o.tareas || []).length ? '<span class="ag-mini">' + o.tareas.map(function (t) { return '<span class="punto p-' + esc(t.estado) + '" style="margin:0 1px"></span>'; }).join('') + '</span>' : '') +
           '<button class="ag-x" type="button" data-id="' + esc(o.id) + '" data-dia="' + esc(dia.iso) + '" aria-label="Quitar este día">×</button>' +
           (o.nota ? '<div class="ag-tarea">📝 ' + esc(o.nota) + '</div>' : '') +
           '<button class="ag-cambiar" type="button" data-id="' + esc(o.id) + '" data-dia="' + esc(dia.iso) + '" data-dr="' + esc(o.dr) + '" title="Cambiar la obra o la nota de este día">✎ Cambiar</button>' +
@@ -1427,15 +1457,17 @@ function pAgenda(c, desde, verSabado, abrirTareas) {
           '<button class="ag-tar" type="button" data-p="' + esc(persona) + '" data-n="' + esc(nombreDe[persona] || '') + '" data-dr="' + esc(o.dr) + '" data-dia="' + esc(dia.iso) + '" data-txt="' + esc(dia.texto) + '">' +
           ((o.tareas || []).length ? 'Cambiar tareas' : '+ Qué tiene que hacer') + '</button></div>';
       }).join('') + x.vacaciones.map(function (v) { return '<div class="ag-vac">' + esc(v) + '</div>'; }).join('') +
-        (x.libre ? '<button class="ag-mas" type="button" data-p="' + esc(persona) + '" data-dia="' + esc(dia.iso) + '">+ Asignar</button>' : '') + '</td>';
+        (x.libre ? '<button class="ag-mas" type="button" data-p="' + esc(persona) + '" data-dia="' + esc(dia.iso) + '">+<span class="ag-txt"> Asignar</span></button>' : '') + '</td>';
     };
     var hueco = function (h, n) {
       return kpi('Primer hueco para ' + n, h ? 'Semana del ' + esc(h.semana) : '—', h ? 'Libres: ' + esc(h.personas.join(', ')) : 'Nada libre en 6 meses');
     };
     var haySabado = dias.some(function (x) { return x.sabado; });
-    c.innerHTML = '<div class="kpis">' + hueco(r.hueco1, '1 persona') + hueco(r.hueco2, '2 personas') +
-        kpi('Ocupación de esta semana', r.ocupacion + ' %', 'del equipo de obra, de lunes a viernes') + '</div>' +
-      '<div class="tarjeta"><div class="fila"><h2>Agenda del equipo · ' + esc(r.titulo) + '</h2><span style="white-space:nowrap">' +
+    var kpisAg = '<div class="kpis">' + hueco(r.hueco1, '1 persona') + hueco(r.hueco2, '2 personas') +
+        kpi('Ocupación de esta semana', r.ocupacion + ' %', 'del equipo de obra, de lunes a viernes') + '</div>';
+    var movil = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;   // en el móvil, la semana primero
+    c.innerHTML = (movil ? '' : kpisAg) +
+      '<div class="tarjeta ag-tarjeta"><div class="fila"><h2>Agenda del equipo · ' + esc(r.titulo) + '</h2><span class="ag-botones">' +
         '<button class="btn peq sec" type="button" id="ag-ant" aria-label="Semana anterior">◀</button> ' +
         '<button class="btn peq sec" type="button" id="ag-hoy">Esta semana</button> ' +
         '<button class="btn peq sec" type="button" id="ag-sig" aria-label="Semana siguiente">▶</button> ' +
@@ -1445,17 +1477,29 @@ function pAgenda(c, desde, verSabado, abrirTareas) {
         dias.map(function (w) { return '<th class="' + (w.hoy ? 'ag-hoy' : '') + '">' + esc(w.texto) + (w.hoy ? ' · hoy' : '') + (w.festivo ? '<br><span class="muted">festivo</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         r.filas.map(function (f) { return '<tr><td><strong>' + esc(f.nombre) + '</strong></td>' + f.celdas.map(function (x, k) { return celda(x, f.id, dias[k]); }).join('') + '</tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">No hay operarios activos en "Usuarios".</p>') +
-      '<p class="muted">Pulsa "+ Asignar" en el día de una persona y elige la obra. La × quita solo ese día. Las vacaciones aprobadas salen solas.' +
+      '<p class="muted">Pulsa "+ Asignar" en el día de una persona y elige la obra. La × quita solo ese día. Las vacaciones aprobadas salen solas.' + (movil ? ' En el móvil, toca un día para abrirlo con todos sus botones.' : '') +
         (haySabado ? '' : ' <button class="btn peq sec" type="button" id="ag-sab">Añadir sábado</button>') + '</p>' +
       '<p class="muted"><span class="punto p-hecho"></span> hecho · <span class="punto p-corto"></span> se quedó corto · <span class="punto p-no"></span> no lo hizo o no mandó parte · <span class="punto p-previsto"></span> previsto</p></div>' +
-      '<div id="ag-tareas"></div>' +
+      '<div id="ag-velo"></div><div id="ag-tareas"></div>' +
       '<div class="tarjeta"><h2>Varios días seguidos</h2><form id="f-ag" autocomplete="off">' +
         '<div class="dos"><div><label class="campo">Persona</label><select name="usuario"><option value="">— Elige —</option>' + r.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
         '<div><label class="campo">Obra</label><select name="dr"><option value="">— Elige —</option>' + r.obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></div></div>' +
         '<div class="dos"><div><label class="campo">Desde</label><input type="date" name="desde"></div><div><label class="campo">Hasta</label><input type="date" name="hasta"></div></div>' +
         '<label class="campo">Nota (opcional)</label><input name="nota" maxlength="200" placeholder="Ej.: solo mañanas, lleva la furgoneta">' +
         '<p class="muted">Los sábados y domingos de en medio no cuentan. Para un sábado, asígnalo ese día.</p>' +
-        '<button class="btn" type="submit" style="margin-top:.4rem">Asignar</button></form></div>';
+        '<button class="btn" type="submit" style="margin-top:.4rem">Asignar</button></form></div>' + (movil ? kpisAg : '');
+    // Móvil: tocar un día lo abre abajo, grande, con sus botones; tocar fuera lo cierra
+    var cerrarDia = function () { Array.prototype.forEach.call(c.querySelectorAll('.ag-dia.abierta'), function (t) { t.classList.remove('abierta'); }); $('ag-velo').classList.remove('visible'); };
+    $('ag-velo').onclick = cerrarDia;
+    Array.prototype.forEach.call(c.querySelectorAll('td.ag-dia'), function (td) {
+      td.addEventListener('click', function (ev) {
+        if (!window.matchMedia('(max-width: 700px)').matches || td.classList.contains('abierta')) return;
+        if (ev.target.closest('.ag-mas')) return;            // "+" asigna directamente
+        if (!td.querySelector('.ag-obra')) return;
+        ev.preventDefault(); ev.stopPropagation();
+        cerrarDia(); td.classList.add('abierta'); $('ag-velo').classList.add('visible');
+      }, true);
+    });
     var recargar = function () { pAgenda(c, r.desde, verSabado); };
     $('ag-urg').onclick = function () { formObraRapida($('ag-urg-f'), function () { refrescarInicio().then(function () { pAgenda(c, r.desde, verSabado); }); }); };
     $('ag-ant').onclick = function () { pAgenda(c, r.anterior); };
@@ -1490,7 +1534,7 @@ function pAgenda(c, desde, verSabado, abrirTareas) {
       };
     });
     Array.prototype.forEach.call(c.querySelectorAll('.ag-tar'), function (b) {
-      b.onclick = function () { tareasDelDia($('ag-tareas'), { usuario: b.dataset.p, nombre: b.dataset.n, dr: b.dataset.dr, dia: b.dataset.dia, texto: b.dataset.txt }, recargar); };
+      b.onclick = function () { cerrarDia(); tareasDelDia($('ag-tareas'), { usuario: b.dataset.p, nombre: b.dataset.n, dr: b.dataset.dr, dia: b.dataset.dia, texto: b.dataset.txt }, recargar); };
     });
     if (abrirTareas) tareasDelDia($('ag-tareas'), abrirTareas, recargar);
     Array.prototype.forEach.call(c.querySelectorAll('.ag-mas'), function (b) {

@@ -90,3 +90,7 @@ En **Nueva compra**, en "¿Para qué obra?", abajo del todo están los **gastos 
 En **Agenda del equipo**, pulsa **"+ Urgencia o reproceso"**:
 - **Urgencia**: un cliente llama y hay que ir ya. Escribe cliente, teléfono, dirección y qué hay que hacer, y pulsa **Crear obra**. Sale al momento para asignar a alguien en la agenda. Fernando pone el precio.
 - **Reproceso**: hay que repasar o rehacer algo de una obra nuestra. Elige la obra y escribe qué hay que hacer. No se factura: sus horas y compras se apuntan aparte.
+
+
+## Agenda en el móvil (versión 0.9.30)
+En el móvil ves la semana entera de una vez: cada casilla lleva el número de la obra con su color. **Toca un día** y se abre abajo, en grande, con la obra, la nota y los botones **✎ Cambiar**, **×** y **Qué tiene que hacer**. Para cerrarlo, toca fuera. El **+** de una casilla vacía asigna directamente.
