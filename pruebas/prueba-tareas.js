@@ -73,3 +73,17 @@ ev = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).datos.tareas;
 assert.strictEqual(ev.find((t) => t.codigo === a).estado, 'no');
 ok('si el Edson rechaza el avance, la tarea sale en rojo');
 console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
+
+// 0.9.21: cambiar la obra de un día ya asignado
+{
+  estado.email = F;
+  const dr2 = gas.llamar({}, 'guardarObra', { cliente: 'Otra', direccion: 'y', barrio: 'Elche', tipo: 'Cocina', estado: 'En curso' }).datos.dr;
+  const ag = gas.leer_('produccion', 'Agenda').find((x) => x.usuario === 'U05' && x.archivado !== 'Sí' && gas.iso_(x.desde) <= hoy && gas.iso_(x.hasta) >= hoy);
+  let r = gas.llamar({}, 'cambiarAgenda', { id: ag.id, dia: hoy, dr: dr2, nota: 'Lleva la furgoneta' });
+  assert.ok(r.ok, JSON.stringify(r));
+  const act = gas.leer_('produccion', 'Agenda').filter((x) => x.usuario === 'U05' && x.archivado !== 'Sí');
+  assert.ok(act.some((x) => x.dr === dr2 && gas.iso_(x.desde) === hoy && gas.iso_(x.hasta) === hoy && x.nota === 'Lleva la furgoneta'));
+  assert.ok(act.some((x) => x.dr === dr && gas.iso_(x.hasta) === ayer) && act.some((x) => x.dr === dr && gas.iso_(x.desde) === manana), 'el resto de días sigue igual');
+  assert.ok(gas.leer_('produccion', 'Tareas').filter((t) => t.dr === dr && gas.iso_(t.dia) === hoy).every((t) => t.archivado === 'Sí'), 'tareas del día archivadas');
+  console.log('  ✓ cambiar la obra (y la nota) de un día: el resto se queda, las tareas viejas se archivan');
+}

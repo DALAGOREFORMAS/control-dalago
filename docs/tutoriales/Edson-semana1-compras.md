@@ -66,6 +66,9 @@ Pestaña **"Agenda del equipo"**: una semana cada vez, de lunes a viernes, con u
 
 Cada operario ve en su móvil **"Mi semana"**: de lunes a viernes, día por día, en qué obra está.
 
+### Cambiar un día ya puesto (versión 0.9.21)
+En la casilla, pulsa **"✎ Cambiar"**: eliges otra obra o escribes una nota (ej.: "lleva la furgoneta") y pulsas **Guardar**. Solo cambia ese día; los demás se quedan igual. Si cambias de obra, las tareas de ese día se quitan (quedan archivadas) y las vuelves a poner.
+
 ### Qué tiene que hacer cada uno (versión 0.9.19)
 1. Al asignar un día, se abre solo **"Qué tiene que hacer"** con las partidas pendientes de esa obra, por fases. (También con el botón **"+ Qué tiene que hacer"** o **"Cambiar tareas"** de la casilla.)
 2. Marca las partidas que le tocan ese día y, si quieres, **hasta dónde**: 25, 50, 75 % o terminarla. Si no eliges, es "Avanzar".

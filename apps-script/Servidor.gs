@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -307,6 +307,7 @@ var ACCIONES = {
   agenda:        { roles: ['PRODUCCION'] },             // el Edson (y Fernando) ven a todo el equipo y asignan
   asignarAgenda: { roles: ['PRODUCCION'] },
   quitarAgenda:  { roles: ['PRODUCCION'] },
+  cambiarAgenda: { roles: ['PRODUCCION'] },
   miAgenda:      { roles: ['OPERARIO', 'PRODUCCION', 'TECNICA', 'FINANCIERO'] },   // cada uno, la suya
   tareasDia:     { roles: ['PRODUCCION'] },
   guardarTareas: { roles: ['PRODUCCION'] },
@@ -374,7 +375,7 @@ function llamar(ctx, accion, datos) {
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
-      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, cambiarAgenda: accCambiarAgenda_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
@@ -3034,6 +3035,29 @@ function accAsignarAgenda_(u, d) {
     return { id: id, aviso: (choques.length ? persona.nombre + ' ya tenía en esas fechas: ' + choques.join(', ') + '. ' : '') +
       (vac.length ? persona.nombre + ' tiene días libres o vacaciones en esas fechas.' : '') };
   } finally { lock.releaseLock(); }
+}
+
+/** Cambiar la obra de un día ya asignado (el Edson o Fernando): se quita ese día de la asignación antigua
+ *  (se archiva, no se borra) y se apunta la nueva; las tareas de la obra antigua de ese día se archivan. */
+function accCambiarAgenda_(u, d) {
+  var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(d.dia || '')) ? String(d.dia) : '';
+  if (!dia) throw errorUsuario_('DATOS', 'Falta el día.');
+  var a = buscarPorId_('produccion', 'Agenda', texto_(d.id, 20));
+  if (siNo_(a.archivado)) throw errorUsuario_('DATOS', 'Esa asignación ya no está. Pulsa Actualizar.');
+  var dr = String(d.dr || '');
+  if (!obrasActivas_().some(function (o) { return o.dr === dr; })) throw errorUsuario_('DATOS', 'Elige la obra.');
+  if (dr === a.dr && d.nota === undefined) return { id: a.id };
+  accQuitarAgenda_(u, { id: a.id, dia: dia });
+  if (dr !== a.dr) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      tareasActivas_().filter(function (t) { return t.usuario === a.usuario && t.dr === a.dr && t.diaIso === dia; })
+        .forEach(function (t) { actualizarFila_('produccion', 'Tareas', t._fila, { archivado: 'Sí' }); });
+    } finally { lock.releaseLock(); }
+  }
+  var r = accAsignarAgenda_(u, { usuario: a.usuario, dr: dr, desde: dia, hasta: dia, nota: d.nota !== undefined ? d.nota : (a.nota || '') });
+  return { id: r.id, aviso: '' };
 }
 
 /** Quitar una asignación: no se borra, se archiva. Con "dia", solo se quita ese día: la asignación se archiva
