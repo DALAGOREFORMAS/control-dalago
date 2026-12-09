@@ -1312,7 +1312,7 @@ function partidasUI(o) {
       $('b-guardar-mat').onclick = function () {
         var b = this; b.disabled = true;
         var lista = Array.prototype.map.call(box.querySelectorAll('.in-mat'), function (i) { return { codigo: i.dataset.codigo, material: String(i.value || '0').replace(/\./g, '').replace(',', '.') }; });
-        api('guardarMaterial', { dr: o.dr, materiales: lista }).then(function (x) { toast(x.cambios ? 'Material guardado (' + x.cambios + ' partidas)' : 'Sin cambios'); partidasUI(o); })
+        api('guardarMaterialPartida', { dr: o.dr, materiales: lista }).then(function (x) { toast(x.cambios ? 'Material guardado (' + x.cambios + ' partidas)' : 'Sin cambios'); partidasUI(o); })
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
       };
     }

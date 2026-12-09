@@ -322,7 +322,7 @@ var ACCIONES = {
   guardarLead:   { roles: [] },
   llamadaHecha:  { roles: [] },
   descartarLejos: { roles: [] },
-  guardarMaterial: { roles: [] },
+  guardarMaterialPartida: { roles: [] },
   ganarLead:     { roles: [] },
   importarLeads: { roles: [] },
   leadsCorreo:   { roles: [] },
@@ -386,7 +386,7 @@ function llamar(ctx, accion, datos) {
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
-    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_, descartarLejos: accDescartarLejos_, guardarMaterial: accGuardarMaterial_,
+    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_, descartarLejos: accDescartarLejos_, guardarMaterialPartida: accGuardarMaterialPartida_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -2392,7 +2392,7 @@ function materialDe_(dr) {
 }
 
 /** Fernando apunta cuánto material lleva cada partida, para que la agenda cuente solo la mano de obra. */
-function accGuardarMaterial_(u, d) {
+function accGuardarMaterialPartida_(u, d) {
   var o = objetivoPartidas_(d.dr);
   var partidas = {}; partidasDe_(o.dr).forEach(function (p) { partidas[p.codigo] = p; });
   var lista = Array.isArray(d.materiales) ? d.materiales.slice(0, 400) : [];

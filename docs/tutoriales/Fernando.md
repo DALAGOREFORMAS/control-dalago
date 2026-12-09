@@ -133,6 +133,9 @@ En el **Panel** está la tarjeta **"Informe de la semana de las obras"**. Los lu
 No manda ningún correo: lo ves tú en la app.
 
 
+## Material de cada partida (versión 0.9.26)
+En **Presupuesto y partidas** de cada obra, la tabla tiene la columna **Material**: escribe cuánto material lleva cada partida (sin IVA) y pulsa **Guardar material**. La app calcula la **mano de obra** (importe − material). La barra "¿paga el día?" del Edson cuenta solo la mano de obra, porque el material no lo produce el operario.
+
 ## Agenda del equipo (versión 0.9.18)
 Pestaña **"Agenda del equipo"**: la semana entera de todos, de lunes a viernes, con una columna por día y una fila por operario. Con **◀ ▶** cambias de semana y **"Esta semana"** te devuelve a hoy. El sábado solo sale si alguien tiene algo ese día (o si pulsas **"Añadir sábado"**).
 - Arriba ves el **primer hueco libre** para 1 y para 2 personas. Es la fecha que le puedes dar al cliente antes de cerrar la venta.

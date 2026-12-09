@@ -111,8 +111,8 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
 {
   estado.email = F;
   const p0 = gas.partidasDe_(dr)[0];
-  assert.ok(!gas.llamar({}, 'guardarMaterial', { dr, materiales: [{ codigo: p0.codigo, material: p0.importe + 1 }] }).ok, 'no más que el importe');
-  const r = gas.llamar({}, 'guardarMaterial', { dr, materiales: [{ codigo: p0.codigo, material: p0.importe / 2 }] });
+  assert.ok(!gas.llamar({}, 'guardarMaterialPartida', { dr, materiales: [{ codigo: p0.codigo, material: p0.importe + 1 }] }).ok, 'no más que el importe');
+  const r = gas.llamar({}, 'guardarMaterialPartida', { dr, materiales: [{ codigo: p0.codigo, material: p0.importe / 2 }] });
   assert.ok(r.ok && r.datos.cambios === 1, JSON.stringify(r));
   assert.strictEqual(gas.llamar({}, 'presupuestoObra', { dr }).datos.partidas.find((p) => p.codigo === p0.codigo).material, Math.round(p0.importe / 2 * 100) / 100);
   const td = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: manana }).datos.partidas.find((p) => p.codigo === p0.codigo);
