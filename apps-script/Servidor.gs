@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -153,6 +153,10 @@ var ESQUEMA = {
         ['desde', 'Desde', 'f'], ['hasta', 'Hasta', 'f'], ['nota', 'Nota', 't'], ['creadoPor', 'Asignado por', 't'],
         ['creado', 'Asignado el', 'fh'], ['archivado', 'Archivado', 's']
       ],
+      MaterialPartida: [
+        ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'], ['material', 'Material (€, sin IVA)', 'e'],
+        ['por', 'Puesto por', 't'], ['actualizado', 'Actualizado', 'fh']
+      ],
       Tareas: [
         ['id', 'ID', 't'], ['dia', 'Día', 'f'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['dr', 'Obra (DR)', 't'],
         ['codigo', 'Partida', 't'], ['descripcion', 'Qué tiene que hacer', 't'], ['objetivo', 'Hasta (%)', 'n'],
@@ -234,7 +238,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -318,6 +322,7 @@ var ACCIONES = {
   guardarLead:   { roles: [] },
   llamadaHecha:  { roles: [] },
   descartarLejos: { roles: [] },
+  guardarMaterial: { roles: [] },
   ganarLead:     { roles: [] },
   importarLeads: { roles: [] },
   leadsCorreo:   { roles: [] },
@@ -381,7 +386,7 @@ function llamar(ctx, accion, datos) {
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
-    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_, descartarLejos: accDescartarLejos_,
+    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_, descartarLejos: accDescartarLejos_, guardarMaterial: accGuardarMaterial_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -2379,14 +2384,45 @@ function avanceDePartidas_(partidas) {
   return peso > 0 ? Math.round(t / peso * 1000) / 10 : null;
 }
 
+/** Material de cada partida (lo último que puso Fernando): "codigo" → euros sin IVA. La mano de obra es importe − material. */
+function materialDe_(dr) {
+  var m = {};
+  leer_('produccion', 'MaterialPartida').filter(function (x) { return x.dr === dr; }).forEach(function (x) { m[x.codigo] = num_(x.material); });
+  return m;
+}
+
+/** Fernando apunta cuánto material lleva cada partida, para que la agenda cuente solo la mano de obra. */
+function accGuardarMaterial_(u, d) {
+  var o = objetivoPartidas_(d.dr);
+  var partidas = {}; partidasDe_(o.dr).forEach(function (p) { partidas[p.codigo] = p; });
+  var lista = Array.isArray(d.materiales) ? d.materiales.slice(0, 400) : [];
+  var antes = materialDe_(o.dr), cambios = 0;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    lista.forEach(function (x) {
+      var p = partidas[String(x && x.codigo || '')];
+      if (!p) return;
+      var v = Math.round(num_(x.material) * 100) / 100;
+      if (!(v >= 0) || v > num_(p.importe)) throw errorUsuario_('DATOS', 'El material de ' + p.codigo + ' no puede ser mayor que su importe.');
+      if ((antes[p.codigo] || 0) === v) return;
+      anadir_('produccion', 'MaterialPartida', { dr: o.dr, codigo: p.codigo, material: v, por: u.nombre, actualizado: new Date() });
+      cambios++;
+    });
+    if (cambios) registrar_(u.id, 'Material por partida', o.dr + ' · ' + cambios);
+    return { cambios: cambios };
+  } finally { lock.releaseLock(); }
+}
+
 /** Ficha de presupuesto y partidas de una obra (solo Fernando: lleva importes). */
 function accPresupuestoObra_(u, d) {
   var o = objetivoPartidas_(d.dr);
   var pend = {};
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === o.dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = true; });
+  var mat = materialDe_(o.dr);
   var partidas = partidasDe_(o.dr).map(function (p) {
     return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, cantidad: p.cantidad,
-      importe: num_(p.importe), peso: num_(p.peso), avance: num_(p.avance), pendiente: !!pend[p.codigo] };
+      importe: num_(p.importe), peso: num_(p.peso), avance: num_(p.avance), pendiente: !!pend[p.codigo], material: mat[p.codigo] || 0 };
   });
   var gasto = gastoPorPartida_(o.dr);
   partidas.forEach(function (p) { p.compras = Math.round((gasto.porCodigo[p.codigo] || 0) * 100) / 100; });
@@ -2924,11 +2960,13 @@ function accTareasDia_(u, d) {
   var pend = {};
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
   var tareas = evaluarTareas_(tareasActivas_().filter(function (t) { return t.usuario === persona && t.dr === dr && t.diaIso === dia; }));
+  var mat = materialDe_(dr);
   return {
     // "jornadas": cuántos días de un operario vale la partida entera (importe ÷ producción mínima del día); sin euros
+    // solo la mano de obra (importe − material que puso Fernando): el material no lo produce el operario
     partidas: partidasDe_(dr).filter(function (p) { return num_(p.avance) < 100; }).map(function (p) {
       return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0,
-        jornadas: Math.round(num_(p.importe) / produccionDia_() * 100) / 100 };
+        jornadas: Math.round(Math.max(0, num_(p.importe) - (mat[p.codigo] || 0)) / produccionDia_() * 100) / 100 };
     }),
     tareas: tareas, porcentajes: PORCENTAJES_PARTIDA
   };

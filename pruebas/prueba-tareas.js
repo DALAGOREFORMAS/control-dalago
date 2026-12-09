@@ -106,3 +106,18 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
   assert.strictEqual(p0.jornadas, Math.round(imp / 350 * 100) / 100);
   console.log('  ✓ cada partida dice cuántas jornadas vale (importe ÷ 350 € de Config), sin enseñar euros');
 }
+
+// 0.9.26: material por partida: la agenda solo cuenta la mano de obra
+{
+  estado.email = F;
+  const p0 = gas.partidasDe_(dr)[0];
+  assert.ok(!gas.llamar({}, 'guardarMaterial', { dr, materiales: [{ codigo: p0.codigo, material: p0.importe + 1 }] }).ok, 'no más que el importe');
+  const r = gas.llamar({}, 'guardarMaterial', { dr, materiales: [{ codigo: p0.codigo, material: p0.importe / 2 }] });
+  assert.ok(r.ok && r.datos.cambios === 1, JSON.stringify(r));
+  assert.strictEqual(gas.llamar({}, 'presupuestoObra', { dr }).datos.partidas.find((p) => p.codigo === p0.codigo).material, Math.round(p0.importe / 2 * 100) / 100);
+  const td = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: manana }).datos.partidas.find((p) => p.codigo === p0.codigo);
+  if (td) assert.strictEqual(td.jornadas, Math.round((p0.importe - Math.round(p0.importe / 2 * 100) / 100) / 350 * 100) / 100);
+  estado.email = '';
+  const enlE = gas.llamar({}, 'crearEnlace', { id: 'U03' }); estado.email = F;
+  console.log('  ✓ material por partida (solo Fernando): la barra "¿paga el día?" cuenta solo la mano de obra');
+}

@@ -1287,20 +1287,35 @@ function partidasUI(o) {
       '<div id="propuesta"></div>';
     if (r.partidas.length) {
       html += '<h2 style="margin-top:1.2rem">Partidas guardadas · avance de la obra: ' + (r.avance === null ? '—' : String(r.avance).replace('.', ',') + ' %') + '</h2>' +
-        '<div class="tabla-scroll"><table><thead><tr><th>Código</th><th>Partida</th><th>Oficio</th><th class="num">Importe</th><th class="num">Peso</th><th class="num">Avance</th><th class="num" title="Tickets de compra asignados a la partida (con IVA)">Compras</th></tr></thead><tbody>' +
+        '<div class="tabla-scroll"><table><thead><tr><th>Código</th><th>Partida</th><th>Oficio</th><th class="num">Importe</th><th class="num" title="Material incluido en la partida (sin IVA). Lo que quede es mano de obra.">Material</th><th class="num">Mano de obra</th><th class="num">Peso</th><th class="num">Avance</th><th class="num" title="Tickets de compra asignados a la partida (con IVA)">Compras</th></tr></thead><tbody>' +
         agruparPorFase(r.partidas).map(function (g) {
-          return '<tr><td colspan="7" style="background:#f1f3f7"><strong>' + esc(g.fase) + '</strong></td></tr>' + g.partidas.map(function (p) {
+          return '<tr><td colspan="9" style="background:#f1f3f7"><strong>' + esc(g.fase) + '</strong></td></tr>' + g.partidas.map(function (p) {
             return '<tr><td>' + esc(p.codigo) + '</td><td>' + esc(p.descripcion) + '</td><td class="muted">' + esc(p.oficio) + '</td><td class="num">' + eur(p.importe) + '</td>' +
+              '<td class="num"><input class="in-mat" data-codigo="' + esc(p.codigo) + '" data-importe="' + p.importe + '" inputmode="decimal" style="width:6.5rem;text-align:right" value="' + (p.material ? String(p.material).replace('.', ',') : '') + '" placeholder="0"></td>' +
+              '<td class="num mo">' + eur(Math.max(0, p.importe - (p.material || 0))) + '</td>' +
               '<td class="num">' + String(p.peso).replace('.', ',') + ' %</td><td class="num ' + (p.avance >= 100 ? 'txt-verde' : '') + '">' + p.avance + ' %' + (p.pendiente ? '<br><span class="muted">por revisar</span>' : '') + '</td>' +
               '<td class="num ' + (p.compras > p.importe && p.importe > 0 ? 'txt-rojo' : '') + '">' + (p.compras ? eur(p.compras) : '—') + '</td></tr>';
           }).join('');
-        }).join('') + '<tr><td></td><td><strong>Total sin IVA</strong></td><td></td><td class="num"><strong>' + eur(r.total) + '</strong></td><td class="num">100 %</td><td></td><td></td></tr></tbody></table></div>' +
+        }).join('') + '<tr><td></td><td><strong>Total sin IVA</strong></td><td></td><td class="num"><strong>' + eur(r.total) + '</strong></td>' +
+          '<td class="num">' + eur(r.partidas.reduce(function (t, p) { return t + (p.material || 0); }, 0)) + '</td><td class="num">' + eur(r.partidas.reduce(function (t, p) { return t + Math.max(0, p.importe - (p.material || 0)); }, 0)) + '</td><td class="num">100 %</td><td></td><td></td></tr></tbody></table></div>' +
+        '<p><button class="btn peq" type="button" id="b-guardar-mat">Guardar material</button> <span class="muted">Pon cuánto material lleva cada partida (sin IVA). La agenda del Edson solo cuenta la mano de obra para saber si el día se paga.</span></p>' +
         (r.comprasSinPartida && r.comprasSinPartida.compras ? '<p class="muted">Compras de esta obra sin partida: ' + r.comprasSinPartida.compras + ' (' + eur(r.comprasSinPartida.importe) + '). Asígnalas en "Nueva compra".</p>' : '') +
         '<p class="muted">En rojo: partidas con más compras que su importe de venta. La lista de calidad de cada oficio se cambia en la hoja Producción, pestaña "Checklist".</p>';
     }
     html += '</div>';
     box.innerHTML = html;
     $('b-cerrar-part').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
+    if ($('b-guardar-mat')) {
+      Array.prototype.forEach.call(box.querySelectorAll('.in-mat'), function (i) {
+        i.oninput = function () { var v = Number(String(i.value).replace(/\./g, '').replace(',', '.')) || 0; i.closest('tr').querySelector('.mo').textContent = eur(Math.max(0, Number(i.dataset.importe) - v)); };
+      });
+      $('b-guardar-mat').onclick = function () {
+        var b = this; b.disabled = true;
+        var lista = Array.prototype.map.call(box.querySelectorAll('.in-mat'), function (i) { return { codigo: i.dataset.codigo, material: String(i.value || '0').replace(/\./g, '').replace(',', '.') }; });
+        api('guardarMaterial', { dr: o.dr, materiales: lista }).then(function (x) { toast(x.cambios ? 'Material guardado (' + x.cambios + ' partidas)' : 'Sin cambios'); partidasUI(o); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    }
     $('b-pegar').onclick = function () { $('pegar').classList.toggle('oculto'); };
     Array.prototype.forEach.call(box.querySelectorAll('.b-pdf'), function (b) {
       var inp = b.previousElementSibling;
