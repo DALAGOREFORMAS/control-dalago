@@ -1120,7 +1120,7 @@ function pParte(c) {
       '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
       '<div id="p-fotos" class="fotos"></div>' +
       '<div id="p-partidas"></div>' +
-      '<label class="opcion" style="margin-top:.8rem"><input type="checkbox" name="cierre"> <strong>Parte de cierre</strong>: el trabajo está terminado (mínimo 2 fotos)</label>' +
+      '<label class="opcion" style="margin-top:.8rem"><input type="checkbox" name="cierre"> <strong>Parte de cierre</strong>: TODA la obra está terminada y se puede entregar al cliente (mínimo 2 fotos). <span class="muted">No lo marques para cerrar tu día: tu parte de hoy ya se guarda solo.</span></label>' +
       '<button class="btn grande" style="margin-top:1.2rem" type="submit">Enviar parte</button>' +
     '</form></div>' +
     '<div class="tarjeta"><div class="fila"><h2>Vacaciones y días libres</h2><button class="btn peq sec" type="button" id="b-pedir">Pedir vacaciones / días libres</button></div>' +
@@ -1162,6 +1162,7 @@ function pParte(c) {
     ev.preventDefault(); var f = ev.target;
     if (!f.dr.value) return toast('Elige la obra.');
     if (f.cierre.checked && estado.fotosParte.length < 2) return toast('El parte de cierre necesita al menos 2 fotos.');
+    if (f.cierre.checked && !confirm('¿Seguro que TODA la obra está terminada? El parte de cierre es para cuando ya no queda nada por hacer en la obra.')) return;
     var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Enviando…';
     var falta100 = '';
     var avances = Array.prototype.filter.call(document.querySelectorAll('#p-partidas select'), function (x) { return x.value; })

@@ -59,3 +59,7 @@ Cada día verás este aviso: **eres responsable de llevar las herramientas neces
 
 ## Hoy te toca (versión 0.9.19)
 Al elegir la obra en el parte, arriba sale **"Hoy te toca"**: lo que te ha puesto el Edson. Las partidas que te tocan salen con **★** y en amarillo: marca cómo las dejas (25, 50, 75 % o terminada). Si hay tareas escritas a mano, di si las has hecho: **Hecho**, **A medias** o **No lo he hecho**.
+
+
+## Parte de cierre: solo al terminar la OBRA (versión 0.9.34)
+La casilla **Parte de cierre** es solo para cuando **toda la obra** está terminada y se puede entregar al cliente. **No la marques para cerrar tu día**: tu parte de hoy ya se guarda solo al pulsar **Enviar parte**.
