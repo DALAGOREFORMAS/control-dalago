@@ -814,10 +814,20 @@ function pintarLeads(filtro) {
         '<td class="num">' + (l.importe ? eur0(l.importe) : (l.valor ? '<span class="muted">~' + eur0(l.valor) + '</span>' : '—')) + '</td>' +
         '<td style="white-space:nowrap">' + (l.estado === 'Ganado' ? '<span class="etiqueta">Obra</span>' : '<button class="btn peq sec b-abrir-lead" type="button">Abrir</button>') +
           (l.estado === 'Perdido' ? '' : ' <button class="btn peq sec b-part-lead" type="button">PDF y partidas' + (l.pdfs && l.pdfs.length ? ' (' + l.pdfs.length + ')' : '') + (l.totalPartidas ? ' ✓' : '') + '</button>') +
-          ' <button class="btn peq sec b-encargar" type="button">Pedir a la Fabíola</button></td></tr>';
+          ' <button class="btn peq sec b-encargar" type="button">Pedir a la Fabíola</button>' +
+          (l.estado === 'Perdido' || l.estado === 'Ganado' ? '' : ' <button class="btn peq sec b-lejos" type="button" title="Descartar: más de 50 km, no compensa el viaje">+50 km ✕</button>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="muted">No hay leads en "' + esc(filtro) + '".</p>';
   Array.prototype.forEach.call(document.querySelectorAll('.b-part-lead'), function (b) {
     b.onclick = function () { partidasUI({ dr: b.closest('tr').dataset.dr }); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.b-lejos'), function (b) {
+    b.onclick = function () {
+      var dr = b.closest('tr').dataset.dr, l = v.leads.filter(function (x) { return x.dr === dr; })[0];
+      if (!confirm('¿Descartar el lead de ' + l.nombre + (l.zona ? ' (' + l.zona + ')' : '') + ' por estar a más de 50 km? Pasa a "Perdido" con ese motivo. No se borra.')) return;
+      b.disabled = true;
+      api('descartarLejos', { dr: dr }).then(function () { toast('Descartado: más de 50 km'); abrir('ventas'); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
   });
   Array.prototype.forEach.call(document.querySelectorAll('.b-encargar'), function (b) {
     b.onclick = function () { var dr = b.closest('tr').dataset.dr; formEncargo(v.leads.filter(function (x) { return x.dr === dr; })[0]); };

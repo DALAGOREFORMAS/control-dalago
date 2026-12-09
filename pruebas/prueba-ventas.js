@@ -132,3 +132,18 @@ ok('lee los formularios de la web del correo: crea lead + cliente con teléfono,
   assert.ok(vv.origenes.some((o) => o.origen === 'Recomendado') && !vv.origenes.some((o) => /\(/.test(o.origen)));
   console.log('  ✓ origen "Recomendado (quién)" y "Otro (de dónde)"; en las cuentas por origen cuentan como Recomendado y Otro'); }
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');
+
+// 0.9.20: descartar un lead por estar a más de 50 km (un clic)
+{
+  const { crearEntorno } = require('./simulador-gas');
+  const F2 = 'fernando@dalagoreformas.net'; const e2 = crearEntorno(); e2.estado.emailDueno = F2; e2.estado.email = F2; e2.gas.instalar(); e2.gas.OCULTAR_EJEMPLOS = true;
+  const g = e2.gas;
+  const r1 = g.llamar({}, 'guardarLead', { nombre: 'María José', telefono: '628000000', origen: 'Instagram', zona: 'Torre Pacheco (Murcia)', estado: 'Lead' });
+  require('assert').ok(r1.ok, JSON.stringify(r1));
+  const r2 = g.llamar({}, 'descartarLejos', { dr: r1.datos.dr });
+  require('assert').ok(r2.ok, JSON.stringify(r2));
+  const l = g.leer_('ventas', 'Leads').find((x) => x.dr === r1.datos.dr);
+  require('assert').strictEqual(l.estado, 'Perdido'); require('assert').ok(/50 km/.test(l.motivo));
+  require('assert').ok(!g.llamar({}, 'descartarLejos', { dr: r1.datos.dr }).ok, 'no dos veces');
+  console.log('  ✓ descartar lead a más de 50 km: queda Perdido con su motivo');
+}

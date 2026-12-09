@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -314,6 +314,7 @@ var ACCIONES = {
   anadirLista:   { roles: [] },
   guardarLead:   { roles: [] },
   llamadaHecha:  { roles: [] },
+  descartarLejos: { roles: [] },
   ganarLead:     { roles: [] },
   importarLeads: { roles: [] },
   leadsCorreo:   { roles: [] },
@@ -377,7 +378,7 @@ function llamar(ctx, accion, datos) {
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
-    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_,
+    comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_, descartarLejos: accDescartarLejos_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
     return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
@@ -1192,7 +1193,8 @@ function origenLeadForm_(origen, detalle) {
   return (o === 'Recomendado' || o === 'Otro') && q ? o + ' (' + q + ')' : o;
 }
 var ORIGENES_LEAD = ['Kubik', 'DAMI', 'Web / landing page', 'Recomendado', 'Instagram', 'Facebook', 'Google', 'Cliente anterior', 'Otro'];
-var MOTIVOS_PERDIDO = ['Precio', 'No contesta', 'Se va con otro', 'Lo deja para más adelante', 'No era viable', 'Otro'];
+var MOTIVO_LEJOS = 'Más de 50 km (no compensa el viaje)';
+var MOTIVOS_PERDIDO = ['Precio', MOTIVO_LEJOS, 'No contesta', 'Se va con otro', 'Lo deja para más adelante', 'No era viable', 'Otro'];
 var SEGUIMIENTO_DIAS = [2, 7, 15];   // llamadas tras enviar el presupuesto (regla de negocio)
 var DIAS_PERDIDO = 30;               // 30 días sin respuesta = proponer perdido
 var HOJA_LEADS_ANTIGUA = '1IQoNe5GndH8jy-RsVrzEzLjiN7RPhs5fPHqjGGLFqqc'; // Control_Leads_Ventas_DALAGO (solo lectura)
@@ -1356,6 +1358,20 @@ function nuevoCliente_(l) {
   anadir_('ventas', 'Clientes', { id: id, apellidos: '', nombre: l.nombre, telefono: l.telefono, email: l.email,
     barrio: l.zona, origen: l.origen, alta: l.alta, ejemplo: 'No', archivado: 'No' });
   return id;
+}
+
+/** Un clic: lead descartado por estar a más de 50 km (no compensa el viaje para lo que quiere gastar). */
+function accDescartarLejos_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var l = buscarLead_(d.dr);
+    if (l.estado === 'Ganado') throw errorUsuario_('DATOS', 'Este lead ya es obra.');
+    if (l.estado === 'Perdido') throw errorUsuario_('DATOS', 'Este lead ya estaba descartado.');
+    actualizarFila_('ventas', 'Leads', l._fila, { estado: 'Perdido', motivo: MOTIVO_LEJOS, fechaCierre: parseISO_(iso_(new Date())), proxima: '', proximaFecha: '' });
+    registrar_(u.id, 'Lead descartado (+50 km)', l.dr);
+    return { dr: l.dr };
+  } finally { lock.releaseLock(); }
 }
 
 /** Fernando apunta que ha hecho la llamada de seguimiento que tocaba. */

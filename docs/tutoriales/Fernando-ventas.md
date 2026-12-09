@@ -40,3 +40,7 @@ Después, en cada lead, pulsa **Editar** y ponlo en su etapa real (Visita agenda
 
 ## Quién nos recomendó (versión 0.9.10)
 Si en **Origen** eliges **Recomendado**, sale la casilla **"¿Quién nos recomendó?"**. Si eliges **Otro**, sale **"¿De dónde viene?"**. Se guarda como "Recomendado (Antonio Pérez)" u "Otro (Feria de Alicante)". En las cuentas por origen siguen contando como "Recomendado" y "Otro".
+
+
+## Descartar un lead lejano (versión 0.9.20)
+Si un lead está a más de 50 km y no compensa el viaje para lo que quiere gastar, pulsa **"+50 km ✕"** en su fila y confirma. Pasa a **Perdido** con el motivo "Más de 50 km (no compensa el viaje)". No se borra: lo ves en el filtro "Perdido" y en los motivos de pérdida.
