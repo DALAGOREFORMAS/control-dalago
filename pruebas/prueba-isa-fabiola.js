@@ -177,7 +177,7 @@ console.log('\nTODO CORRECTO: ' + pasos + ' comprobaciones.');
   estado.email = FABIOLA;
   const enc = gas.llamar({}, 'encargos', {}).datos.encargos.find((x) => x.id === pe.datos.id);
   if (enc) {
-    gas.llamar({}, 'responderEncargo', { id: enc.id, estado: 'Hecho', respuesta: 'listo', enlace: 'https://drive.google.com/x' });
+    gas.llamar({}, 'responderEncargo', { id: enc.id, estado: 'Hecho', respuesta: 'Planos y presupuesto', enlace: 'https://drive.google.com/x' });
     assert.strictEqual(gas.llamar({}, 'archivarEncargo', { id: enc.id }).codigo, 'SIN_PERMISO');
     estado.email = 'fernando@dalagoreformas.net';
     const r = gas.llamar({}, 'archivarEncargo', { id: enc.id });
@@ -185,4 +185,16 @@ console.log('\nTODO CORRECTO: ' + pasos + ' comprobaciones.');
     assert.ok(!gas.llamar({}, 'ventas', {}).datos.encargos.some((x) => x.id === enc.id));
     ok('Fernando quita de la lista un encargo hecho (queda archivado); la Fabíola no puede');
   } else console.log('  (sin encargos en esta prueba)');
+}
+
+// 0.9.33: no se puede marcar Hecho sin decir qué se entrega y sin enlace
+{
+  estado.email = 'fernando@dalagoreformas.net';
+  const lead = gas.llamar({}, 'guardarLead', { nombre: 'Prueba entrega', telefono: '600777555', estado: 'Lead' }).datos;
+  const pe = gas.llamar({}, 'encargar', { dr: lead.dr, pedido: 'Presupuesto' }).datos;
+  estado.email = FABIOLA;
+  assert.strictEqual(gas.llamar({}, 'responderEncargo', { id: pe.id, estado: 'Hecho', respuesta: '', enlace: 'https://drive.google.com/x' }).codigo, 'DATOS');
+  assert.strictEqual(gas.llamar({}, 'responderEncargo', { id: pe.id, estado: 'Hecho', respuesta: 'Presupuesto y planos', enlace: '' }).codigo, 'DATOS');
+  assert.ok(gas.llamar({}, 'responderEncargo', { id: pe.id, estado: 'En curso' }).ok);
+  ok('para marcar Hecho la Fabíola tiene que escribir qué entrega y pegar el enlace');
 }

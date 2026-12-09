@@ -21,3 +21,11 @@ Arriba de "Fichas de obra" tienes **"Encargos de Fernando"**: lo que te pide (pr
 2. Elige **En curso** cuando empieces y **Hecho** cuando termines.
 3. Escribe tu respuesta y, si tienes planos o presupuesto en Drive, pega el enlace.
 4. Pulsa **Guardar**. Fernando lo ve al momento.
+
+
+## Encargos de Fernando (versión 0.9.33)
+1. Haz el trabajo y **sube todo a la carpeta de Drive** (planos, modelo, presupuesto, materiales).
+2. En el encargo pulsa **Contestar / cambiar estado**.
+3. En **qué entregas**, escríbelo en una frase (ej.: «modelo 3D, planos, presupuesto en PDF y lista de materiales»).
+4. Pega el **enlace a la carpeta** y elige **Hecho**. Sin esas dos cosas la app no deja marcarlo como Hecho.
+Mientras trabajas en él, déjalo en **En curso**.

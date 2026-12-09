@@ -1052,8 +1052,9 @@ function tarjetaEncargosFabiola(cont) {
         var box = item.querySelector('.f-resp');
         box.innerHTML = '<form style="margin-top:.5rem"><label class="campo">Estado</label><select name="estado">' +
           r.estados.map(function (x) { return '<option' + (x === e.estado ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
-          '<label class="campo">Tu respuesta para Fernando</label><textarea name="respuesta" rows="3" maxlength="1500">' + esc(e.respuesta) + '</textarea>' +
-          '<label class="campo">Enlace a planos o presupuesto en Drive (opcional)</label><input name="enlace" type="url" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(e.enlace) + '">' +
+          '<label class="campo">Tu respuesta para Fernando: qué entregas</label><textarea name="respuesta" rows="3" maxlength="1500" placeholder="Ej.: modelo 3D, planos, presupuesto en PDF y lista de materiales">' + esc(e.respuesta) + '</textarea>' +
+          '<label class="campo">Enlace a la carpeta de Drive con lo entregado</label><input name="enlace" type="url" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(e.enlace) + '">' +
+          '<p class="muted">Para marcarlo como <strong>Hecho</strong>: primero sube todo a la carpeta, luego escribe qué entregas y pega el enlace.</p>' +
           '<button class="btn" type="submit" style="margin-top:.8rem">Guardar</button></form>';
         box.querySelector('form').onsubmit = function (ev) {
           ev.preventDefault(); var fm = ev.target, bg = fm.querySelector('button[type=submit]');
