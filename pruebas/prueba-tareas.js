@@ -1,0 +1,75 @@
+/* Pruebas: tareas del día (el Edson marca qué partidas le tocan a cada operario y se comprueba con su parte). */
+const assert = require('assert');
+const fs = require('fs');
+const { crearEntorno } = require('./simulador-gas');
+const F = 'fernando@dalagoreformas.net';
+const { gas, estado } = crearEntorno();
+estado.emailDueno = F; estado.email = F; gas.instalar(); gas.OCULTAR_EJEMPLOS = true;
+let n = 0; const ok = (t) => { n++; console.log('  ✓ ' + t); };
+const FIRM = fs.readFileSync(__dirname + '/datos/presupuesto-firmado.txt', 'utf8');
+const EJEC = fs.readFileSync(__dirname + '/datos/lista-ejecucion.txt', 'utf8');
+const dr = gas.llamar({}, 'guardarObra', { cliente: 'Prueba', direccion: 'x', barrio: 'Santa Pola', tipo: 'Baños', estado: 'En curso' }).datos.dr;
+const prop = gas.llamar({}, 'leerPartidas', { dr, textoFirmado: FIRM, textoEjecucion: EJEC }).datos.partidas;
+assert.ok(gas.llamar({}, 'guardarPartidas', { dr, partidas: prop }).ok);
+['U05', 'U06'].forEach((id) => gas.actualizarFila_('admin', 'Usuarios', gas.leer_('admin', 'Usuarios').find((x) => x.id === id)._fila, { activo: 'Sí' }));
+gas.CacheService.getScriptCache().remove('USUARIOS');
+const hoy = gas.iso_(new Date()), ayer = gas.sumarDias_(hoy, -1), manana = gas.sumarDias_(hoy, 1);
+assert.ok(gas.llamar({}, 'asignarAgenda', { usuario: 'U05', dr, desde: ayer, hasta: manana }).ok);
+
+let r = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: hoy });
+assert.ok(r.ok, JSON.stringify(r)); assert.ok(r.datos.partidas.length >= 10 && r.datos.tareas.length === 0);
+assert.ok(r.datos.partidas.every((p) => p.importe === undefined && p.peso === undefined), 'sin precios');
+ok('el Edson abre lo pendiente de la obra para un día (sin precios)');
+const a = r.datos.partidas[0].codigo, b = r.datos.partidas[1].codigo;
+r = gas.llamar({}, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [{ codigo: a, objetivo: 50 }, { codigo: b }, { descripcion: 'Recoger escombro' }] });
+assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.datos.anadidas, 3);
+assert.ok(!gas.llamar({}, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [{ codigo: a, objetivo: 33 }] }).ok, '% raro');
+assert.ok(!gas.llamar({}, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [{ codigo: 'ZZ.99' }] }).ok, 'partida que no existe');
+// guardar otra vez lo mismo no duplica; quitar una la archiva
+r = gas.llamar({}, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [{ codigo: a, objetivo: 50 }, { descripcion: 'Recoger escombro' }] });
+assert.strictEqual(r.datos.anadidas, 0); assert.strictEqual(r.datos.quitadas, 1);
+const filas = gas.leer_('produccion', 'Tareas');
+assert.strictEqual(filas.length, 3); assert.strictEqual(filas.filter((x) => x.archivado === 'Sí').length, 1);
+assert.ok(gas.llamar({}, 'guardarTareas', { usuario: 'U05', dr, dia: manana, tareas: [{ descripcion: 'Rematar juntas' }] }).ok);
+ok('guarda la lista del día: partidas con "hasta qué %", tareas a mano; quitar = archivar, sin duplicar');
+
+// la agenda lo enseña en la casilla, todo "para hoy" / "previsto"
+let ag = gas.llamar({}, 'agenda', {}).datos;
+const fila5 = ag.filas.find((f) => f.id === 'U05');
+const k = ag.dias.findIndex((d) => d.iso === hoy);
+if (k >= 0 && !ag.dias[k].festivo) {
+  const t = fila5.celdas[k].obras[0].tareas;
+  assert.strictEqual(t.length, 2); assert.ok(t.every((x) => x.estado === 'hoy'));
+  ok('la agenda del equipo enseña las tareas en la casilla del día');
+}
+// el operario las ve en su móvil y en el parte
+const enl = gas.llamar({}, 'crearEnlace', { id: 'U05' }).datos; estado.email = '';
+const op = { s: gas.entrar(enl.url.split('?u=')[1], enl.pin).datos.s };
+const mi = gas.llamar(op, 'miAgenda', {}).datos;
+const dHoy = mi.dias.find((d) => d.hoy);
+if (dHoy && !dHoy.festivo) assert.strictEqual(dHoy.obras[0].tareas.length, 2);
+const pp = gas.llamar(op, 'partidasParte', { dr }).datos;
+assert.strictEqual(pp.partidas.find((p) => p.codigo === a).previsto, 50);
+assert.strictEqual(pp.tareasLibres.length, 1); assert.strictEqual(pp.tareasLibres[0].descripcion, 'Recoger escombro');
+ok('el operario ve en "Mi semana" y en el parte lo que le toca hoy (★ y "hasta 50 %")');
+assert.ok(!gas.llamar(op, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).ok && !gas.llamar(op, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [] }).ok);
+ok('el operario no puede ver ni cambiar las tareas de otros');
+
+// manda el parte: la partida solo al 25 % (se queda corto) y la tarea a mano "Hecho"
+r = gas.llamar(op, 'guardarParte', { dr, fecha: hoy, horas: '8', trabajo: 'Picado y escombro', avances: [{ codigo: a, porcentaje: 25 }],
+  tareas: [{ id: pp.tareasLibres[0].id, resultado: 'Hecho' }] });
+assert.ok(r.ok, JSON.stringify(r));
+estado.email = F;
+let ev = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).datos.tareas;
+assert.strictEqual(ev.find((t) => t.codigo === a).estado, 'corto');
+assert.strictEqual(ev.find((t) => !t.codigo).estado, 'hecho');
+ok('con el parte: se quedó corto en la partida (25 % de 50 %) y la tarea a mano, hecha');
+ev = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: manana }).datos.tareas;
+assert.strictEqual(ev[0].estado, 'previsto');
+// el Edson rechaza el avance: ya no cuenta → "no lo marcó"
+const av = gas.leer_('produccion', 'Avances').find((x) => x.codigo === a);
+assert.ok(gas.llamar({}, 'validarAvance', { ids: [av.id], validar: false }).ok);
+ev = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).datos.tareas;
+assert.strictEqual(ev.find((t) => t.codigo === a).estado, 'no');
+ok('si el Edson rechaza el avance, la tarea sale en rojo');
+console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');

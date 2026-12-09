@@ -79,6 +79,14 @@
   .ag-hoy { color: var(--azul); }
   .ag-mas { width: 100%; background: none; border: 1px dashed var(--borde); border-radius: 6px; color: var(--gris); padding: .45rem .3rem; font-size: .85rem; cursor: pointer; }
   .ag-mas:hover { border-color: var(--azul); color: var(--azul); }
+  .ag-tar { display: block; width: 100%; margin-top: .3rem; background: rgba(255,255,255,.7); border: 1px dashed currentColor; border-radius: 5px; color: inherit; font-size: .75rem; padding: .2rem; cursor: pointer; }
+  .ag-tarea { font-size: .75rem; line-height: 1.3; margin-top: .2rem; }
+  .punto { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .3rem; vertical-align: middle; background: #B4B2A9; }
+  .p-hecho { background: #1E9E4A; } .p-corto { background: #E0A100; } .p-no, .p-sinparte { background: #D93025; }
+  .hoy-toca { background: #E8EFFA; border-radius: 10px; padding: .7rem .9rem; margin: .4rem 0 .8rem; } .hoy-toca ul { margin: .3rem 0 .2rem 1.1rem; padding: 0; } .hoy-toca li { margin: .25rem 0; }
+  .partida.prevista { background: #FFF6DB; border-radius: 8px; }
+  .tl { display: flex; gap: .4rem; align-items: center; margin-top: .3rem; } .tl input { flex: 1; }
+  .mis-tareas { margin: .2rem 0 .2rem 1rem; padding: 0; font-size: .9rem; }
   .ag-sel { width: 100%; font-size: .85rem; }
   details.fase { border: 1px solid var(--borde); border-radius: 8px; padding: .4rem .6rem; margin: .4rem 0; }
   details.fase summary { cursor: pointer; padding: .3rem 0; }
@@ -1084,7 +1092,8 @@ function pParte(c) {
       });
     if (falta100) { b.disabled = false; b.textContent = 'Enviar parte'; return toast('Para dar ' + falta100 + ' por terminada, marca toda la lista de calidad.'); }
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, horas: f.horas.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
-      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances })
+      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances,
+      tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('select').value }; }).filter(function (x) { return x.resultado; }) })
       .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
   };
@@ -1110,14 +1119,20 @@ function partidasEnParte(cont, dr) {
   cont.innerHTML = '<p class="muted"><span class="girando oscuro"></span> Cargando partidas…</p>';
   api('partidasParte', { dr: dr }).then(function (r) {
     var abiertas = r.partidas.filter(function (p) { return p.avance < 100; });
-    if (!r.partidas.length) { cont.innerHTML = ''; return; }
-    var primeraFase = (abiertas[0] || {}).fase;
-    cont.innerHTML = '<label class="campo">6. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
+    var previstas = abiertas.filter(function (p) { return p.previsto; });
+    var hoyToca = (previstas.length || r.tareasLibres.length) ? '<div class="hoy-toca"><strong>Hoy te toca:</strong><ul>' +
+      previstas.map(function (p) { return '<li>' + esc(p.codigo + ' ' + p.descripcion) + (p.previsto === 'avanzar' ? '' : ' · <strong>hasta ' + (p.previsto === 100 ? 'terminarla' : p.previsto + ' %') + '</strong>') + '</li>'; }).join('') +
+      r.tareasLibres.map(function (t) { return '<li class="tl-res" data-id="' + esc(t.id) + '">' + esc(t.descripcion) + ' <select aria-label="¿Lo has hecho?"><option value="">¿Lo has hecho?</option>' +
+        r.resultados.map(function (x) { return '<option' + (t.resultado === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></li>'; }).join('') +
+      '</ul>' + (previstas.length ? '<span class="muted">Marca abajo cómo las dejas (están señaladas con ★).</span>' : '') + '</div>' : '';
+    if (!r.partidas.length) { cont.innerHTML = hoyToca; return; }
+    var primeraFase = (previstas[0] || abiertas[0] || {}).fase;
+    cont.innerHTML = hoyToca + '<label class="campo">6. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
       (abiertas.length ? agruparPorFase(abiertas).map(function (g) {
-        return '<details class="fase"' + (g.fase === primeraFase ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
+        return '<details class="fase"' + (g.fase === primeraFase || g.partidas.some(function (p) { return p.previsto; }) ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
           g.partidas.map(function (p) {
             var desde = Math.max(p.avance, p.pendiente);
-            return '<div class="partida"><div><strong>' + esc(p.codigo) + '</strong> ' + esc(p.descripcion) + (p.oficio ? ' <span class="muted">· ' + esc(p.oficio) + '</span>' : '') +
+            return '<div class="partida' + (p.previsto ? ' prevista' : '') + '"><div>' + (p.previsto ? '★ ' : '') + '<strong>' + esc(p.codigo) + '</strong> ' + esc(p.descripcion) + (p.oficio ? ' <span class="muted">· ' + esc(p.oficio) + '</span>' : '') +
               '<div class="muted">Va al ' + p.avance + ' %' + (p.pendiente ? ' · pendiente del Edson: ' + p.pendiente + ' %' : '') + '</div></div>' +
               '<select data-codigo="' + esc(p.codigo) + '" aria-label="Avance de ' + esc(p.codigo) + '"><option value="">No he trabajado</option>' +
               r.porcentajes.filter(function (x) { return x > desde; }).map(function (x) { return '<option value="' + x + '">' + (x === 100 ? 'Terminada (100 %)' : x === 50 ? '50 % · falta rematar' : x + ' %') + '</option>'; }).join('') +
@@ -1339,7 +1354,7 @@ function colorObra(dr) {
   return COLORES_OBRA[h % COLORES_OBRA.length];
 }
 
-function pAgenda(c, desde, verSabado) {
+function pAgenda(c, desde, verSabado, abrirTareas) {
   api('agenda', desde ? { desde: desde } : {}).then(function (r) {
     var dias = r.dias.slice();
     // el sábado sale solo si alguien tiene algo ese día; el Edson puede abrirlo con "Añadir sábado"
@@ -1347,13 +1362,17 @@ function pAgenda(c, desde, verSabado) {
       dias.push({ iso: r.sabado, texto: 'Sáb ' + fechaCorta(r.sabado), sabado: true });
       r.filas.forEach(function (f) { f.celdas.push({ obras: [], vacaciones: [], libre: true }); });
     }
+    var nombreDe = {}; r.filas.forEach(function (f) { nombreDe[f.id] = f.nombre; });
     var celda = function (x, persona, dia) {
       if (x.festivo) return '<td class="ag-libre">Festivo</td>';
       return '<td>' + x.obras.map(function (o) {
         var col = colorObra(o.dr);
         return '<div class="ag-obra" style="background:' + col[0] + ';color:' + col[1] + '" title="' + esc(o.desde + ' – ' + o.hasta + (o.nota ? ' · ' + o.nota : '')) + '">' +
           '<strong>' + esc(o.dr.replace(/^DR-\d{4}-/, 'DR-')) + '</strong><br>' + esc(o.nombre.replace(/^DR-[\d-]+ · /, '')) +
-          '<button class="ag-x" type="button" data-id="' + esc(o.id) + '" data-dia="' + esc(dia.iso) + '" aria-label="Quitar este día">×</button></div>';
+          '<button class="ag-x" type="button" data-id="' + esc(o.id) + '" data-dia="' + esc(dia.iso) + '" aria-label="Quitar este día">×</button>' +
+          (o.tareas || []).map(function (t) { return '<div class="ag-tarea" title="' + esc(t.detalle) + '"><span class="punto p-' + esc(t.estado) + '"></span>' + esc(t.texto) + '</div>'; }).join('') +
+          '<button class="ag-tar" type="button" data-p="' + esc(persona) + '" data-n="' + esc(nombreDe[persona] || '') + '" data-dr="' + esc(o.dr) + '" data-dia="' + esc(dia.iso) + '" data-txt="' + esc(dia.texto) + '">' +
+          ((o.tareas || []).length ? 'Cambiar tareas' : '+ Qué tiene que hacer') + '</button></div>';
       }).join('') + x.vacaciones.map(function (v) { return '<div class="ag-vac">' + esc(v) + '</div>'; }).join('') +
         (x.libre ? '<button class="ag-mas" type="button" data-p="' + esc(persona) + '" data-dia="' + esc(dia.iso) + '">+ Asignar</button>' : '') + '</td>';
     };
@@ -1372,7 +1391,9 @@ function pAgenda(c, desde, verSabado) {
         r.filas.map(function (f) { return '<tr><td><strong>' + esc(f.nombre) + '</strong></td>' + f.celdas.map(function (x, k) { return celda(x, f.id, dias[k]); }).join('') + '</tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">No hay operarios activos en "Usuarios".</p>') +
       '<p class="muted">Pulsa "+ Asignar" en el día de una persona y elige la obra. La × quita solo ese día. Las vacaciones aprobadas salen solas.' +
-        (haySabado ? '' : ' <button class="btn peq sec" type="button" id="ag-sab">Añadir sábado</button>') + '</p></div>' +
+        (haySabado ? '' : ' <button class="btn peq sec" type="button" id="ag-sab">Añadir sábado</button>') + '</p>' +
+      '<p class="muted"><span class="punto p-hecho"></span> hecho · <span class="punto p-corto"></span> se quedó corto · <span class="punto p-no"></span> no lo hizo o no mandó parte · <span class="punto p-previsto"></span> previsto</p></div>' +
+      '<div id="ag-tareas"></div>' +
       '<div class="tarjeta"><h2>Varios días seguidos</h2><form id="f-ag" autocomplete="off">' +
         '<div class="dos"><div><label class="campo">Persona</label><select name="usuario"><option value="">— Elige —</option>' + r.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
         '<div><label class="campo">Obra</label><select name="dr"><option value="">— Elige —</option>' + r.obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></div></div>' +
@@ -1391,6 +1412,10 @@ function pAgenda(c, desde, verSabado) {
         api('quitarAgenda', { id: b.dataset.id, dia: b.dataset.dia }).then(function () { toast('Quitado'); recargar(); }).catch(function (e) { toast(e.mensaje || 'No se ha podido quitar.'); });
       };
     });
+    Array.prototype.forEach.call(c.querySelectorAll('.ag-tar'), function (b) {
+      b.onclick = function () { tareasDelDia($('ag-tareas'), { usuario: b.dataset.p, nombre: b.dataset.n, dr: b.dataset.dr, dia: b.dataset.dia, texto: b.dataset.txt }, recargar); };
+    });
+    if (abrirTareas) tareasDelDia($('ag-tareas'), abrirTareas, recargar);
     Array.prototype.forEach.call(c.querySelectorAll('.ag-mas'), function (b) {
       b.onclick = function () {
         var td = b.parentNode;
@@ -1399,7 +1424,11 @@ function pAgenda(c, desde, verSabado) {
         sel.onchange = function () {
           if (!sel.value) return; sel.disabled = true;
           api('asignarAgenda', { usuario: b.dataset.p, dr: sel.value, desde: b.dataset.dia, hasta: b.dataset.dia })
-            .then(function (x) { toast(x.aviso ? 'Asignado. Ojo: ' + x.aviso : 'Asignado'); recargar(); })
+            .then(function (x) {
+              toast(x.aviso ? 'Asignado. Ojo: ' + x.aviso : 'Asignado. Ahora marca qué tiene que hacer.');
+              var dd = dias.filter(function (w) { return w.iso === b.dataset.dia; })[0] || {};
+              pAgenda(c, r.desde, verSabado, { usuario: b.dataset.p, nombre: nombreDe[b.dataset.p] || '', dr: sel.value, dia: b.dataset.dia, texto: dd.texto || '' });
+            })
             .catch(function (e) { sel.disabled = false; toast(e.mensaje || 'No se ha podido asignar.'); });
         };
       };
@@ -1412,6 +1441,46 @@ function pAgenda(c, desde, verSabado) {
         .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido asignar.'); });
     };
   }).catch(function (e) { errorEn(c, e); });
+}
+/** El Edson marca qué tiene que hacer una persona un día en una obra: las partidas pendientes (y hasta qué %) y tareas sueltas. */
+function tareasDelDia(cont, q, alGuardar) {
+  cont.innerHTML = '<div class="tarjeta"><p class="muted"><span class="girando oscuro"></span> Cargando lo pendiente de la obra…</p></div>';
+  cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  api('tareasDia', { usuario: q.usuario, dr: q.dr, dia: q.dia }).then(function (r) {
+    var puestas = {}, libres = [];
+    r.tareas.forEach(function (t) { if (t.codigo) puestas[t.codigo] = t; else libres.push(t); });
+    var estadoDe = function (t) { return t ? ' <span class="muted"><span class="punto p-' + esc(t.estado) + '"></span>' + esc(t.detalle) + '</span>' : ''; };
+    var filaLibre = function (t) { return '<div class="tl"><input class="tl-txt" maxlength="200" value="' + esc(t ? t.descripcion : '') + '" placeholder="Ej.: recoger escombro y limpiar la cocina">' + estadoDe(t) + '</div>'; };
+    var abiertas = r.partidas.length ? agruparPorFase(r.partidas) : [];
+    var fasesConMarca = {}; r.partidas.forEach(function (p) { if (puestas[p.codigo]) fasesConMarca[p.fase || 'Sin fase'] = true; });
+    cont.innerHTML = '<div class="tarjeta" style="border:2px solid var(--azul)"><div class="fila"><h2>Qué tiene que hacer ' + esc(q.nombre) + ' · ' + esc(q.texto) + '</h2>' +
+      '<button class="btn peq sec" type="button" id="tl-cerrar">Cerrar</button></div><p class="muted">' + esc(q.dr) + '. Marca las partidas que le tocan ese día y hasta dónde tiene que llegar. Lo verá en su móvil y, con su parte, sabrás si lo hizo.</p>' +
+      (abiertas.length ? abiertas.map(function (g, k) {
+        return '<details class="fase"' + (k === 0 || fasesConMarca[g.fase] ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
+          g.partidas.map(function (p) {
+            var t = puestas[p.codigo], desde = Math.max(p.avance, p.pendiente);
+            return '<div class="partida tl-par" data-codigo="' + esc(p.codigo) + '"><label class="opcion" style="margin:0"><input type="checkbox"' + (t ? ' checked' : '') + '> <span><strong>' + esc(p.codigo) + '</strong> ' + esc(p.descripcion) +
+              (p.oficio ? ' <span class="muted">· ' + esc(p.oficio) + '</span>' : '') + '<br><span class="muted">Va al ' + p.avance + ' %' + (p.pendiente ? ' · pendiente de validar: ' + p.pendiente + ' %' : '') + '</span>' + estadoDe(t) + '</span></label>' +
+              '<select aria-label="Hasta dónde"><option value="">Avanzar</option>' + r.porcentajes.filter(function (x) { return x > desde || (t && t.objetivo === x); }).map(function (x) {
+                return '<option value="' + x + '"' + (t && t.objetivo === x ? ' selected' : '') + '>Hasta ' + (x === 100 ? 'terminarla' : x + ' %') + '</option>'; }).join('') + '</select></div>';
+          }).join('') + '</details>';
+      }).join('') : '<p class="muted">Esta obra no tiene partidas cargadas (o están todas terminadas). Escribe las tareas a mano.</p>') +
+      '<label class="campo">Otras tareas (a mano)</label><div id="tl-libres">' + (libres.length ? libres.map(filaLibre).join('') : filaLibre(null)) + '</div>' +
+      '<button class="btn peq sec" type="button" id="tl-mas" style="margin-top:.4rem">+ Otra tarea</button>' +
+      '<div style="margin-top:.8rem"><button class="btn" type="button" id="tl-guardar">Guardar lo que tiene que hacer</button></div></div>';
+    $('tl-cerrar').onclick = function () { cont.innerHTML = ''; };
+    $('tl-mas').onclick = function () { $('tl-libres').insertAdjacentHTML('beforeend', filaLibre(null)); };
+    $('tl-guardar').onclick = function () {
+      var b = this; if (b.disabled) return;
+      var tareas = Array.prototype.filter.call(cont.querySelectorAll('.tl-par'), function (x) { return x.querySelector('input').checked; })
+        .map(function (x) { return { codigo: x.dataset.codigo, objetivo: Number(x.querySelector('select').value) || 0 }; })
+        .concat(Array.prototype.map.call(cont.querySelectorAll('.tl-txt'), function (i) { return i.value.trim(); }).filter(String).map(function (t) { return { descripcion: t }; }));
+      b.disabled = true;
+      api('guardarTareas', { usuario: q.usuario, dr: q.dr, dia: q.dia, tareas: tareas })
+        .then(function (x) { toast(tareas.length ? 'Guardado: ' + tareas.length + ' tarea(s)' : 'Tareas quitadas'); cont.innerHTML = ''; if (alGuardar) alGuardar(); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
+  }).catch(function (e) { errorEn(cont, e); });
 }
 function fechaCorta(isoTxt) { var p = String(isoTxt).split('-'); return p[2] + '/' + p[1]; }
 
@@ -1426,7 +1495,8 @@ function miAgenda(cont, desde) {
       r.dias.map(function (w) {
         return '<div class="item"' + (w.hoy ? ' style="border-left:4px solid var(--azul);padding-left:.6rem;border-radius:0"' : '') + '><strong>' + esc(w.texto) + (w.hoy ? ' · hoy' : '') + '</strong>' +
           (w.festivo ? '<div class="muted">Festivo</div>' : '') +
-          w.obras.map(function (o) { return '<div>' + esc(o.nombre) + (o.nota ? ' <span class="muted">· ' + esc(o.nota) + '</span>' : '') + '</div>'; }).join('') +
+          w.obras.map(function (o) { return '<div>' + esc(o.nombre) + (o.nota ? ' <span class="muted">· ' + esc(o.nota) + '</span>' : '') + '</div>' +
+            (o.tareas.length ? '<ul class="mis-tareas">' + o.tareas.map(function (t) { return '<li><span class="punto p-' + esc(t.estado) + '"></span>' + esc(t.texto) + '</li>'; }).join('') + '</ul>' : ''); }).join('') +
           w.vacaciones.map(function (v) { return '<div class="muted">' + esc(v) + '</div>'; }).join('') +
           (!w.festivo && !w.obras.length && !w.vacaciones.length ? '<div class="muted">Sin asignar todavía</div>' : '') + '</div>';
       }).join('') + '</div>';

@@ -45,4 +45,7 @@ En la barra de arriba, después de fichar la entrada, tienes **"Salgo a comer / 
 
 
 ## Mi semana (versión 0.9.18)
-Debajo del parte tienes **"Mi semana"**: de lunes a viernes, día por día, en qué obra estás. Si el Edson te pone un sábado, también sale el sábado. Con **◀ ▶** ves la semana anterior y la siguiente.
+Debajo del parte tienes **"Mi semana"**: de lunes a viernes, día por día, en qué obra estás. Si el Edson te pone un sábado, también sale el sábado. Con **◀ ▶** ves la semana anterior y la siguiente. Debajo de cada día ves **qué tienes que hacer**.
+
+## Hoy te toca (versión 0.9.19)
+Al elegir la obra en el parte, arriba sale **"Hoy te toca"**: lo que te ha puesto el Edson. Las partidas que te tocan salen con **★** y en amarillo: marca cómo las dejas (25, 50, 75 % o terminada). Si hay tareas escritas a mano, di si las has hecho: **Hecho**, **A medias** o **No lo he hecho**.

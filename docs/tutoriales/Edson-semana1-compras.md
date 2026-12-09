@@ -65,3 +65,11 @@ Pestaña **"Agenda del equipo"**: una semana cada vez, de lunes a viernes, con u
 4. La **×** quita a esa persona solo ese día. No se borra nada: queda archivado en la hoja.
 
 Cada operario ve en su móvil **"Mi semana"**: de lunes a viernes, día por día, en qué obra está.
+
+### Qué tiene que hacer cada uno (versión 0.9.19)
+1. Al asignar un día, se abre solo **"Qué tiene que hacer"** con las partidas pendientes de esa obra, por fases. (También con el botón **"+ Qué tiene que hacer"** o **"Cambiar tareas"** de la casilla.)
+2. Marca las partidas que le tocan ese día y, si quieres, **hasta dónde**: 25, 50, 75 % o terminarla. Si no eliges, es "Avanzar".
+3. Si algo no está en las partidas (proteger suelos, recoger escombro…), escríbelo en **"Otras tareas"**.
+4. Pulsa **"Guardar lo que tiene que hacer"**.
+
+El operario lo ve en su móvil y en el parte ("Hoy te toca", con ★). Cuando manda el parte, en la casilla sale un punto de color en cada tarea: **verde** hecho, **ámbar** se quedó corto, **rojo** no lo hizo o no mandó parte, **gris** previsto.

@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -153,6 +153,11 @@ var ESQUEMA = {
         ['desde', 'Desde', 'f'], ['hasta', 'Hasta', 'f'], ['nota', 'Nota', 't'], ['creadoPor', 'Asignado por', 't'],
         ['creado', 'Asignado el', 'fh'], ['archivado', 'Archivado', 's']
       ],
+      Tareas: [
+        ['id', 'ID', 't'], ['dia', 'Día', 'f'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['dr', 'Obra (DR)', 't'],
+        ['codigo', 'Partida', 't'], ['descripcion', 'Qué tiene que hacer', 't'], ['objetivo', 'Hasta (%)', 'n'],
+        ['resultado', 'Lo que dice el operario', 't'], ['creadoPor', 'Puesto por', 't'], ['creado', 'Puesto el', 'fh'], ['archivado', 'Archivado', 's']
+      ],
       Partidas: [
         ['id', 'ID', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'], ['fase', 'Fase', 't'], ['orden', 'Orden', 'n'],
         ['descripcion', 'Partida', 't'], ['oficio', 'Oficio', 't'], ['cantidad', 'Cantidad', 't'], ['importe', 'Importe sin IVA (€)', 'e'],
@@ -229,7 +234,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -303,6 +308,8 @@ var ACCIONES = {
   asignarAgenda: { roles: ['PRODUCCION'] },
   quitarAgenda:  { roles: ['PRODUCCION'] },
   miAgenda:      { roles: ['OPERARIO', 'PRODUCCION', 'TECNICA', 'FINANCIERO'] },   // cada uno, la suya
+  tareasDia:     { roles: ['PRODUCCION'] },
+  guardarTareas: { roles: ['PRODUCCION'] },
   ventas:        { roles: [] },
   anadirLista:   { roles: [] },
   guardarLead:   { roles: [] },
@@ -366,7 +373,7 @@ function llamar(ctx, accion, datos) {
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
-      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, miAgenda: accMiAgenda_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
@@ -1702,6 +1709,7 @@ function accGuardarParte_(u, d) {
       horas: horas, trabajo: trabajo, numFotos: urls.length, fotos: urls.join(' '), cierre: cierre ? 'Sí' : 'No', facturado: 'No', archivado: 'No' });
     registrar_(u.id, cierre ? 'Parte de cierre' : 'Parte diario', id + ' · ' + obra.dr);
     var nAv = apuntarAvances_(u, obra.dr, id, fecha, d.avances);
+    apuntarResultadoTareas_(u, d.tareas);
     return { id: id, avances: nAv };
   } finally { lock.releaseLock(); }
 }
@@ -2486,10 +2494,14 @@ function accPartidasParte_(u, d) {
   var pend = {};
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; })
     .forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
+  var hoy = iso_(new Date()), plan = {}, libres = [];
+  tareasActivas_().filter(function (t) { return t.usuario === u.id && t.dr === dr && t.diaIso === hoy; }).forEach(function (t) {
+    if (t.codigo) plan[t.codigo] = t.objetivo || true; else libres.push({ id: t.id, descripcion: t.descripcion, resultado: t.resultado });
+  });
   return { partidas: partidasDe_(dr).map(function (p) {
     return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0,
-      checklist: checklistPara_(p.oficio) };
-  }), porcentajes: PORCENTAJES_PARTIDA, motivosParada: MOTIVOS_PARADA };
+      checklist: checklistPara_(p.oficio), previsto: plan[p.codigo] === true ? 'avanzar' : (plan[p.codigo] || '') };
+  }), tareasLibres: libres, porcentajes: PORCENTAJES_PARTIDA, motivosParada: MOTIVOS_PARADA, resultados: RESULTADOS_TAREA };
 }
 
 function revisarAvances_(dr, avances) {
@@ -2797,6 +2809,119 @@ function datosAgenda_() {
   return { asig: asig, vac: vac };
 }
 
+/* ------------------------------------------------------------------ */
+/* TAREAS DEL DÍA: qué tiene que hacer cada operario en su obra.        */
+/* El Edson (o Fernando) marca las partidas pendientes (y hasta qué %)  */
+/* o escribe una tarea; al llegar el parte se ve si lo hizo.            */
+/* ------------------------------------------------------------------ */
+
+var RESULTADOS_TAREA = ['Hecho', 'A medias', 'No lo he hecho'];
+
+function tareasActivas_() {
+  return leer_('produccion', 'Tareas').filter(function (t) { return t.id && !siNo_(t.archivado); }).map(function (t) {
+    return { id: t.id, _fila: t._fila, diaIso: iso_(t.dia), usuario: t.usuario, nombre: t.nombre, dr: t.dr, codigo: t.codigo || '',
+      descripcion: t.descripcion || '', objetivo: num_(t.objetivo) || 0, resultado: t.resultado || '' };
+  });
+}
+
+/** Cómo ha ido cada tarea: mirando el avance que el operario marcó en su parte de ese día. */
+function evaluarTareas_(tareas) {
+  if (!tareas.length) return [];
+  var hoy = iso_(new Date()), av = {}, partes = {}, desc = {};
+  leer_('produccion', 'Avances').filter(function (a) { return a.estado !== 'Rechazado'; }).forEach(function (a) {
+    var k = a.usuario + '|' + a.dr + '|' + a.codigo + '|' + iso_(a.fecha), x = av[k] || { pct: 0, pendiente: false };
+    av[k] = { pct: Math.max(x.pct, num_(a.porcentaje)), pendiente: x.pendiente || a.estado === 'Pendiente' };
+  });
+  leer_('produccion', 'Partes').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) { partes[p.usuario + '|' + p.dr + '|' + iso_(p.fecha)] = true; });
+  leer_('produccion', 'Partidas').filter(function (p) { return !siNo_(p.archivado); }).forEach(function (p) { desc[p.dr + '|' + p.codigo] = p.descripcion; });
+  return tareas.map(function (t) {
+    var texto = t.codigo ? t.codigo + ' ' + (desc[t.dr + '|' + t.codigo] || '') + (t.objetivo ? ' · hasta ' + t.objetivo + ' %' : '') : t.descripcion;
+    var hayParte = partes[t.usuario + '|' + t.dr + '|' + t.diaIso], estado = '', detalle = '';
+    if (t.codigo) {
+      var a = av[t.usuario + '|' + t.dr + '|' + t.codigo + '|' + t.diaIso];
+      if (a) {
+        estado = t.objetivo && a.pct < t.objetivo ? 'corto' : 'hecho';
+        detalle = 'Marcó ' + a.pct + ' %' + (a.pendiente ? ' (falta que lo valide el Edson)' : '');
+      } else if (hayParte) { estado = 'no'; detalle = 'No lo marcó en su parte'; }
+    } else if (t.resultado) {
+      estado = t.resultado === 'Hecho' ? 'hecho' : t.resultado === 'A medias' ? 'corto' : 'no';
+      detalle = 'Dice: ' + t.resultado;
+    } else if (hayParte) { estado = 'no'; detalle = 'No dijo nada en su parte'; }
+    if (!estado) { estado = t.diaIso > hoy ? 'previsto' : t.diaIso === hoy ? 'hoy' : 'sinparte'; detalle = { previsto: 'Previsto', hoy: 'Para hoy', sinparte: 'Sin parte de ese día' }[estado]; }
+    return { id: t.id, texto: texto.trim(), codigo: t.codigo, objetivo: t.objetivo, descripcion: t.descripcion, estado: estado, detalle: detalle };
+  });
+}
+
+/** El Edson abre la lista de un día: lo pendiente de la obra para marcar, y lo que ya tiene puesto. */
+function accTareasDia_(u, d) {
+  var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(d.dia || '')) ? String(d.dia) : '';
+  var dr = String(d.dr || ''), persona = String(d.usuario || '');
+  if (!dia || !dr || !persona) throw errorUsuario_('DATOS', 'Falta la persona, la obra o el día.');
+  var pend = {};
+  leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
+  var tareas = evaluarTareas_(tareasActivas_().filter(function (t) { return t.usuario === persona && t.dr === dr && t.diaIso === dia; }));
+  return {
+    partidas: partidasDe_(dr).filter(function (p) { return num_(p.avance) < 100; }).map(function (p) {
+      return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0 };
+    }),
+    tareas: tareas, porcentajes: PORCENTAJES_PARTIDA
+  };
+}
+
+/** Guarda la lista del día: lo que se quita se archiva (no se borra); lo que ya estaba igual se deja. */
+function accGuardarTareas_(u, d) {
+  var dia = /^\d{4}-\d{2}-\d{2}$/.test(String(d.dia || '')) ? String(d.dia) : '';
+  if (!dia) throw errorUsuario_('DATOS', 'El día no es correcto.');
+  var persona = personasAgenda_().filter(function (p) { return p.id === String(d.usuario || ''); })[0];
+  if (!persona) throw errorUsuario_('DATOS', 'Elige a un operario activo.');
+  var dr = String(d.dr || '');
+  if (!obrasActivas_().some(function (o) { return o.dr === dr; })) throw errorUsuario_('DATOS', 'Elige la obra.');
+  var lista = Array.isArray(d.tareas) ? d.tareas.slice(0, 40) : [];
+  var partidas = {}; partidasDe_(dr).forEach(function (p) { partidas[p.codigo] = p; });
+  var nuevas = lista.map(function (x) {
+    var codigo = String(x && x.codigo || ''), descripcion = codigo ? '' : texto_(x && x.descripcion || '', 200);
+    var objetivo = Number(x && x.objetivo) || 0;
+    if (codigo) {
+      var p = partidas[codigo];
+      if (!p) throw errorUsuario_('DATOS', 'Una de las partidas ya no está en la obra.');
+      if (objetivo && (PORCENTAJES_PARTIDA.indexOf(objetivo) === -1 || objetivo <= num_(p.avance))) throw errorUsuario_('DATOS', codigo + ' ya va al ' + num_(p.avance) + ' %: elige un % mayor.');
+    } else if (descripcion.length < 3) throw errorUsuario_('DATOS', 'Escribe la tarea (mínimo 3 letras).');
+    return { codigo: codigo, descripcion: descripcion, objetivo: codigo ? objetivo : 0 };
+  });
+  var clave = function (t) { return t.codigo + '|' + t.descripcion + '|' + (t.objetivo || 0); };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var actuales = tareasActivas_().filter(function (t) { return t.usuario === persona.id && t.dr === dr && t.diaIso === dia; });
+    var quedan = {}, yaEstan = {}, archivadas = 0, anadidas = 0;
+    nuevas.forEach(function (t) { quedan[clave(t)] = true; });
+    actuales.forEach(function (t) {
+      if (quedan[clave(t)] && !yaEstan[clave(t)]) { yaEstan[clave(t)] = true; return; }
+      actualizarFila_('produccion', 'Tareas', t._fila, { archivado: 'Sí' }); archivadas++;
+    });
+    var n = hoja_('produccion', 'Tareas').getLastRow();
+    nuevas.forEach(function (t) {
+      if (yaEstan[clave(t)]) return;
+      yaEstan[clave(t)] = true;
+      anadir_('produccion', 'Tareas', { id: 'TA-' + ('00000' + (n + anadidas)).slice(-6), dia: parseISO_(dia), usuario: persona.id, nombre: persona.nombre, dr: dr,
+        codigo: t.codigo, descripcion: t.descripcion, objetivo: t.objetivo || '', resultado: '', creadoPor: u.nombre, creado: new Date(), archivado: 'No' });
+      anadidas++;
+    });
+    registrar_(u.id, 'Tareas del día', persona.id + ' · ' + dr + ' · ' + dia);
+    return { anadidas: anadidas, quitadas: archivadas };
+  } finally { lock.releaseLock(); }
+}
+
+/** En el parte: el operario dice si hizo las tareas escritas a mano (las de partidas se ven por su %). */
+function apuntarResultadoTareas_(u, lista) {
+  if (!Array.isArray(lista) || !lista.length) return;
+  var mias = {}; tareasActivas_().filter(function (t) { return t.usuario === u.id && !t.codigo; }).forEach(function (t) { mias[t.id] = t; });
+  lista.slice(0, 40).forEach(function (x) {
+    var t = mias[String(x && x.id || '')], r = String(x && x.resultado || '');
+    if (t && RESULTADOS_TAREA.indexOf(r) >= 0) actualizarFila_('produccion', 'Tareas', t._fila, { resultado: r });
+  });
+}
+
 var DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 /** Día de la semana (0 = domingo) de una fecha ISO. */
@@ -2804,17 +2929,28 @@ function diaSemana_(isoTxt) { return parseISO_(isoTxt).getDay(); }
 
 /** Lo que tiene una persona un día concreto. El sábado y el domingo solo cuentan si la asignación empieza o acaba ese día
  *  (así una obra "de lunes 14 a viernes 25" no ocupa el fin de semana de en medio). */
-function diaAgenda_(asig, vac, persona, dia) {
+function diaAgenda_(asig, vac, persona, dia, tareas) {
   var finde = [0, 6].indexOf(diaSemana_(dia)) >= 0;
   var obras = asig.filter(function (a) {
     return a.usuario === persona && solapa_(a.desdeIso, a.hastaIso, dia, dia) && (!finde || a.desdeIso === dia || a.hastaIso === dia);
   });
   var vacs = finde ? [] : vac.filter(function (v) { return v.usuario === persona && solapa_(v.desdeIso, v.hastaIso, dia, dia); });
   return {
-    obras: obras.map(function (a) { return { id: a.id, dr: a.dr, nombre: a.obra, desde: fmtFecha_(parseISO_(a.desdeIso)), hasta: fmtFecha_(parseISO_(a.hastaIso)), nota: a.nota }; }),
+    obras: obras.map(function (a) {
+      return { id: a.id, dr: a.dr, nombre: a.obra, desde: fmtFecha_(parseISO_(a.desdeIso)), hasta: fmtFecha_(parseISO_(a.hastaIso)), nota: a.nota,
+        tareas: (tareas && tareas[persona + '|' + a.dr + '|' + dia]) || [] };
+    }),
     vacaciones: vacs.map(function (v) { return v.tipo; }),
     libre: !obras.length && !vacs.length
   };
+}
+
+/** Tareas evaluadas de unos días, por "persona|obra|día". */
+function tareasPorClave_(desdeIso, hastaIso, soloPersona) {
+  var lista = tareasActivas_().filter(function (t) { return t.diaIso >= desdeIso && t.diaIso <= hastaIso && (!soloPersona || t.usuario === soloPersona); });
+  var ev = evaluarTareas_(lista), r = {};
+  lista.forEach(function (t, i) { var k = t.usuario + '|' + t.dr + '|' + t.diaIso; (r[k] = r[k] || []).push(ev[i]); });
+  return r;
 }
 
 /** Los días de una semana: de lunes a viernes, y el sábado si alguien tiene algo ese sábado. */
@@ -2835,8 +2971,9 @@ function accAgenda_(u, d) {
   var desde = /^\d{4}-\d{2}-\d{2}$/.test(String(d.desde || '')) ? lunesDe_(d.desde) : hoyLunes;
   var datos = datosAgenda_(), personas = personasAgenda_();
   var sem = diasSemanaAgenda_(desde, datos.asig, null);
+  var tareas = tareasPorClave_(sem.dias[0].iso, sem.dias[sem.dias.length - 1].iso, null);
   var filas = personas.map(function (p) {
-    return { id: p.id, nombre: p.nombre, celdas: sem.dias.map(function (x) { return x.festivo ? { festivo: true, obras: [], vacaciones: [], libre: false } : diaAgenda_(datos.asig, datos.vac, p.id, x.iso); }) };
+    return { id: p.id, nombre: p.nombre, celdas: sem.dias.map(function (x) { return x.festivo ? { festivo: true, obras: [], vacaciones: [], libre: false } : diaAgenda_(datos.asig, datos.vac, p.id, x.iso, tareas); }) };
   });
   // primer hueco libre (una semana entera sin obra ni vacaciones, desde esta semana y hasta 26 semanas): para 1 y para 2 personas
   var hueco = function (n) {
@@ -2917,10 +3054,11 @@ function accMiAgenda_(u, d) {
   var desde = /^\d{4}-\d{2}-\d{2}$/.test(String(d.desde || '')) ? lunesDe_(d.desde) : hoyLunes;
   var datos = datosAgenda_();
   var sem = diasSemanaAgenda_(desde, datos.asig, u.id);
+  var tareas = tareasPorClave_(sem.dias[0].iso, sem.dias[sem.dias.length - 1].iso, u.id);
   var dias = sem.dias.map(function (x) {
-    var c = x.festivo ? { obras: [], vacaciones: [] } : diaAgenda_(datos.asig, datos.vac, u.id, x.iso);
+    var c = x.festivo ? { obras: [], vacaciones: [] } : diaAgenda_(datos.asig, datos.vac, u.id, x.iso, tareas);
     return { texto: x.texto, hoy: x.hoy, festivo: x.festivo,
-      obras: c.obras.map(function (o) { return { nombre: o.nombre, nota: o.nota }; }), vacaciones: c.vacaciones };
+      obras: c.obras.map(function (o) { return { nombre: o.nombre, nota: o.nota, tareas: o.tareas.map(function (t) { return { texto: t.texto, estado: t.estado }; }) }; }), vacaciones: c.vacaciones };
   });
   return { titulo: 'Semana del ' + fmtFecha_(parseISO_(desde)), estaSemana: desde === hoyLunes,
     anterior: sumarDias_(desde, -7), siguiente: sumarDias_(desde, 7), dias: dias };

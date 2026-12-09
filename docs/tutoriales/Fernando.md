@@ -139,3 +139,4 @@ Pestaña **"Agenda del equipo"**: la semana entera de todos, de lunes a viernes,
 - Para **asignar un día**: pulsa **"+ Asignar"** en la casilla y elige la obra. Para varios días seguidos, usa **"Varios días seguidos"** (persona, obra, desde y hasta). Si esa persona ya tenía otra obra o vacaciones, te avisa, pero te deja.
 - La **×** quita a esa persona de esa obra solo ese día. No se borra: queda archivado en la hoja.
 - Las vacaciones aprobadas salen solas, en gris.
+- **Qué tiene que hacer** (versión 0.9.19): al asignar un día se abre la lista de partidas pendientes de la obra. Marca las que le tocan (y hasta qué %) y añade tareas a mano si hace falta. Con el parte de ese día, cada tarea sale con su color: verde hecho, ámbar se quedó corto, rojo no lo hizo o no mandó parte, gris previsto.
