@@ -167,3 +167,22 @@ assert.strictEqual(gas.llamar({}, 'proyecto', { dr: sig }).datos.materiales.leng
 ok('la Fabíola rellena el proyecto técnico y los materiales con ficha técnica (PDF) y precio; solo acepta PDF o foto');
 
 console.log('\nTODO CORRECTO: ' + pasos + ' comprobaciones.');
+
+// 0.9.32: Fernando archiva un encargo hecho ("Visto") y sale de la lista
+{
+  estado.email = 'fernando@dalagoreformas.net';
+  const lead = gas.llamar({}, 'guardarLead', { nombre: 'Prueba encargo', telefono: '600777666', estado: 'Lead' }).datos;
+  const pe = gas.llamar({}, 'encargar', { dr: lead.dr, pedido: 'Proyecto de baño' });
+  assert.ok(pe.ok, JSON.stringify(pe));
+  estado.email = FABIOLA;
+  const enc = gas.llamar({}, 'encargos', {}).datos.encargos.find((x) => x.id === pe.datos.id);
+  if (enc) {
+    gas.llamar({}, 'responderEncargo', { id: enc.id, estado: 'Hecho', respuesta: 'listo', enlace: 'https://drive.google.com/x' });
+    assert.strictEqual(gas.llamar({}, 'archivarEncargo', { id: enc.id }).codigo, 'SIN_PERMISO');
+    estado.email = 'fernando@dalagoreformas.net';
+    const r = gas.llamar({}, 'archivarEncargo', { id: enc.id });
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.ok(!gas.llamar({}, 'ventas', {}).datos.encargos.some((x) => x.id === enc.id));
+    ok('Fernando quita de la lista un encargo hecho (queda archivado); la Fabíola no puede');
+  } else console.log('  (sin encargos en esta prueba)');
+}

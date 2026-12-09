@@ -893,6 +893,13 @@ function pintarLeads(filtro) {
         .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
     };
   });
+  Array.prototype.forEach.call(document.querySelectorAll('.b-enc-visto'), function (b) {
+    b.onclick = function () {
+      b.disabled = true;
+      api('archivarEncargo', { id: b.closest('.item').dataset.id }).then(function () { toast('Encargo archivado'); abrir('ventas'); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido archivar.'); });
+    };
+  });
   Array.prototype.forEach.call(document.querySelectorAll('.b-encargar'), function (b) {
     b.onclick = function () { var dr = b.closest('tr').dataset.dr; formEncargo(v.leads.filter(function (x) { return x.dr === dr; })[0]); };
   });
@@ -1013,6 +1020,7 @@ function pintarEncargos(lista, paraFabiola) {
         (/^https:\/\//.test(e.enlace) ? ' <a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir enlace</a>' : '') + '</div>' : '') +
       (e.atrasado ? '<div class="txt-rojo">Pasada la fecha</div>' : '') +
       (paraFabiola ? '<button class="btn peq sec b-resp-encargo" type="button" style="margin-top:.4rem">Contestar / cambiar estado</button><div class="f-resp"></div>' : '') +
+      (!paraFabiola && e.estado === 'Hecho' ? '<button class="btn peq b-enc-visto" type="button" style="margin-top:.4rem">✓ Visto, quitar de la lista</button>' : '') +
       '</div>';
   }).join('');
 }
