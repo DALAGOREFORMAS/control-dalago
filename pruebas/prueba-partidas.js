@@ -148,3 +148,15 @@ assert.ok(!gas.llamar(op, 'informeSemana', {}).ok, 'solo Fernando');
 estado.email = F;
 ok('informe de la semana: avance ganado, partes, horas, compras y paradas de cada obra (solo para Fernando)');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
+
+// 0.9.22: al ganar un lead con los PDF subidos, las partidas se cargan solas
+{
+  const lead3 = gas.llamar({}, 'guardarLead', { nombre: 'Ramón', telefono: '647000000', origen: 'Recomendado', estado: 'Presupuesto enviado', fechaEnvio: gas.iso_(new Date()) }).datos.dr;
+  const tf = gas.leer_('ventas', 'Presupuestos').find((x) => /^firmado/.test(x.tipo));
+  gas.anadir_('ventas', 'Presupuestos', { id: 'PR-T1', dr: lead3, tipo: 'firmado|Obra', archivo: 'f.pdf', enlace: 'x', fileId: tf ? tf.fileId : 'F1', subido: new Date(), por: 'Fernando', archivado: 'No' });
+  const g = gas.llamar({}, 'ganarLead', { dr: lead3, importe: 1000 });
+  assert.ok(g.ok, JSON.stringify(g));
+  assert.ok(g.datos.partidas > 0, 'partidas cargadas solas: ' + JSON.stringify(g.datos));
+  assert.strictEqual(gas.partidasDe_(lead3).length, g.datos.partidas);
+  ok('al ganar el lead, las partidas del PDF se cargan solas (' + g.datos.partidas + ')');
+}

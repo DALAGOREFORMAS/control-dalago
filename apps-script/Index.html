@@ -906,7 +906,7 @@ function formLead(l) {
       l.importe ? euros(l.importe) : l.totalPartidas ? euros(l.totalPartidas) : '');
     if (!imp) return;
     if (!confirm('Se crea la ficha de obra ' + l.dr + ' con su carpeta en Drive' + (l.totalPartidas ? ', y pasan a la obra el presupuesto y las partidas que ya subiste' : '') + '. ¿Seguimos?')) return;
-    api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada'); refrescarInicio().then(function () { abrir('ventas'); }); })
+    api('ganarLead', { dr: l.dr, importe: imp }).then(function (r) { toast('Obra ' + r.dr + ' creada' + (r.partidas ? ' con ' + r.partidas + ' partidas para el Edson' : '. Sube el presupuesto firmado y la lista de ejecución para tener las partidas')); refrescarInicio().then(function () { abrir('ventas'); }); })
       .catch(function (e) { toast(e.mensaje || 'No se ha podido crear la obra.'); });
   };
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
