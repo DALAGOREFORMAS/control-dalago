@@ -76,3 +76,12 @@ En la casilla, pulsa **"✎ Cambiar"**: eliges otra obra o escribes una nota (ej
 4. Pulsa **"Guardar lo que tiene que hacer"**.
 
 El operario lo ve en su móvil y en el parte ("Hoy te toca", con ★). Cuando manda el parte, en la casilla sale un punto de color en cada tarea: **verde** hecho, **ámbar** se quedó corto, **rojo** no lo hizo o no mandó parte, **gris** previsto.
+
+
+## Gastos que no son de una obra (versión 0.9.24)
+En **Nueva compra**, en "¿Para qué obra?", abajo del todo están los **gastos generales**: **Combustible (furgoneta)**, **Oficina y local de Mutxamel** y **Herramientas**. Elige el que toque, haz la foto del ticket y guarda como siempre.
+
+## Obra urgente o reproceso (versión 0.9.24)
+En **Agenda del equipo**, pulsa **"+ Urgencia o reproceso"**:
+- **Urgencia**: un cliente llama y hay que ir ya. Escribe cliente, teléfono, dirección y qué hay que hacer, y pulsa **Crear obra**. Sale al momento para asignar a alguien en la agenda. Fernando pone el precio.
+- **Reproceso**: hay que repasar o rehacer algo de una obra nuestra. Elige la obra y escribe qué hay que hacer. No se factura: sus horas y compras se apuntan aparte.

@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -308,6 +308,8 @@ var ACCIONES = {
   asignarAgenda: { roles: ['PRODUCCION'] },
   quitarAgenda:  { roles: ['PRODUCCION'] },
   cambiarAgenda: { roles: ['PRODUCCION'] },
+  obraRapida:    { roles: ['PRODUCCION'] },
+  obrasTodas:    { roles: ['PRODUCCION'] },
   miAgenda:      { roles: ['OPERARIO', 'PRODUCCION', 'TECNICA', 'FINANCIERO'] },   // cada uno, la suya
   tareasDia:     { roles: ['PRODUCCION'] },
   guardarTareas: { roles: ['PRODUCCION'] },
@@ -375,7 +377,7 @@ function llamar(ctx, accion, datos) {
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
-      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, cambiarAgenda: accCambiarAgenda_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
+      rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, cambiarAgenda: accCambiarAgenda_, obraRapida: accObraRapida_, obrasTodas: accObrasTodas_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
     avancesPorValidar: accAvancesPorValidar_, validarAvance: accValidarAvance_,
     estoyParado: accEstoyParado_, paradas: accParadas_, resolverParada: accResolverParada_,
@@ -524,6 +526,7 @@ function accInicio_(u) {
   }
   if (r.pantallas.indexOf('compra') !== -1) {
     r.obras = obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; });
+    r.gastosGenerales = GASTOS_GENERALES;
     var listas = listas_();
     r.proveedores = listas.proveedor;
     r.pagos = listas.pago;
@@ -568,12 +571,27 @@ function accMisCompras_(u) {
     });
 }
 
+/** Gastos que no son de una obra (se guardan en Compras con este código en lugar del DR). */
+var GASTOS_GENERALES = [
+  { dr: 'GASTO-COMBUSTIBLE', nombre: 'Gasto general · Combustible (furgoneta)' },
+  { dr: 'GASTO-OFICINA', nombre: 'Gasto general · Oficina y local de Mutxamel' },
+  { dr: 'GASTO-HERRAMIENTAS', nombre: 'Gasto general · Herramientas' }
+];
+function gastoGeneral_(dr) { return GASTOS_GENERALES.filter(function (g) { return g.dr === dr; })[0] || null; }
+
+/** Carpeta de Drive para los tickets de gastos generales: GASTOS GENERALES/<tipo> junto a las obras. */
+function carpetaGastos_(g) {
+  var raiz = DriveApp.getFolderById(prop_('CARPETA_OBRAS'));
+  return subcarpeta_(subcarpeta_(raiz, 'GASTOS GENERALES'), g.nombre.replace('Gasto general · ', ''));
+}
+
 function accGuardarCompra_(u, d) {
   var obras = obrasActivas_();
   var dr = String(d.dr || '');
-  var obra = null;
+  var obra = null, gasto = gastoGeneral_(dr);
   for (var i = 0; i < obras.length; i++) if (obras[i].dr === dr) obra = obras[i];
-  if (!obra) throw errorUsuario_('DATOS', 'Elige una obra de la lista.');
+  if (gasto) obra = { dr: gasto.dr, gasto: true };
+  if (!obra) throw errorUsuario_('DATOS', 'Elige una obra de la lista (o un gasto general).');
 
   var fecha = parseISO_(d.fecha);
   if (!fecha) throw errorUsuario_('DATOS', 'La fecha de compra no es correcta.');
@@ -591,7 +609,7 @@ function accGuardarCompra_(u, d) {
 
   // Partida de la compra: opcional; si el Edson no la sabe, queda "pendiente de asignar"
   var codigoPartida = '';
-  if (d.codigo) {
+  if (d.codigo && !obra.gasto) {
     codigoPartida = texto_(d.codigo, 12);
     if (!partidasDe_(obra.dr).some(function (p) { return p.codigo === codigoPartida; })) throw errorUsuario_('DATOS', 'Esa partida no es de esta obra.');
   }
@@ -615,7 +633,7 @@ function accGuardarCompra_(u, d) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var carpeta = subcarpeta_(carpetaObra_(obra), 'Tickets de compras');
+    var carpeta = obra.gasto ? carpetaGastos_(gasto) : subcarpeta_(carpetaObra_(obra), 'Tickets de compras');
     var fechaTxt = iso_(fecha);
     var quien = nombreArchivo_(u.nombre);
     var urls = blobs.map(function (bytes, n) {
@@ -3126,10 +3144,56 @@ function accMiAgenda_(u, d) {
     anterior: sumarDias_(desde, -7), siguiente: sumarDias_(desde, 7), dias: dias };
 }
 
+/** Obras de urgencia y reprocesos: el Edson (o Fernando) las crea al momento. La urgencia se factura al cerrar;
+ *  el reproceso NO se factura: es un trabajo repetido, y su coste se queda apuntado en su propia ficha. */
+function esReproceso_(o) { return /^REPROCESO/i.test(String(o && o.tipo || '')); }
+
+/** Para elegir la obra original de un reproceso (también las terminadas). */
+function accObrasTodas_() {
+  return { obras: leer_('ventas', 'Obras').filter(function (o) { return /^DR-\d{4}-\d{3}$/.test(String(o.dr)) && !siNo_(o.archivado); })
+    .map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; }).reverse() };
+}
+
+function accObraRapida_(u, d) {
+  var clase = d.clase === 'Reproceso' ? 'Reproceso' : d.clase === 'Urgencia' ? 'Urgencia' : '';
+  if (!clase) throw errorUsuario_('DATOS', 'Elige si es una urgencia o un reproceso.');
+  var que = texto_(d.que, 160);
+  if (que.length < 5) throw errorUsuario_('DATOS', 'Cuenta en una frase qué hay que hacer.');
+  var original = null;
+  if (clase === 'Reproceso') {
+    original = leer_('ventas', 'Obras').filter(function (o) { return o.dr === String(d.original || '') && !siNo_(o.archivado); })[0];
+    if (!original) throw errorUsuario_('DATOS', 'Elige la obra que hay que repasar.');
+  }
+  var cliente = original ? original.cliente : texto_(d.cliente, 120);
+  if (String(cliente).length < 3) throw errorUsuario_('DATOS', 'Escribe el nombre del cliente.');
+  var telefono = texto_(d.telefono, 30);
+  if (clase === 'Urgencia' && telefono.replace(/\D/g, '').length < 9) throw errorUsuario_('DATOS', 'Escribe el teléfono del cliente.');
+  var direccion = original ? original.direccion : texto_(d.direccion, 160);
+  if (String(direccion).length < 3) throw errorUsuario_('DATOS', 'Escribe la dirección.');
+  var estados = listas_().estadoObra;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var dr = siguienteDR_();
+    var hoy = parseISO_(iso_(new Date()));
+    var idCliente = original ? (original.idCliente || '') :
+      nuevoCliente_({ nombre: cliente, telefono: telefono, email: '', zona: texto_(d.barrio, 60) || direccion, origen: 'Urgencia', alta: hoy });
+    anadir_('ventas', 'Obras', { dr: dr, cliente: cliente, idCliente: idCliente, direccion: direccion, barrio: original ? original.barrio : texto_(d.barrio, 60),
+      tipo: (clase === 'Urgencia' ? 'URGENCIA · ' : 'REPROCESO de ' + original.dr + ' · ') + que,
+      estado: estados.indexOf('En curso') >= 0 ? 'En curso' : (estados[0] || 'En curso'), inicio: hoy,
+      notas: (clase === 'Urgencia' ? 'Urgencia creada por ' + u.nombre + '. Fernando pone el precio; se factura al validar el parte de cierre.'
+        : 'Reproceso de ' + original.dr + ' creado por ' + u.nombre + '. NO se factura: es un trabajo repetido.'),
+      ejemplo: 'No', archivado: 'No' });
+    try { var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === dr; })[0]; if (o) carpetaObra_(o); } catch (e) { console.error('No se pudo crear la carpeta'); }
+    registrar_(u.id, clase === 'Urgencia' ? 'Obra urgente' : 'Reproceso', dr);
+    return { dr: dr };
+  } finally { lock.releaseLock(); }
+}
+
 /** Obras con parte de cierre validado por el Edson y factura aún sin preparar: "listo para facturar". */
 function listosParaFacturar_() {
   var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
-  return leer_('produccion', 'Partes').filter(function (p) { return siNo_(p.cierre) && p.facturado === 'Validado' && !siNo_(p.archivado) && num_(p.numFotos) >= 2; })
+  return leer_('produccion', 'Partes').filter(function (p) { return siNo_(p.cierre) && p.facturado === 'Validado' && !siNo_(p.archivado) && num_(p.numFotos) >= 2 && !esReproceso_(obras[p.dr]); })
     .map(function (p) { var o = obras[p.dr] || {}; return { id: p.id, dr: p.dr, nombre: o.dr ? nombreCortoObra_(o) : p.dr, fecha: fmtFecha_(p.fecha), trabajo: p.trabajo, fotos: String(p.fotos || '').split(' ').filter(String) }; });
 }
 
@@ -3675,6 +3739,8 @@ function accPanel_() {
   encargosLista_().filter(function (e) { return e.atrasado; }).forEach(function (e) {
     accion.push({ persona: 'Fabíola', texto: e.dr + ' · ' + e.cliente + ': encargo pasado de fecha (' + e.para + ')', nivel: 'rojo' });
   });
+  leer_('ventas', 'Obras').filter(function (o) { return /^URGENCIA/i.test(String(o.tipo)) && !siNo_(o.archivado) && !num_(o.presupuesto) && !/terminad/i.test(String(o.estado)); })
+    .forEach(function (o) { accion.push({ persona: 'Fernando', texto: o.dr + ': urgencia creada por el Edson · pon el precio en la ficha de obra (' + o.cliente + ')', nivel: 'ambar' }); });
   cierresPorValidar_().forEach(function (l) { accion.push({ persona: 'Edson', texto: l.dr + ': parte de cierre de ' + l.quien + ' por validar (¿trabajo terminado?)', nivel: 'ambar' }); });
   listosParaFacturar_().forEach(function (l) { accion.push({ persona: 'Isa', texto: l.dr + ' lista para facturar (cierre validado por el Edson): preparar borrador en Billdu', nivel: 'ambar' }); });
   var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
