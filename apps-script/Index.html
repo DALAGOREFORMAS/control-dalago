@@ -837,8 +837,19 @@ function pVentas(c) {
         var dr = b.closest('.item').dataset.dr;
         var nota = prompt('Llamada hecha. ¿Qué te ha dicho? (opcional)', '');
         if (nota === null) return;
+        var cuando = prompt('¿Hay una próxima cita? Escribe la fecha (dd/mm/aaaa), por ejemplo la de la reunión. Déjalo vacío y la app te recordará la siguiente llamada.', '');
+        if (cuando === null) return;
+        var extra = {};
+        if (cuando.trim()) {
+          var m = cuando.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+          if (!m) return toast('Escribe la fecha como 14/12/2026.');
+          extra.proximaFecha = m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+          var que = prompt('¿Qué toca ese día?', 'Reunión con el cliente');
+          if (que === null) return;
+          extra.proxima = que;
+        }
         b.disabled = true;
-        api('llamadaHecha', { dr: dr, nota: nota }).then(function () { toast('Llamada apuntada'); abrir('ventas'); })
+        api('llamadaHecha', Object.assign({ dr: dr, nota: nota }, extra)).then(function () { toast('Llamada apuntada'); abrir('ventas'); })
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
       };
     });

@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.31 · Llamada hecha con próxima cita · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1235,8 +1235,10 @@ function tocaLead_(l, hoy) {
     }
     if (sumarDias_(envio, DIAS_PERDIDO) <= hoy) r.perdidoPropuesto = true;
   }
+  // 0.9.31: si Fernando ha puesto una próxima acción con fecha (p. ej. "reunión el lunes"), manda ella, no la llamada automática;
+  // y mientras esa fecha no haya pasado, no se propone dar el lead por perdido.
   var manual = iso_(l.proximaFecha);
-  if (manual && (!r.fecha || manual < r.fecha)) { r.fecha = manual; r.que = l.proxima || 'Próxima acción'; }
+  if (manual) { r.fecha = manual; r.que = l.proxima || 'Próxima acción'; if (manual >= hoy) r.perdidoPropuesto = false; }
   return r;
 }
 
@@ -1417,6 +1419,17 @@ function accLlamadaHecha_(u, d) {
     if (l.estado !== 'Presupuesto enviado') throw errorUsuario_('DATOS', 'Solo hay llamadas de seguimiento con el presupuesto enviado.');
     var n = Math.round(num_(l.llamadas)) + 1;
     var cambios = { llamadas: n };
+    // 0.9.31: al apuntar la llamada se puede dejar la siguiente cita (reunión, volver a llamar...). Si no se pone y la
+    // próxima acción que había ya ha pasado, se quita para que siga el calendario de llamadas.
+    var hoyIso = iso_(new Date());
+    if (d.proximaFecha) {
+      var pf = parseISO_(d.proximaFecha);
+      if (!pf || iso_(pf) < hoyIso) throw errorUsuario_('DATOS', 'La fecha de la próxima acción tiene que ser de hoy en adelante.');
+      cambios.proximaFecha = pf;
+      cambios.proxima = texto_(d.proxima || 'Volver a llamar', 200);
+    } else if (iso_(l.proximaFecha) && iso_(l.proximaFecha) <= hoyIso) {
+      cambios.proximaFecha = ''; cambios.proxima = '';
+    }
     var nota = texto_(d.nota || '', 300);
     if (nota) cambios.observaciones = (l.observaciones ? l.observaciones + ' | ' : '') + fmtFecha_(new Date()) + ': ' + nota;
     actualizarFila_('ventas', 'Leads', l._fila, cambios);

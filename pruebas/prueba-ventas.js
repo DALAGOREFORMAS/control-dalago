@@ -155,3 +155,23 @@ console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i - 1] <= pos[i], 'orden de estados: ' + ls.map((l) => l.estado).join(', '));
   console.log('  ✓ la lista de leads empieza por los presupuestos enviados (0.9.28)');
 }
+
+// 0.9.31: llamada hecha con próxima cita: deja de salir en "Hoy toca" y no se propone perdido hasta esa fecha
+{
+  const { crearEntorno } = require('./simulador-gas');
+  const F3 = 'fernando@dalagoreformas.net'; const e3 = crearEntorno(); e3.estado.emailDueno = F3; e3.estado.email = F3; e3.gas.instalar(); e3.gas.OCULTAR_EJEMPLOS = true;
+  const g = e3.gas, A = require('assert');
+  const hace40 = g.sumarDias_(g.iso_(new Date()), -40), dentro5 = g.sumarDias_(g.iso_(new Date()), 5);
+  const r1 = g.llamar({}, 'guardarLead', { nombre: 'Cristian', telefono: '600123123', estado: 'Presupuesto enviado', fechaEnvio: hace40, importe: '11975,32' });
+  A.ok(r1.ok, JSON.stringify(r1));
+  let v = g.llamar({}, 'ventas', {}).datos;
+  A.ok(v.hoyToca.some((l) => l.dr === r1.datos.dr), 'antes de la llamada sale en Hoy toca');
+  const r2 = g.llamar({}, 'llamadaHecha', { dr: r1.datos.dr, nota: 'Reunión el lunes', proximaFecha: dentro5, proxima: 'Reunión para aprobar' });
+  A.ok(r2.ok, JSON.stringify(r2));
+  v = g.llamar({}, 'ventas', {}).datos;
+  A.ok(!v.hoyToca.some((l) => l.dr === r1.datos.dr), 'tras la llamada con cita ya no sale hoy');
+  const l = v.leads.find((x) => x.dr === r1.datos.dr);
+  A.strictEqual(l.toca, dentro5); A.strictEqual(l.tocaQue, 'Reunión para aprobar'); A.ok(!l.perdidoPropuesto);
+  A.strictEqual(g.llamar({}, 'llamadaHecha', { dr: r1.datos.dr, proximaFecha: hace40 }).codigo, 'DATOS');
+  console.log('  ✓ "Llamada hecha" con próxima cita: sale de Hoy toca y no se propone perdido (0.9.31)');
+}
