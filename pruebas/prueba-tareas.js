@@ -87,3 +87,12 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
   assert.ok(gas.leer_('produccion', 'Tareas').filter((t) => t.dr === dr && gas.iso_(t.dia) === hoy).every((t) => t.archivado === 'Sí'), 'tareas del día archivadas');
   console.log('  ✓ cambiar la obra (y la nota) de un día: el resto se queda, las tareas viejas se archivan');
 }
+
+// 0.9.23: aviso fijo de herramientas para los operarios
+{
+  const enl2 = gas.llamar({}, 'crearEnlace', { id: 'U06' }).datos; estado.email = '';
+  const op2 = { s: gas.entrar(enl2.url.split('?u=')[1], enl2.pin).datos.s };
+  assert.ok(/herramientas/.test(gas.llamar(op2, 'miAgenda', {}).datos.aviso));
+  assert.ok(/herramientas/.test(gas.llamar(op2, 'partidasParte', { dr }).datos.aviso));
+  console.log('  ✓ el aviso de las herramientas sale en "Mi semana" y en el parte');
+}

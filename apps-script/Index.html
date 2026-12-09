@@ -86,6 +86,7 @@
   .punto { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .3rem; vertical-align: middle; background: #B4B2A9; }
   .p-hecho { background: #1E9E4A; } .p-corto { background: #E0A100; } .p-no, .p-sinparte { background: #D93025; }
   .hoy-toca { background: #E8EFFA; border-radius: 10px; padding: .7rem .9rem; margin: .4rem 0 .8rem; } .hoy-toca ul { margin: .3rem 0 .2rem 1.1rem; padding: 0; } .hoy-toca li { margin: .25rem 0; }
+  .aviso-op { background: #FFF6DB; border-left: 4px solid #E0A100; padding: .5rem .7rem; margin: .4rem 0 .6rem; font-size: .9rem; border-radius: 0; }
   .partida.prevista { background: #FFF6DB; border-radius: 8px; }
   .tl { display: flex; gap: .4rem; align-items: center; margin-top: .3rem; } .tl input { flex: 1; }
   .mis-tareas { margin: .2rem 0 .2rem 1rem; padding: 0; font-size: .9rem; }
@@ -1137,6 +1138,8 @@ function partidasEnParte(cont, dr) {
       r.tareasLibres.map(function (t) { return '<li class="tl-res" data-id="' + esc(t.id) + '">' + esc(t.descripcion) + ' <select aria-label="¿Lo has hecho?"><option value="">¿Lo has hecho?</option>' +
         r.resultados.map(function (x) { return '<option' + (t.resultado === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></li>'; }).join('') +
       '</ul>' + (previstas.length ? '<span class="muted">Marca abajo cómo las dejas (están señaladas con ★).</span>' : '') + '</div>' : '';
+    var avisoTxt = r.aviso ? '<div class="aviso-op">🧰 ' + esc(r.aviso) + '</div>' : '';
+    hoyToca = avisoTxt + hoyToca;
     if (!r.partidas.length) { cont.innerHTML = hoyToca; return; }
     var primeraFase = (previstas[0] || abiertas[0] || {}).fase;
     cont.innerHTML = hoyToca + '<label class="campo">6. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
@@ -1527,6 +1530,7 @@ function miAgenda(cont, desde) {
         '<button class="btn peq sec" type="button" id="ma-ant" aria-label="Semana anterior">◀</button> ' +
         '<button class="btn peq sec" type="button" id="ma-sig" aria-label="Semana siguiente">▶</button></span></div>' +
       '<p class="muted">' + esc(r.titulo) + (r.estaSemana ? ' (esta semana)' : '') + '</p>' +
+      (r.aviso ? '<div class="aviso-op">🧰 ' + esc(r.aviso) + '</div>' : '') +
       r.dias.map(function (w) {
         return '<div class="item"' + (w.hoy ? ' style="border-left:4px solid var(--azul);padding-left:.6rem;border-radius:0"' : '') + '><strong>' + esc(w.texto) + (w.hoy ? ' · hoy' : '') + '</strong>' +
           (w.festivo ? '<div class="muted">Festivo</div>' : '') +
