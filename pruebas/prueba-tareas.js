@@ -96,3 +96,13 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
   assert.ok(/herramientas/.test(gas.llamar(op2, 'partidasParte', { dr }).datos.aviso));
   console.log('  ✓ el aviso de las herramientas sale en "Mi semana" y en el parte');
 }
+
+// 0.9.25: el Edson ve cuánto vale cada partida en jornadas (sin euros) para saber si el día se paga
+{
+  estado.email = F;
+  const td = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: manana }).datos;
+  assert.ok(td.partidas.every((p) => typeof p.jornadas === 'number' && p.importe === undefined));
+  const p0 = td.partidas[0], imp = gas.partidasDe_(dr).find((x) => x.codigo === p0.codigo).importe;
+  assert.strictEqual(p0.jornadas, Math.round(imp / 350 * 100) / 100);
+  console.log('  ✓ cada partida dice cuántas jornadas vale (importe ÷ 350 € de Config), sin enseñar euros');
+}

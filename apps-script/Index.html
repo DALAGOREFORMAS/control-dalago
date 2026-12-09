@@ -86,6 +86,9 @@
   .punto { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .3rem; vertical-align: middle; background: #B4B2A9; }
   .p-hecho { background: #1E9E4A; } .p-corto { background: #E0A100; } .p-no, .p-sinparte { background: #D93025; }
   .hoy-toca { background: #E8EFFA; border-radius: 10px; padding: .7rem .9rem; margin: .4rem 0 .8rem; } .hoy-toca ul { margin: .3rem 0 .2rem 1.1rem; padding: 0; } .hoy-toca li { margin: .25rem 0; }
+  .tl-paga { margin: .8rem 0; padding: .6rem .8rem; border-radius: 8px; font-size: .92rem; } .tl-paga:empty { display: none; }
+  .tl-paga.rojo { background: #FDECEA; color: #8A1C14; } .tl-paga.verde { background: #E6F4EA; color: #14532D; } .tl-paga.ambar { background: #FFF6DB; color: #6B4E00; }
+  .tl-barra { height: 8px; background: rgba(0,0,0,.08); border-radius: 4px; margin-bottom: .4rem; overflow: hidden; } .tl-barra span { display: block; height: 100%; background: currentColor; }
   .aviso-op { background: #FFF6DB; border-left: 4px solid #E0A100; padding: .5rem .7rem; margin: .4rem 0 .6rem; font-size: .9rem; border-radius: 0; }
   .partida.prevista { background: #FFF6DB; border-radius: 8px; }
   .tl { display: flex; gap: .4rem; align-items: center; margin-top: .3rem; } .tl input { flex: 1; }
@@ -1506,9 +1509,31 @@ function tareasDelDia(cont, q, alGuardar) {
                 return '<option value="' + x + '"' + (t && t.objetivo === x ? ' selected' : '') + '>Hasta ' + (x === 100 ? 'terminarla' : x + ' %') + '</option>'; }).join('') + '</select></div>';
           }).join('') + '</details>';
       }).join('') : '<p class="muted">Esta obra no tiene partidas cargadas (o están todas terminadas). Escribe las tareas a mano.</p>') +
+      '<div id="tl-paga" class="tl-paga"></div>' +
       '<label class="campo">Otras tareas (a mano)</label><div id="tl-libres">' + (libres.length ? libres.map(filaLibre).join('') : filaLibre(null)) + '</div>' +
       '<button class="btn peq sec" type="button" id="tl-mas" style="margin-top:.4rem">+ Otra tarea</button>' +
       '<div style="margin-top:.8rem"><button class="btn" type="button" id="tl-guardar">Guardar lo que tiene que hacer</button></div></div>';
+    // ¿Paga el día? Suma lo que valen las partidas marcadas (en jornadas de un operario). "Avanzar" cuenta como +25 %.
+    var calcularPaga = function () {
+      var j = 0, n = 0;
+      Array.prototype.forEach.call(cont.querySelectorAll('.tl-par'), function (x) {
+        if (!x.querySelector('input').checked) return;
+        var p = r.partidas.filter(function (y) { return y.codigo === x.dataset.codigo; })[0]; if (!p) return;
+        var desde = Math.max(p.avance, p.pendiente), hasta = Number(x.querySelector('select').value) || Math.min(100, desde + 25);
+        j += (p.jornadas || 0) * Math.max(0, hasta - desde) / 100; n++;
+      });
+      var box = $('tl-paga'); if (!box) return;
+      if (!n) { box.innerHTML = ''; return; }
+      var pct = Math.round(j * 100);
+      var cls = pct < 100 ? 'rojo' : pct > 150 ? 'ambar' : 'verde';
+      box.className = 'tl-paga ' + cls;
+      box.innerHTML = '<div class="tl-barra"><span style="width:' + Math.min(100, pct) + '%"></span></div>' +
+        (pct < 100 ? '⚠️ Con estas partidas el día queda cubierto al <strong>' + pct + ' %</strong>: no paga la jornada. Añade más partidas o sube el "hasta".'
+          : pct > 150 ? 'Ojo: es mucho trabajo para un día (' + pct + ' % de una jornada). ¿Llega a todo?'
+          : '✓ El día queda cubierto (' + pct + ' % de una jornada).');
+    };
+    Array.prototype.forEach.call(cont.querySelectorAll('.tl-par input, .tl-par select'), function (x) { x.onchange = calcularPaga; });
+    calcularPaga();
     $('tl-cerrar').onclick = function () { cont.innerHTML = ''; };
     $('tl-mas').onclick = function () { $('tl-libres').insertAdjacentHTML('beforeend', filaLibre(null)); };
     $('tl-guardar').onclick = function () {

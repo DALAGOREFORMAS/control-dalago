@@ -75,6 +75,8 @@ En la casilla, pulsa **"✎ Cambiar"**: eliges otra obra o escribes una nota (ej
 3. Si algo no está en las partidas (proteger suelos, recoger escombro…), escríbelo en **"Otras tareas"**.
 4. Pulsa **"Guardar lo que tiene que hacer"**.
 
+Mientras marcas, sale una barra **"¿paga el día?"**: en **rojo** si lo marcado no llega a pagar la jornada del operario (añade más partidas o sube el "hasta"), en **verde** si está cubierto y en **ámbar** si es demasiado para un día. Es un aviso: puedes guardar igual.
+
 El operario lo ve en su móvil y en el parte ("Hoy te toca", con ★). Cuando manda el parte, en la casilla sale un punto de color en cada tarea: **verde** hecho, **ámbar** se quedó corto, **rojo** no lo hizo o no mandó parte, **gris** previsto.
 
 

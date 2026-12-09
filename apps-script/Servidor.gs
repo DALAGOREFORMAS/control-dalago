@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1879,13 +1879,20 @@ var CONFIG_RRHH = [
   ['Días del año anterior: se pueden usar hasta (dd/mm)', '31/03', 'Los días que sobran de un año se pueden gastar hasta esta fecha del año siguiente.'],
   ['Comida fija (hh:mm-hh:mm)', '', 'Pausas que se descuentan a quien no fiche ninguna pausa ese día. Varias, separadas por comas. Vacío = solo cuenta lo fichado. Ej.: 10:00-10:30, 14:00-15:30'],
   ['Sin comida fija (nombres, separados por comas)', 'Fabíola', 'A estas personas no se les descuenta la comida fija: solo la pausa que fichen.'],
+  ['Producción mínima por operario y día (€)', '350', 'Lo que tiene que sacar un operario al día (mano de obra) para pagar su coste y el margen. Con esto la agenda avisa al Edson si las partidas de un día no pagan la jornada (el Edson no ve euros, solo el %).'],
   ['Aviso diario a los operarios', 'Eres responsable de llevar las herramientas necesarias para hacer las partidas de cada día.', 'Sale cada día en el parte y en "Mi semana" de cada operario. Vacío = no sale.']
 ];
 
 /** Aviso fijo para los operarios (Config): sale cada día en su parte y en "Mi semana". */
 function avisoOperarios_() {
-  var c = config_(), k = CONFIG_RRHH[5][0];
-  return k in c ? String(c[k] || '') : CONFIG_RRHH[5][1];
+  var c = config_(), k = CONFIG_RRHH[6][0];
+  return k in c ? String(c[k] || '') : CONFIG_RRHH[6][1];
+}
+
+/** Euros que tiene que producir un operario al día (Config). Nunca se envía a la pantalla del Edson: solo jornadas. */
+function produccionDia_() {
+  var v = num_(config_()[CONFIG_RRHH[5][0]]);
+  return v > 0 ? v : num_(CONFIG_RRHH[5][1]);
 }
 
 /** Pausas fijas de Config ("10:00-10:30, 14:00-15:30"): lista de {ini, fin} en minutos del día, o null. */
@@ -2918,8 +2925,10 @@ function accTareasDia_(u, d) {
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
   var tareas = evaluarTareas_(tareasActivas_().filter(function (t) { return t.usuario === persona && t.dr === dr && t.diaIso === dia; }));
   return {
+    // "jornadas": cuántos días de un operario vale la partida entera (importe ÷ producción mínima del día); sin euros
     partidas: partidasDe_(dr).filter(function (p) { return num_(p.avance) < 100; }).map(function (p) {
-      return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0 };
+      return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0,
+        jornadas: Math.round(num_(p.importe) / produccionDia_() * 100) / 100 };
     }),
     tareas: tareas, porcentajes: PORCENTAJES_PARTIDA
   };
