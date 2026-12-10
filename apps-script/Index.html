@@ -1125,7 +1125,7 @@ function pObras(c) {
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
               '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button>' +
               (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' : '') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="muted">' + (estado.inicio.usuario.rol === 'TECNICA' ? 'Aquí salen solo las obras que Fernando te encarga. Ahora no tienes ninguna.' : 'Todavía no hay obras.') + '</p>') + '</div>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
     if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
     if ($('encargos-fab')) tarjetaEncargosFabiola($('encargos-fab'));

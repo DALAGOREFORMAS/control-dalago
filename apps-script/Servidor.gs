@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.41 · La Fabíola solo ve sus obras encargadas · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -1150,8 +1150,7 @@ function accNuevoPago_(u, d) {
 /* ================================================================== */
 
 function accObras_(u) {
-  var suyas = u && u.rol === 'TECNICA' ? drsDeLaFabiola_() : null;
-  var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado) && (!suyas || suyas[o.dr]); });
+  var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado); });
   var gasto = {};
   leer_('produccion', 'Compras').forEach(function (c) { if (!siNo_(c.archivado) && c.importe !== '') gasto[c.dr] = (gasto[c.dr] || 0) + num_(c.importe); });
   var costes = costesObras_();
@@ -1216,7 +1215,6 @@ function telefonoCliente_(obra, nombre, telefono, datos) {
 function accGuardarObra_(u, d) {
   var esAdmin = u.rol === 'ADMIN';
   if (!esAdmin && !d.dr) throw errorUsuario_('SIN_PERMISO', 'Las obras nuevas las crea Fernando desde Ventas.');
-  if (!esAdmin) soloSiEncargada_(u, d.dr);
   if (!esAdmin) {   // decidido el 06/12/2026: la Fabíola no cambia los datos del cliente
     var actual = leer_('ventas', 'Obras').filter(function (x) { return x.dr === d.dr && !siNo_(x.archivado); })[0];
     if (!actual) throw errorUsuario_('DATOS', 'No encuentro esa obra. Pulsa Actualizar.');
@@ -1661,16 +1659,6 @@ function encargosLista_() {
   }).sort(function (a, b) { return (a.estado === 'Hecho') - (b.estado === 'Hecho') || (a.id < b.id ? 1 : -1); });
 }
 
-/** 0.9.41 (decidido el 10/12/2026): la Fabíola solo ve y toca las obras que Fernando le ha encargado. */
-function drsDeLaFabiola_() {
-  var m = {};
-  leer_('ventas', 'Encargos').forEach(function (e) { if (e.id && e.dr) m[e.dr] = true; });
-  return m;
-}
-function soloSiEncargada_(u, dr) {
-  if (u && u.rol === 'TECNICA' && !drsDeLaFabiola_()[String(dr || '')]) throw errorUsuario_('SIN_PERMISO', 'Esta obra no te la ha encargado Fernando.');
-}
-
 function accEncargos_() { return { encargos: encargosLista_(), estados: ESTADOS_ENCARGO }; }
 
 /** La Fabíola cambia el estado y contesta (con un enlace opcional a planos o presupuesto en Drive). */
@@ -1727,7 +1715,6 @@ function accArchivarEncargo_(u, d) {
 }
 
 function accProyecto_(u, d) {
-  soloSiEncargada_(u, d.dr);
   var o = obraExiste_(d.dr);
   var p = leer_('ventas', 'Proyectos').filter(function (x) { return x.dr === o.dr; })[0] || {};
   var mats = leer_('ventas', 'Materiales').filter(function (m) { return m.dr === o.dr && !siNo_(m.archivado); }).map(function (m) {
@@ -1748,7 +1735,6 @@ function accProyecto_(u, d) {
 }
 
 function accGuardarProyecto_(u, d) {
-  soloSiEncargada_(u, d.dr);
   var o = obraExiste_(d.dr);
   var estado = String(d.estado || '');
   if (ESTADOS_PROYECTO.indexOf(estado) === -1) throw errorUsuario_('DATOS', 'Elige el estado del proyecto.');
@@ -1770,7 +1756,6 @@ function accGuardarProyecto_(u, d) {
 
 /** Material elegido con el cliente (con su ficha técnica en la carpeta de la obra). */
 function accGuardarMaterial_(u, d) {
-  soloSiEncargada_(u, d.dr);
   var o = obraExiste_(d.dr);
   var material = texto_(d.material, 160);
   if (material.length < 2) throw errorUsuario_('DATOS', 'Escribe el material.');
@@ -1819,7 +1804,6 @@ function accArchivarMaterial_(u, d) {
   lock.waitLock(20000);
   try {
     var m = buscarPorId_('ventas', 'Materiales', d.id);
-    soloSiEncargada_(u, m.dr);
     actualizarFila_('ventas', 'Materiales', m._fila, { archivado: 'Sí' });
     registrar_(u.id, 'Material archivado', m.id);
     return { id: m.id };
