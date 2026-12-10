@@ -211,7 +211,6 @@ async function preparar(pagina, enlace) {
   comprobar(true, '"Estoy parado" abre directamente el aviso al Edson');
   await po.click('#b-parado');
   await po.selectOption('#f-parte select[name=dr]', { index: 1 });
-  await po.fill('#f-parte input[name=horas]', '8');
   await po.fill('#f-parte textarea[name=trabajo]', 'Alicatado de la pared de la ducha');
   await po.setInputFiles('#p-foto', ticket);
   await po.waitForSelector('#p-fotos .foto');

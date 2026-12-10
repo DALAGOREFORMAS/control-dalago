@@ -332,7 +332,9 @@ function barraJornada() {
       texto = 'Entrada a las <strong>' + esc(h.entrada) + '</strong>' + (h.pausas ? ' · pausa ' + esc(h.pausas) : '');
       boton = bt('Pausa', 'Salgo a comer / pausa', true) + ' ' + bt('Salida', 'Fichar salida');
     }
-    b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton + '</div>';
+    b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton +
+      ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button></div><div id="f-olvido"></div>';
+    $('b-olvido').onclick = function () { formOlvido($('f-olvido'), r.hoy); };
     b.classList.remove('oculto');
     Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
       x.onclick = function () {
@@ -343,6 +345,29 @@ function barraJornada() {
       };
     });
   }).catch(function () { b.classList.add('oculto'); });
+}
+
+/* 0.9.39: el propio trabajador apunta un fichaje olvidado (con motivo); a la Isa le sale para revisar */
+function formOlvido(cont, hoyJ) {
+  if (cont.innerHTML) { cont.innerHTML = ''; return; }
+  var hoy = estado.inicio.hoy || new Date().toISOString().slice(0, 10);
+  var sug = !hoyJ || !hoyJ.entrada ? 'Entrada' : 'Salida';
+  cont.innerHTML = '<form class="tarjeta" autocomplete="off"><h2>Me olvidé de fichar</h2>' +
+    '<div class="dos"><div><label class="campo">¿Qué se te olvidó?</label><select name="tipo">' +
+      ['Entrada', 'Salida', 'Pausa', 'Vuelta'].map(function (t) { return '<option' + (t === sug ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="campo">Día</label><input name="fecha" type="date" value="' + esc(hoy) + '" max="' + esc(hoy) + '"></div></div>' +
+    '<label class="campo">Hora real (ej.: 08:00)</label><input name="hora" inputmode="numeric" maxlength="5" placeholder="08:00">' +
+    '<label class="campo">¿Por qué se te olvidó?</label><input name="motivo" maxlength="200" placeholder="Ej.: me quedé sin batería">' +
+    '<p class="muted">Pon la hora de verdad. La Isa lo revisa.</p>' +
+    '<button class="btn" type="submit">Guardar</button></form>';
+  var f = cont.querySelector('form');
+  f.onsubmit = function (ev) {
+    ev.preventDefault();
+    var g = f.querySelector('[type=submit]'); g.disabled = true;
+    api('olvideFichar', { tipo: f.tipo.value, fecha: f.fecha.value, hora: f.hora.value.trim(), motivo: f.motivo.value })
+      .then(function () { toast('Apuntado. La Isa lo revisará.'); barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio'); })
+      .catch(function (e) { g.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+  };
 }
 
 function mostrarPin(msg) {
@@ -1124,10 +1149,10 @@ function pParte(c) {
     '<form id="f-parte" autocomplete="off">' +
       '<label class="campo">1. ¿En qué obra has trabajado?</label><select name="dr"><option value="">— Elige la obra —</option>' +
         obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select>' +
-      '<div class="dos"><div><label class="campo">2. Fecha</label><input name="fecha" type="date" value="' + esc(d.hoy) + '" max="' + esc(d.hoy) + '"></div>' +
-      '<div><label class="campo">3. Horas</label><input name="horas" type="text" inputmode="decimal" placeholder="Ej.: 8"></div></div>' +
-      '<label class="campo">4. ¿Qué has hecho?</label><textarea name="trabajo" maxlength="600" placeholder="Ej.: Alicatado de la pared de la ducha y colocación del plato"></textarea>' +
-      '<label class="campo">5. Fotos del trabajo <span class="muted">(máximo 6)</span></label>' +
+      '<label class="campo">2. Fecha</label><input name="fecha" type="date" value="' + esc(d.hoy) + '" max="' + esc(d.hoy) + '">' +
+      '<p class="muted" id="p-horas-aviso">Las horas se cuentan solas con tu fichaje de entrada y salida.</p>' +
+      '<label class="campo">3. ¿Qué has hecho?</label><textarea name="trabajo" maxlength="600" placeholder="Ej.: Alicatado de la pared de la ducha y colocación del plato"></textarea>' +
+      '<label class="campo">4. Fotos del trabajo <span class="muted">(máximo 6)</span></label>' +
       '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
       '<div id="p-fotos" class="fotos"></div>' +
       '<div id="p-partidas"></div>' +
@@ -1152,6 +1177,12 @@ function pParte(c) {
   miAgenda($('mi-agenda'));
   $('b-pedir').onclick = function () { estado.abrirPedir = true; abrir('personal'); };
   $('f-parte').dr.onchange = function () { partidasEnParte($('p-partidas'), this.value); };
+  api('miJornada').then(function (r) {
+    var av = $('p-horas-aviso'); if (!av) return;
+    var h = r.hoy;
+    if (!h || !h.entrada) { av.innerHTML = '⚠️ <strong>Hoy no has fichado la entrada.</strong> Pulsa «Me olvidé de fichar» arriba y pon la hora real; si no, este día no cuenta horas.'; av.className = 'aviso ejemplo'; }
+    else if (!h.salida) av.innerHTML = 'Entrada a las ' + esc(h.entrada) + '. <strong>Acuérdate de fichar la salida al terminar:</strong> las horas se cuentan con tu fichaje. Las horas extra solo cuentan si el Edson las aprueba.';
+  }).catch(function () {});
   $('b-parado').onclick = function () {
     var box = $('f-parado');
     if (box.innerHTML) { box.innerHTML = ''; return; }
@@ -1186,7 +1217,7 @@ function pParte(c) {
         return a;
       });
     if (falta100) { b.disabled = false; b.textContent = 'Enviar parte'; return toast('Para dar ' + falta100 + ' por terminada, marca toda la lista de calidad.'); }
-    api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, horas: f.horas.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
+    api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
       fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances,
       tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('select').value }; }).filter(function (x) { return x.resultado; }) })
       .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
@@ -1224,7 +1255,7 @@ function partidasEnParte(cont, dr) {
     hoyToca = avisoTxt + hoyToca;
     if (!r.partidas.length) { cont.innerHTML = hoyToca; return; }
     var primeraFase = (previstas[0] || abiertas[0] || {}).fase;
-    cont.innerHTML = hoyToca + '<label class="campo">6. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
+    cont.innerHTML = hoyToca + '<label class="campo">5. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
       (abiertas.length ? agruparPorFase(abiertas).map(function (g) {
         return '<details class="fase"' + (g.fase === primeraFase || g.partidas.some(function (p) { return p.previsto; }) ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
           g.partidas.map(function (p) {
@@ -1827,9 +1858,35 @@ function pPersonal(c) {
 }
 
 /* ===================== EQUIPO (Edson y Fernando) ===================== */
+/* 0.9.39: horas extra. Solo cuentan si el Edson (o Fernando) las aprueba. */
+function pintaExtras(cont) {
+  api('horasExtra').then(function (r) {
+    var pend = r.dias.filter(function (x) { return !x.decision; });
+    var hechas = r.dias.filter(function (x) { return x.decision; }).slice(0, 10);
+    if (!r.dias.length) { cont.innerHTML = ''; return; }
+    var h1 = function (n) { return String(n).replace('.', ','); };
+    cont.innerHTML = '<div class="tarjeta"' + (pend.length ? ' style="border-left:4px solid var(--ambar, #E8A317)"' : '') + '><h2>Horas extra por aprobar</h2>' +
+      '<p class="muted">La jornada es de ' + h1(r.jornada) + ' h. Lo que pasa de ahí solo cuenta si lo apruebas tú. Si no, cuentan ' + h1(r.jornada) + ' h.</p>' +
+      (pend.length ? pend.map(function (x) {
+        return '<div class="item" data-u="' + esc(x.usuario) + '" data-iso="' + esc(x.iso) + '"><div class="fila"><strong>' + esc(x.nombre) + ' · ' + esc(x.fecha) + '</strong><span>' + esc(x.entrada) + ' → ' + esc(x.salida) + '</span></div>' +
+          '<div>' + h1(x.horas) + ' h trabajadas: <strong>' + h1(x.extra) + ' h de más</strong>' + (x.pausas ? ' <span class="muted">(pausa ' + esc(x.pausas) + ')</span>' : '') + '</div>' +
+          '<div style="margin-top:.4rem"><button class="btn peq x-si" type="button">Aprobar las horas extra</button> <button class="btn peq sec x-no" type="button">No: cuentan ' + h1(r.jornada) + ' h</button></div></div>';
+      }).join('') : '<p class="muted">No hay ninguna pendiente.</p>') +
+      (hechas.length ? '<details><summary class="muted">Ya decididas</summary>' + hechas.map(function (x) { return '<div class="muted">' + esc(x.nombre) + ' · ' + esc(x.fecha) + ' · ' + h1(x.extra) + ' h · ' + esc(x.decision) + '</div>'; }).join('') + '</details>' : '') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.x-si, .x-no'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'); b.disabled = true;
+        api('decidirExtra', { usuario: it.dataset.u, iso: it.dataset.iso, decision: b.classList.contains('x-si') ? 'Aprobada' : 'Rechazada' })
+          .then(function (y) { toast('Horas extra: ' + y.decision.toLowerCase()); pintaExtras(cont); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
 function pEquipo(c) {
   api('equipo').then(function (r) {
-    var html = '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
+    var html = '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div class="tarjeta"><h2>Hoy</h2>' +
       (r.operarios.length ? r.operarios.map(function (o) { return '<span class="etiqueta" style="margin:.2rem;' + (o.hoy ? 'background:#E6F4EA;color:var(--verde)' : '') + '">' + (o.hoy ? '✓ ' : '… ') + esc(o.nombre) + '</span>'; }).join('') + '<p class="muted">✓ = ya ha enviado el parte de hoy.</p>'
         : '<p class="muted">No hay operarios activos. Se activan en la hoja Usuarios (columna Activo = Sí).</p>') + '</div>';
     if (r.avisosFormacion && r.avisosFormacion.length) {
@@ -1857,7 +1914,7 @@ function pEquipo(c) {
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
       }).join('') : '<p class="muted">Todavía no hay partes.</p>') + '</div>';
     c.innerHTML = html;
-    paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val'));
+    paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val'));
     Array.prototype.forEach.call(c.querySelectorAll('.b-si, .b-no'), function (b) {
       b.onclick = function () {
         var si = b.classList.contains('b-si');
@@ -2022,9 +2079,10 @@ function pRrhh(c) {
           (j.revisar && j.revisar.length ? '<div class="aviso" style="margin:.6rem 0"><strong>Fichajes por revisar (' + j.revisar.length + ')</strong><br>' +
             j.revisar.map(function (x) { return esc(x.fecha) + ' · ' + esc(x.nombre) + ' · ' + (esc(x.entrada) || '—') + ' → ' + (esc(x.salida) || '—') + ': ' + esc(x.motivo); }).join('<br>') +
             '<br><span class="muted">Si algo no es real, añade la corrección abajo con su motivo (por ejemplo, la hora real de entrada o la pausa).</span></div>' : '') +
-          (j.totales.length ? '<p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
+          (j.totales.length ? '<p class="muted">Horas que cuentan (la jornada, más las extra que el Edson ha aprobado):</p><p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
           (j.dias.length ? '<div class="tabla-scroll"><table><thead><tr><th>Día</th><th>Persona</th><th>Entrada</th><th>Pausa</th><th>Salida</th><th class="num">Horas</th></tr></thead><tbody>' +
-            j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="muted">' + (esc(x.pausas) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') + '</td></tr>'; }).join('') +
+            j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="muted">' + (esc(x.pausas) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') +
+              (x.extra ? '<br><span class="' + (x.extraDecision === 'Aprobada' ? 'muted' : 'txt-rojo') + '">+' + String(x.extra).replace('.', ',') + ' h extra: ' + (x.extraDecision === 'Aprobada' ? 'aprobadas' : x.extraDecision === 'Rechazada' ? 'no aprobadas' : 'pendientes del Edson') + '</span>' : '') + '</td></tr>'; }).join('') +
             '</tbody></table></div>' : '<p class="muted">No hay fichajes este mes.</p>') +
           '<details style="margin-top:.8rem"><summary>Añadir una corrección (olvido o error)</summary><form id="f-corr" class="tarjeta" style="background:var(--gris-claro)">' +
             '<div class="dos"><div><label class="campo">Persona</label><select name="usuario">' + j.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
@@ -2334,7 +2392,7 @@ function pCompra(c) {
   var d = estado.inicio;
   estado.fotos = [];
   var obras = d.obras || [];
-  var html = '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="sinpartida-val"></div>' +
+  var html = '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="sinpartida-val"></div>' +
     '<div class="tarjeta"><h2>Nueva compra</h2>' +
     '<div id="compra-ok" class="aviso ok oculto"></div>' +
     '<form id="f-compra" autocomplete="off">' +
@@ -2372,7 +2430,7 @@ function pCompra(c) {
     '</form></div>' +
     '<div class="tarjeta"><h2>Mis últimas compras</h2><div id="mis-compras"><span class="girando oscuro"></span></div></div>';
   c.innerHTML = html;
-  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); comprasSinPartida($('sinpartida-val')); }
+  if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val')); comprasSinPartida($('sinpartida-val')); }
   $('c-obra').addEventListener('change', function () {
     var caja = $('c-part-caja'), sel = $('c-part'); caja.classList.add('oculto'); sel.innerHTML = '';
     if (!this.value || /^GASTO-/.test(this.value)) return;

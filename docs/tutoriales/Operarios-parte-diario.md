@@ -11,7 +11,7 @@ Fernando te manda **un enlace y un PIN** por WhatsApp (en dos mensajes). Guarda 
 
 ## Cada día, al terminar
 1. Abre el enlace y escribe tu PIN.
-2. Elige la **obra**, pon las **horas** y cuenta en una frase **qué has hecho**.
+2. Elige la **obra** y cuenta en una frase **qué has hecho**. Las horas no se escriben: salen solas de tu fichaje.
 3. Pulsa **Hacer o elegir foto** y añade fotos del trabajo (máximo 6).
 4. Pulsa **Enviar parte**. Debajo verás tus partes de los últimos 30 días.
 
@@ -30,7 +30,9 @@ Más detalle en **Todos-mis-dias-y-nominas.md**.
 ## Fichar la entrada y la salida (registro de jornada)
 - Arriba del todo tienes la barra azul ⏱. Al llegar a la obra pulsa **Fichar entrada**; al terminar, **Fichar salida**.
 - La hora la pone la app (no se puede cambiar desde el móvil).
-- Pon dos alarmas en tu móvil (entrada y salida) para no olvidarte. Si se te olvida, díselo a la Isa: ella lo corrige.
+- Pon dos alarmas en tu móvil (entrada y salida) para no olvidarte.
+- **Tus horas salen de aquí**: entrada, salida y pausas. Cuentan como máximo 8 h al día; las horas extra solo cuentan si el Edson las aprueba.
+- **Si se te olvida fichar:** pulsa **«Me olvidé de fichar»** en la barra, elige qué se te olvidó (entrada, salida, pausa o vuelta), el día, la **hora real** y por qué. La Isa lo revisa.
 
 
 ## Las partidas de la obra (desde la versión 0.9.7)

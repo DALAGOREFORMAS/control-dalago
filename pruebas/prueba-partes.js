@@ -41,10 +41,10 @@ assert.ok(r.ok, JSON.stringify(r));
 const fotos = Object.values(estado.archivos).filter((a) => a.nombre && a.nombre.startsWith(dr + '_' + hoy + '_Daverson_'));
 assert.strictEqual(fotos.length, 2);
 assert.ok(fotos.some((f) => f.nombre === dr + '_' + hoy + '_Daverson_1.jpg'));
-assert.strictEqual(gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '20', trabajo: 'Demasiadas horas' }).codigo, 'DATOS');
+assert.strictEqual(gas.leer_('produccion', 'Partes').slice(-1)[0].horas, '');
 assert.strictEqual(gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '2', trabajo: 'Cierre sin fotos', cierre: true, fotos: [jpg] }).codigo, 'DATOS');
 assert.strictEqual(gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, horas: '2', trabajo: 'Foto falsa', fotos: [Buffer.from('<html>' + ' '.repeat(200)).toString('base64')] }).codigo, 'DATOS');
-ok('parte diario con fotos en la carpeta de la obra (DR_fecha_nombre_n.jpg); horas y fotos validadas');
+ok('parte diario con fotos en la carpeta de la obra (DR_fecha_nombre_n.jpg); las horas ya no se escriben (salen del fichaje); fotos validadas');
 
 r = gas.llamar(sd, 'pedirVacaciones', { tipo: 'Vacaciones', desde: '2027-01-11', hasta: '2027-01-15', motivo: 'Viaje' });
 assert.ok(r.ok, JSON.stringify(r));
@@ -63,10 +63,27 @@ gas.actualizarFila_('admin', 'Config', gas.leer_('admin', 'Config').find((x) => 
 r = gas.llamar(se, 'inicio', {});
 assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'agenda', 'equipo', 'parte', 'personal']);
 ok('el Edson va paso a paso: etapa 1 solo compras; con "Etapa del Edson" = 2 ve también equipo y su parte');
+// Parte de AYER de Daverson con fichaje 07:30–18:00 (10,5 h; sin pausas fijas en Config): cuentan 8 h hasta que el Edson apruebe las extra
+const ayerX = gas.sumarDias_(hoy, -1);
+r = gas.llamar(sd, 'guardarParte', { dr, fecha: ayerX, trabajo: 'Rejuntado del baño', fotos: [] });
+assert.ok(r.ok, JSON.stringify(r));
+const fichaje = (tipo, hh) => gas.anadir_('admin', 'Jornada', { id: 'JR-T' + tipo, usuario: 'U06', nombre: 'Daverson', fecha: gas.parseISO_(ayerX), tipo,
+  hora: gas.Utilities.parseDate(ayerX + ' ' + hh, 'Europe/Madrid', 'yyyy-MM-dd HH:mm'), registradoPor: 'U06', momento: new Date() });
+fichaje('Entrada', '07:30'); fichaje('Salida', '18:00');
 r = gas.llamar(se, 'equipo', {});
 assert.ok(r.ok, JSON.stringify(r));
 assert.ok(r.datos.operarios.find((o) => o.nombre === 'Daverson').hoy);
-assert.strictEqual(r.datos.obras.find((o) => o.dr === dr).semana >= 8, true);
+assert.strictEqual(r.datos.obras.find((o) => o.dr === dr).horasReal, 8);
+ok('las horas del parte salen del fichaje: 10,5 h fichadas cuentan 8 (jornada) sin aprobar las extra');
+r = gas.llamar(se, 'horasExtra', {});
+assert.ok(r.ok, JSON.stringify(r));
+const hx = r.datos.dias.find((x) => x.nombre === 'Daverson');
+assert.ok(hx && hx.extra === 2.5 && hx.decision === '');
+assert.strictEqual(gas.llamar(sd, 'horasExtra', {}).codigo, 'SIN_PERMISO');
+r = gas.llamar(se, 'decidirExtra', { usuario: 'U06', iso: ayerX, decision: 'Aprobada' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.llamar(se, 'equipo', {}).datos.obras.find((o) => o.dr === dr).horasReal, 10.5);
+ok('el Edson ve las horas de más y, si las aprueba, cuentan (el operario no puede aprobarlas)');
 r = gas.llamar(se, 'decidirVacaciones', { id: idVac, aprobar: true });
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(gas.llamar(se, 'decidirVacaciones', { id: idVac, aprobar: false }).codigo, 'DATOS');
@@ -177,5 +194,20 @@ ok('la Isa ve el registro del mes y añade correcciones con motivo; el original 
   assert.strictEqual(gas.llamar(se, 'verFoto', { id: 'zzzzzzzzzzzzzzzzzzzzzzzz' }).codigo, 'NO_EXISTE');
   assert.strictEqual(gas.llamar(sd, 'verFoto', { id: idFoto }).codigo, 'SIN_PERMISO');
   ok('el Edson abre las fotos del parte dentro de la app; el operario no; solo fotos apuntadas en partes o compras');
+}
+// 0.9.39: el operario apunta él mismo un fichaje olvidado (con motivo); a la Isa le sale para revisar
+{
+  const tres = gas.sumarDias_(hoy, -3);
+  assert.strictEqual(gas.llamar(sd, 'olvideFichar', { fecha: tres, tipo: 'Entrada', hora: '08:00', motivo: '' }).codigo, 'DATOS');
+  assert.strictEqual(gas.llamar(sd, 'olvideFichar', { fecha: gas.sumarDias_(hoy, -10), tipo: 'Entrada', hora: '08:00', motivo: 'Me quedé sin batería' }).codigo, 'DATOS');
+  let r2 = gas.llamar(sd, 'olvideFichar', { fecha: tres, tipo: 'Entrada', hora: '08:00', motivo: 'Me quedé sin batería' });
+  assert.ok(r2.ok, JSON.stringify(r2));
+  r2 = gas.llamar(sd, 'olvideFichar', { fecha: tres, tipo: 'Salida', hora: '16:00', motivo: 'Me quedé sin batería' });
+  assert.ok(r2.ok, JSON.stringify(r2));
+  const fila = gas.leer_('admin', 'Jornada').slice(-1)[0];
+  assert.ok(fila.usuario === 'U06' && fila.registradoPor === 'U06' && /^Olvido \(lo apunta él\)/.test(fila.motivo));
+  const je2 = gas.llamar(si, 'jornadaEquipo', { mes: tres.slice(0, 7) }).datos;
+  assert.ok(je2.revisar.some((x) => x.iso === tres && x.nombre === 'Daverson' && /él mismo/.test(x.motivo)));
+  ok('«Me olvidé de fichar»: el operario apunta la hora con motivo (máx. 7 días atrás) y a la Isa le sale para revisar');
 }
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

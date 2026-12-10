@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -47,6 +47,10 @@ var ESQUEMA = {
         ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['fecha', 'Día', 'f'],
         ['tipo', 'Entrada / Salida', 't'], ['hora', 'Hora registrada', 'fh'], ['corrige', 'Corrección de (ID)', 't'],
         ['motivo', 'Motivo de la corrección', 't'], ['registradoPor', 'Registrado por (ID)', 't'], ['momento', 'Momento del registro', 'fh']
+      ],
+      HorasExtra: [
+        ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['fecha', 'Día', 'f'],
+        ['extra', 'Horas de más', 'n'], ['decision', 'Decisión', 't'], ['decididoPor', 'Decidido por', 't'], ['momento', 'Momento', 'fh']
       ],
       Vacaciones: [
         ['id', 'ID', 't'], ['registro', 'Pedida el', 'fh'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'],
@@ -238,7 +242,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -259,6 +263,9 @@ var ACCIONES = {
   miJornada:     { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   jornadaEquipo: { roles: ['FINANCIERO'] },
   corregirJornada: { roles: ['FINANCIERO'] },
+  olvideFichar:  { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  horasExtra:    { roles: ['PRODUCCION'] },
+  decidirExtra:  { roles: ['PRODUCCION'] },
   guardarParte:  { roles: ['OPERARIO', 'PRODUCCION'] },
   pedirVacaciones: { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   equipo:        { roles: ['PRODUCCION'] },
@@ -383,7 +390,7 @@ function llamar(ctx, accion, datos) {
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
-      fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
+      fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_, olvideFichar: accOlvideFichar_, horasExtra: accHorasExtra_, decidirExtra: accDecidirExtra_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
       rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, cambiarAgenda: accCambiarAgenda_, obraRapida: accObraRapida_, obrasTodas: accObrasTodas_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
@@ -1840,8 +1847,6 @@ function accGuardarParte_(u, d) {
   if (!fecha) throw errorUsuario_('DATOS', 'La fecha no es correcta.');
   var dias = (fecha.getTime() - Date.now()) / 86400000;
   if (dias > 1 || dias < -7) throw errorUsuario_('DATOS', 'El parte debe ser de esta semana (máximo 7 días atrás).');
-  var horas = Math.round(num_(d.horas) * 4) / 4;
-  if (!(horas > 0 && horas <= 14)) throw errorUsuario_('DATOS', 'Escribe las horas (entre 0,5 y 14).');
   var trabajo = texto_(d.trabajo, 600);
   if (trabajo.length < 5) throw errorUsuario_('DATOS', 'Cuenta en una frase qué has hecho.');
   var cierre = d.cierre === true;
@@ -1871,7 +1876,7 @@ function accGuardarParte_(u, d) {
     }
     var id = 'PT-' + ('0000' + (leer_('produccion', 'Partes').length + 1)).slice(-5);
     anadir_('produccion', 'Partes', { id: id, registro: new Date(), fecha: fecha, dr: obra.dr, usuario: u.id, nombre: u.nombre,
-      horas: horas, trabajo: trabajo, numFotos: urls.length, fotos: urls.join(' '), cierre: cierre ? 'Sí' : 'No', facturado: 'No', archivado: 'No' });
+      horas: '', trabajo: trabajo, numFotos: urls.length, fotos: urls.join(' '), cierre: cierre ? 'Sí' : 'No', facturado: 'No', archivado: 'No' });
     registrar_(u.id, cierre ? 'Parte de cierre' : 'Parte diario', id + ' · ' + obra.dr);
     var nAv = apuntarAvances_(u, obra.dr, id, fecha, d.avances);
     apuntarResultadoTareas_(u, d.tareas);
@@ -1882,8 +1887,10 @@ function accGuardarParte_(u, d) {
 /** Los partes y las peticiones de días de la propia persona (últimos 30 días). */
 function accMisPartes_(u) {
   var desde = sumarDias_(iso_(new Date()), -30);
-  var partes = leer_('produccion', 'Partes').filter(function (p) { return p.usuario === u.id && !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
-    .map(function (p) { return { id: p.id, fecha: fmtFecha_(p.fecha), iso: iso_(p.fecha), dr: p.dr, horas: num_(p.horas), trabajo: p.trabajo, numFotos: num_(p.numFotos), cierre: siNo_(p.cierre) }; })
+  var mios = leer_('produccion', 'Partes').filter(function (p) { return p.usuario === u.id && !siNo_(p.archivado) && iso_(p.fecha) >= desde; });
+  var horasDe = horasDePartesFn_(mios);
+  var partes = mios
+    .map(function (p) { return { id: p.id, fecha: fmtFecha_(p.fecha), iso: iso_(p.fecha), dr: p.dr, horas: horasDe(p), trabajo: p.trabajo, numFotos: num_(p.numFotos), cierre: siNo_(p.cierre) }; })
     .sort(function (a, b) { return a.iso < b.iso ? 1 : -1; });
   var vac = leer_('admin', 'Vacaciones').filter(function (v) { return v.usuario === u.id && !siNo_(v.archivado); })
     .map(function (v) { return { id: v.id, desde: fmtFecha_(v.desde), hasta: fmtFecha_(v.hasta), dias: num_(v.dias), tipo: v.tipo, estado: v.estado }; })
@@ -1924,9 +1931,10 @@ function accEquipo_() {
   var hoy = iso_(new Date());
   var lunes = lunesDe_(hoy);
   var desde = sumarDias_(lunes, -7);
-  var partes = leer_('produccion', 'Partes').filter(function (p) { return !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
+  var todosPartes = leer_('produccion', 'Partes'), horasDe = horasDePartesFn_(todosPartes);
+  var partes = todosPartes.filter(function (p) { return !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
     .map(function (p) {
-      return { id: p.id, iso: iso_(p.fecha), fecha: fmtFecha_(p.fecha), dr: p.dr, nombre: p.nombre, horas: num_(p.horas), trabajo: p.trabajo,
+      return { id: p.id, iso: iso_(p.fecha), fecha: fmtFecha_(p.fecha), dr: p.dr, nombre: p.nombre, horas: horasDe(p), trabajo: p.trabajo,
         fotos: String(p.fotos || '').split(' ').filter(String), cierre: siNo_(p.cierre) };
     }).sort(function (a, b) { return a.iso < b.iso ? 1 : -1; });
   var semana = partes.filter(function (p) { return p.iso >= lunes; });
@@ -1936,7 +1944,7 @@ function accEquipo_() {
     porObra[p.dr] = (porObra[p.dr] || 0) + p.horas;
   });
   var horasObra = {};
-  leer_('produccion', 'Partes').forEach(function (p) { if (!siNo_(p.archivado)) horasObra[p.dr] = (horasObra[p.dr] || 0) + num_(p.horas); });
+  todosPartes.forEach(function (p) { if (!siNo_(p.archivado)) horasObra[p.dr] = (horasObra[p.dr] || 0) + horasDe(p); });
   var obras = obrasActivas_().map(function (o) {
     return { dr: o.dr, nombre: nombreCortoObra_(o), horasPrev: num_(o.horasPrev), horasReal: horasObra[o.dr] || 0, semana: porObra[o.dr] || 0 };
   });
@@ -1995,13 +2003,14 @@ var CONFIG_RRHH = [
   ['Comida fija (hh:mm-hh:mm)', '', 'Pausas que se descuentan a quien no fiche ninguna pausa ese día. Varias, separadas por comas. Vacío = solo cuenta lo fichado. Ej.: 10:00-10:30, 14:00-15:30'],
   ['Sin comida fija (nombres, separados por comas)', 'Fabíola', 'A estas personas no se les descuenta la comida fija: solo la pausa que fichen.'],
   ['Producción mínima por operario y día (€)', '350', 'Lo que tiene que sacar un operario al día (mano de obra) para pagar su coste y el margen. Con esto la agenda avisa al Edson si las partidas de un día no pagan la jornada (el Edson no ve euros, solo el %).'],
+  ['Horas de la jornada', '8', 'Horas que cuentan cada día. Lo que pase de aquí son horas extra: solo cuentan si el Edson (o Fernando) las aprueba.'],
   ['Aviso diario a los operarios', 'Eres responsable de llevar las herramientas necesarias para hacer las partidas de cada día.', 'Sale cada día en el parte y en "Mi semana" de cada operario. Vacío = no sale.']
 ];
 
 /** Aviso fijo para los operarios (Config): sale cada día en su parte y en "Mi semana". */
 function avisoOperarios_() {
-  var c = config_(), k = CONFIG_RRHH[6][0];
-  return k in c ? String(c[k] || '') : CONFIG_RRHH[6][1];
+  var c = config_(), k = CONFIG_RRHH[7][0];
+  return k in c ? String(c[k] || '') : CONFIG_RRHH[7][1];
 }
 
 /** Euros que tiene que producir un operario al día (Config). Nunca se envía a la pantalla del Edson: solo jornadas. */
@@ -2953,9 +2962,10 @@ function accInformeSemana_(u, d) {
       o.partidasAvanzadas.push((a.codigo || '') + ' ' + (p.descripcion || '') + ': ' + num_(a.anterior) + ' → ' + num_(a.porcentaje) + ' %');
     }
   });
-  leer_('produccion', 'Partes').filter(function (p) { return !siNo_(p.archivado) && enSemana(p.registro); }).forEach(function (p) {
+  var partesInf = leer_('produccion', 'Partes'), horasInf = horasDePartesFn_(partesInf);
+  partesInf.filter(function (p) { return !siNo_(p.archivado) && enSemana(p.registro); }).forEach(function (p) {
     var o = porDr[p.dr]; if (!o) return;
-    o.partes++; o.horas += num_(p.horas); o.personas[p.nombre] = true;
+    o.partes++; o.horas += horasInf(p); o.personas[p.nombre] = true;
     if (siNo_(p.cierre)) o.cierre = true;
   });
   var asig = asignacionesCompras_();
@@ -3410,6 +3420,7 @@ function jornadaDias_(filtro, desdeIso) {
     var k = r.usuario + '|' + iso_(r.fecha);
     var d = dias[k] = dias[k] || { usuario: r.usuario, nombre: r.nombre, iso: iso_(r.fecha), entrada: null, salida: null, corregido: false, ids: {}, marcas: [] };
     if (r.corrige) d.corregido = true;
+    if (r.motivo && r.registradoPor === r.usuario) d.porElMismo = true;
     if (r.tipo === 'Entrada' && (!d.entrada || r.hora < d.entrada)) { d.entrada = r.hora; d.ids.entrada = r.id; }
     if (r.tipo === 'Salida' && (!d.salida || r.hora > d.salida)) { d.salida = r.hora; d.ids.salida = r.id; }
     if (r.tipo === 'Pausa' || r.tipo === 'Vuelta') d.marcas.push({ tipo: r.tipo, hora: r.hora });
@@ -3435,8 +3446,85 @@ function jornadaDias_(filtro, desdeIso) {
     var horas = d.entrada && d.salida && d.salida > d.entrada ? Math.round((d.salida - d.entrada - descanso) / 36000) / 100 : null;
     return { usuario: d.usuario, nombre: d.nombre, iso: d.iso, fecha: fmtFecha_(parseISO_(d.iso)), entrada: horaTexto_(d.entrada), salida: horaTexto_(d.salida),
       horas: horas, pausas: tramos.join(', '), enPausa: !!abierta && !d.salida, pausaDesde: abierta ? horaTexto_(abierta) : '',
-      corregido: d.corregido, idEntrada: d.ids.entrada || '', idSalida: d.ids.salida || '' };
+      corregido: d.corregido, porElMismo: !!d.porElMismo, idEntrada: d.ids.entrada || '', idSalida: d.ids.salida || '' };
   }).sort(function (a, b) { return a.iso === b.iso ? (a.nombre < b.nombre ? -1 : 1) : (a.iso < b.iso ? 1 : -1); });
+}
+
+/* ---- 0.9.39: horas que cuentan = las del fichaje, máximo la jornada (8 h); lo de más solo si el Edson lo aprueba ---- */
+function horasJornada_() {
+  var v = num_(config_()[CONFIG_RRHH[6][0]]);
+  return v > 0 ? v : 8;
+}
+
+/** Decisiones del Edson sobre horas de más: { 'U05|2026-12-10': 'Aprobada' | 'Rechazada' }. */
+function decisionesExtra_() {
+  var m = {};
+  leer_('admin', 'HorasExtra').forEach(function (x) { if (x.id) m[x.usuario + '|' + iso_(x.fecha)] = x.decision; });
+  return m;
+}
+
+/** Horas que cuentan de un día de fichaje (null si falta la entrada o la salida). */
+function horasContadas_(dia, decisiones, maxJ) {
+  if (!dia || dia.horas === null) return null;
+  var extra = Math.max(0, Math.round((dia.horas - maxJ) * 100) / 100);
+  return extra > 0 && decisiones[dia.usuario + '|' + dia.iso] === 'Aprobada' ? dia.horas : Math.min(dia.horas, maxJ);
+}
+
+/** Función que da las horas de cada parte: las del fichaje de ese día (repartidas si mandó varios partes ese día).
+ *  Si ese día no tiene fichaje completo, cuenta lo que se escribió en el parte (partes antiguos) o 0. */
+function horasDePartesFn_(partes) {
+  var desde = partes.reduce(function (m, p) { var i = iso_(p.fecha); return i && i < m ? i : m; }, iso_(new Date()));
+  var dias = {}, n = {}, dec = decisionesExtra_(), maxJ = horasJornada_();
+  jornadaDias_(function () { return true; }, desde).forEach(function (x) { dias[x.usuario + '|' + x.iso] = x; });
+  partes.forEach(function (p) { if (!siNo_(p.archivado)) { var k = p.usuario + '|' + iso_(p.fecha); n[k] = (n[k] || 0) + 1; } });
+  return function (p) {
+    var k = p.usuario + '|' + iso_(p.fecha), h = horasContadas_(dias[k], dec, maxJ);
+    if (h === null) return dias[k] ? 0 : num_(p.horas);
+    return Math.round(h / (n[k] || 1) * 100) / 100;
+  };
+}
+
+/** El propio trabajador apunta un fichaje que se le olvidó (hoy o hasta 7 días atrás), con motivo.
+ *  Cuenta ya, pero le sale a la Isa en «Fichajes por revisar». */
+function accOlvideFichar_(u, d) {
+  var fecha = parseISO_(d.fecha), hoy = iso_(new Date());
+  if (!fecha || iso_(fecha) > hoy || iso_(fecha) < sumarDias_(hoy, -7)) throw errorUsuario_('DATOS', 'Solo puedes apuntar olvidos de esta semana (hasta 7 días atrás).');
+  var m = /^(\d{1,2}):(\d{2})$/.exec(String(d.hora || ''));
+  if (m && iso_(fecha) === hoy) {
+    var ahora = Utilities.formatDate(new Date(), ZONA, 'HH:mm');
+    if (('0' + m[1]).slice(-2) + ':' + m[2] > ahora) throw errorUsuario_('DATOS', 'No puedes apuntar una hora que todavía no ha llegado.');
+  }
+  var motivo = texto_(d.motivo, 200);
+  if (motivo.length < 5) throw errorUsuario_('DATOS', 'Escribe por qué se te olvidó (obligatorio).');
+  return accCorregirJornada_(u, { usuario: u.id, fecha: d.fecha, tipo: d.tipo, hora: d.hora, motivo: 'Olvido (lo apunta él): ' + motivo });
+}
+
+/** El Edson (y Fernando): días con horas de más (últimos 30 días) para aprobar o no. */
+function accHorasExtra_() {
+  var hoy = iso_(new Date()), maxJ = horasJornada_(), dec = decisionesExtra_();
+  var lista = jornadaDias_(function () { return true; }, sumarDias_(hoy, -30))
+    .filter(function (x) { return x.horas !== null && x.horas > maxJ + 0.01; })
+    .map(function (x) {
+      return { usuario: x.usuario, nombre: x.nombre, iso: x.iso, fecha: x.fecha, entrada: x.entrada, salida: x.salida, pausas: x.pausas,
+        horas: x.horas, extra: Math.round((x.horas - maxJ) * 100) / 100, decision: dec[x.usuario + '|' + x.iso] || '' };
+    });
+  return { jornada: maxJ, dias: lista };
+}
+
+function accDecidirExtra_(u, d) {
+  var decision = d.decision === 'Aprobada' ? 'Aprobada' : d.decision === 'Rechazada' ? 'Rechazada' : '';
+  if (!decision) throw errorUsuario_('DATOS', 'Elige aprobar o no.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var dia = accHorasExtra_().dias.filter(function (x) { return x.usuario === String(d.usuario || '') && x.iso === String(d.iso || ''); })[0];
+    if (!dia) throw errorUsuario_('DATOS', 'Ese día no tiene horas de más.');
+    var id = 'HX-' + ('0000' + (leer_('admin', 'HorasExtra').length + 1)).slice(-5);
+    anadir_('admin', 'HorasExtra', { id: id, usuario: dia.usuario, nombre: dia.nombre, fecha: parseISO_(dia.iso), extra: dia.extra,
+      decision: decision, decididoPor: u.nombre, momento: new Date() });
+    registrar_(u.id, 'Horas extra ' + decision.toLowerCase(), id);
+    return { id: id, decision: decision };
+  } finally { lock.releaseLock(); }
 }
 
 /** Fichar entrada o salida (la hora es la del servidor, no la del móvil). */
@@ -3474,8 +3562,13 @@ function accJornadaEquipo_(u, d) {
   var mes = /^\d{4}-\d{2}$/.test(String(d.mes || '')) ? d.mes : iso_(new Date()).slice(0, 7);
   var dias = jornadaDias_(function () { return true; }, mes + '-01').filter(function (x) { return x.iso.slice(0, 7) === mes; });
   var personas = usuarios_().filter(function (x) { return x.activo && x.rol !== 'ADMIN'; }).map(function (x) { return { id: x.id, nombre: x.nombre }; });
-  var totales = {};
-  dias.forEach(function (x) { totales[x.nombre] = (totales[x.nombre] || 0) + (x.horas || 0); });
+  var totales = {}, dec = decisionesExtra_(), maxJ = horasJornada_();
+  dias.forEach(function (x) {
+    x.contadas = horasContadas_(x, dec, maxJ);
+    x.extra = x.horas !== null && x.horas > maxJ + 0.01 ? Math.round((x.horas - maxJ) * 100) / 100 : 0;
+    x.extraDecision = x.extra ? (dec[x.usuario + '|' + x.iso] || 'Pendiente') : '';
+    totales[x.nombre] = (totales[x.nombre] || 0) + (x.contadas || 0);
+  });
   return { mes: mes, dias: dias, personas: personas,
     totales: Object.keys(totales).map(function (k) { return { nombre: k, horas: Math.round(totales[k] * 100) / 100 }; }),
     sinSalida: dias.filter(function (x) { return x.entrada && !x.salida && x.iso < iso_(new Date()); }).length,
@@ -3488,6 +3581,7 @@ function fichajesPorRevisar_(dias) {
   dias.forEach(function (x) {
     var motivo = '';
     if (x.entrada && !x.salida && x.iso < hoy) motivo = 'Sin salida fichada';
+    else if (x.porElMismo) motivo = 'Olvido de fichaje apuntado por él mismo: comprueba la hora';
     else if (x.horas !== null && x.horas > 9 && !x.pausas) motivo = 'Más de 9 h sin pausa fichada';
     else if (/\(fija\)/.test(x.pausas || '') && !x.corregido) motivo = 'No fichó las pausas: se han descontado las fijas (' + x.pausas.replace(/ \(fija\)/g, '') + ')';
     if (motivo) r.push({ fecha: x.fecha, iso: x.iso, nombre: x.nombre, entrada: x.entrada, salida: x.salida, horas: x.horas, motivo: motivo });
@@ -3552,8 +3646,9 @@ function costesObras_() {
   leer_('financiero', 'Pagos').forEach(function (p) {
     if (!siNo_(p.archivado) && p.dr) de(p.dr).facturas += num_(p.importe) / par.divisorIva;
   });
-  leer_('produccion', 'Partes').forEach(function (p) {
-    if (!siNo_(p.archivado) && p.dr) de(p.dr).horas += num_(p.horas);
+  var partesCo = leer_('produccion', 'Partes'), horasCo = horasDePartesFn_(partesCo);
+  partesCo.forEach(function (p) {
+    if (!siNo_(p.archivado) && p.dr) de(p.dr).horas += horasCo(p);
   });
   leer_('ventas', 'Obras').forEach(function (o) { if (o.dr) de(o.dr).otros += num_(o.otrosGastos); });
   Object.keys(r).forEach(function (k) {
