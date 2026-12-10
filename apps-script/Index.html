@@ -197,7 +197,8 @@
   .girando.oscuro { border-color: rgba(17,78,174,.25); border-top-color: var(--azul); }
   @keyframes g { to { transform: rotate(360deg); } }
   footer { text-align: center; color: var(--gris); font-size: .75rem; padding: 1rem 0 2rem; }
-.aviso-extra { background: #FFF6DB; border-bottom: 1px solid #F2D27A; padding: .45rem .9rem; font-size: .85rem; }
+#video-ayuda { position: fixed; right: 14px; bottom: 14px; z-index: 50; background: #114EAE; color: #fff; border-radius: 999px; padding: .6rem 1rem; font-weight: 600; font-size: .9rem; text-decoration: none; box-shadow: 0 6px 18px rgba(17,17,17,.25); }
+  .aviso-extra { background: #FFF6DB; border-bottom: 1px solid #F2D27A; padding: .45rem .9rem; font-size: .85rem; }
   .barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
 </style>
 </head>
@@ -420,6 +421,11 @@ function pintarApp() {
   $('quien').textContent = d.usuario.nombre;
   $('b-salir').classList.toggle('oculto', !d.usuario.porEnlace);
   $('pie').textContent = 'Control Dalago · versión ' + d.version;
+  var va = $('video-ayuda');
+  if (d.videoAyuda) {
+    if (!va) { va = document.createElement('a'); va.id = 'video-ayuda'; va.target = '_blank'; va.rel = 'noopener'; va.textContent = '▶ Vídeo de ayuda'; document.body.appendChild(va); }
+    va.href = d.videoAyuda;
+  } else if (va) va.remove();
   var nav = $('pestanas');
   nav.innerHTML = '';
   if (conInicio() && d.pantallas.indexOf('inicio') === -1) d.pantallas.unshift('inicio');

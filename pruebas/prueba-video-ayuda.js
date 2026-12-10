@@ -1,0 +1,12 @@
+const assert = require('assert');
+const { crearEntorno } = require('./simulador-gas');
+const F = 'fernando@dalagoreformas.net';
+const { gas, estado } = crearEntorno(); estado.emailDueno = F; estado.email = F; gas.instalar();
+gas.asegurarConfigRrhh_();
+let r = gas.llamar({}, 'inicio', {}); assert.strictEqual(r.datos.videoAyuda, '');
+const fila = gas.leer_('admin', 'Config').find((x) => x.clave === 'Vídeo de ayuda · Fernando');
+gas.actualizarFila_('admin', 'Config', fila._fila, { valor: 'javascript:alert(1)' });
+assert.strictEqual(gas.llamar({}, 'inicio', {}).datos.videoAyuda, '');
+gas.actualizarFila_('admin', 'Config', fila._fila, { valor: 'https://drive.google.com/file/d/abc/view' });
+assert.strictEqual(gas.llamar({}, 'inicio', {}).datos.videoAyuda, 'https://drive.google.com/file/d/abc/view');
+console.log('OK vídeo de ayuda');

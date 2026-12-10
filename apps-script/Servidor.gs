@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -527,7 +527,8 @@ function accInicio_(u) {
     usuario: { nombre: u.nombre, rol: u.rol, porEnlace: !!u.sesion },
     pantallas: pantallasDe_(u),
     version: VERSION,
-    hoy: iso_(new Date())
+    hoy: iso_(new Date()),
+    videoAyuda: videoAyuda_(u.rol)
   };
   if (r.pantallas.indexOf('cobros') !== -1 || r.pantallas.indexOf('obras') !== -1) {
     var ls = listas_();
@@ -2004,8 +2005,21 @@ var CONFIG_RRHH = [
   ['Sin comida fija (nombres, separados por comas)', 'Fabíola', 'A estas personas no se les descuenta la comida fija: solo la pausa que fichen.'],
   ['Producción mínima por operario y día (€)', '350', 'Lo que tiene que sacar un operario al día (mano de obra) para pagar su coste y el margen. Con esto la agenda avisa al Edson si las partidas de un día no pagan la jornada (el Edson no ve euros, solo el %).'],
   ['Horas de la jornada', '8', 'Horas que cuentan cada día. Lo que pase de aquí son horas extra: solo cuentan si el Edson (o Fernando) las aprueba.'],
-  ['Aviso diario a los operarios', 'Eres responsable de llevar las herramientas necesarias para hacer las partidas de cada día.', 'Sale cada día en el parte y en "Mi semana" de cada operario. Vacío = no sale.']
+  ['Aviso diario a los operarios', 'Eres responsable de llevar las herramientas necesarias para hacer las partidas de cada día.', 'Sale cada día en el parte y en "Mi semana" de cada operario. Vacío = no sale.'],
+  ['Vídeo de ayuda · Operarios', '', 'Enlace de Google Drive del vídeo tutorial. Sale como botón «▶ Vídeo de ayuda» abajo en su app. El vídeo tiene que estar compartido como «Cualquier persona con el enlace» (los operarios no tienen cuenta).'],
+  ['Vídeo de ayuda · Edson', '', 'Enlace de Google Drive del vídeo tutorial del Edson.'],
+  ['Vídeo de ayuda · Fabíola', '', 'Enlace de Google Drive del vídeo tutorial de la Fabíola.'],
+  ['Vídeo de ayuda · Isa', '', 'Enlace de Google Drive del vídeo tutorial de la Isa.'],
+  ['Vídeo de ayuda · Fernando', '', 'Enlace de Google Drive del vídeo tutorial de Fernando.']
 ];
+
+/** 0.9.43: enlace del vídeo tutorial de cada persona (Config). Solo enlaces de Google Drive. */
+function videoAyuda_(rol) {
+  var k = { OPERARIO: 8, PRODUCCION: 9, TECNICA: 10, FINANCIERO: 11, ADMIN: 12 }[rol];
+  if (k === undefined) return '';
+  var v = String(config_()[CONFIG_RRHH[k][0]] || '').trim();
+  return /^https:\/\/(drive|docs)\.google\.com\//.test(v) ? v : '';
+}
 
 /** Aviso fijo para los operarios (Config): sale cada día en su parte y en "Mi semana". */
 function avisoOperarios_() {
