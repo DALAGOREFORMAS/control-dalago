@@ -197,7 +197,8 @@
   .girando.oscuro { border-color: rgba(17,78,174,.25); border-top-color: var(--azul); }
   @keyframes g { to { transform: rotate(360deg); } }
   footer { text-align: center; color: var(--gris); font-size: .75rem; padding: 1rem 0 2rem; }
-.barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
+.aviso-extra { background: #FFF6DB; border-bottom: 1px solid #F2D27A; padding: .45rem .9rem; font-size: .85rem; }
+  .barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
 </style>
 </head>
 <body>
@@ -333,7 +334,9 @@ function barraJornada() {
       boton = bt('Pausa', 'Salgo a comer / pausa', true) + ' ' + bt('Salida', 'Fichar salida');
     }
     b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton +
-      ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button></div><div id="f-olvido"></div>';
+      ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button></div>' +
+      (estado.inicio.usuario.rol !== 'PRODUCCION' ? '<div class="aviso-extra">⚠️ Las <strong>horas extra</strong> solo están permitidas con la <strong>aprobación previa del Edson o de Fernando</strong>. Sin ese OK, cuentan como máximo 8 h al día.</div>' : '') +
+      '<div id="f-olvido"></div>';
     $('b-olvido').onclick = function () { formOlvido($('f-olvido'), r.hoy); };
     b.classList.remove('oculto');
     Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
