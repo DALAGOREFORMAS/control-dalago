@@ -169,4 +169,13 @@ assert.ok(gas.llamar(si, 'jornadaEquipo', { mes: dosDias.slice(0, 7) }).datos.re
 ok('pausas fijas 10:00-10:30 y 14:00-15:30: de 8:00 a 18:00 sin fichar la pausa salen 8 h; si se ficha la pausa, cuenta la fichada');
 ok('la Isa ve el registro del mes y añade correcciones con motivo; el original se queda en la hoja');
 
+// 0.9.35: el Edson ve las fotos del parte dentro de la app (sin permisos de Drive); el operario no puede pedirlas
+{
+  const idFoto = fotos[0].id;
+  const rf = gas.llamar(se, 'verFoto', { id: idFoto });
+  assert.ok(rf.ok, JSON.stringify(rf)); assert.ok(rf.datos.b64.length > 10 && /^image\//.test(rf.datos.tipo));
+  assert.strictEqual(gas.llamar(se, 'verFoto', { id: 'zzzzzzzzzzzzzzzzzzzzzzzz' }).codigo, 'NO_EXISTE');
+  assert.strictEqual(gas.llamar(sd, 'verFoto', { id: idFoto }).codigo, 'SIN_PERMISO');
+  ok('el Edson abre las fotos del parte dentro de la app; el operario no; solo fotos apuntadas en partes o compras');
+}
 console.log('\nTODO CORRECTO: ' + n + ' comprobaciones.');

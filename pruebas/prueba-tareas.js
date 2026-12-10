@@ -121,3 +121,21 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
   const enlE = gas.llamar({}, 'crearEnlace', { id: 'U03' }); estado.email = F;
   console.log('  ✓ material por partida (solo Fernando): la barra "¿paga el día?" cuenta solo la mano de obra');
 }
+
+// 0.9.35: la misma partida para dos operarios el mismo día; cada uno ve con quién la comparte
+{
+  estado.email = F;
+  gas.llamar({}, 'asignarAgenda', { usuario: 'U05', dr, desde: hoy, hasta: hoy });
+  gas.llamar({}, 'asignarAgenda', { usuario: 'U06', dr, desde: hoy, hasta: hoy });
+  const r50 = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).datos;
+  assert.ok(gas.llamar({}, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [{ codigo: r50.partidas[0].codigo }] }).ok);
+  const r6 = gas.llamar({}, 'tareasDia', { usuario: 'U06', dr, dia: hoy }).datos;
+  const comp = r6.partidas.find((p) => p.conOtros.length);
+  assert.ok(comp, 'U06 ve que una partida ya la tiene otro');
+  const g6 = gas.llamar({}, 'guardarTareas', { usuario: 'U06', dr, dia: hoy, tareas: [{ codigo: comp.codigo }] });
+  assert.ok(g6.ok, JSON.stringify(g6));
+  const r5 = gas.llamar({}, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).datos;
+  assert.ok(r5.partidas.find((p) => p.codigo === comp.codigo).conOtros.length === 1, 'U05 ve que la comparte');
+  ok('la misma partida se asigna a dos operarios el mismo día y cada uno ve con quién la comparte');
+}
+

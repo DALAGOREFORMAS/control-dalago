@@ -94,3 +94,8 @@ En **Agenda del equipo**, pulsa **"+ Urgencia o reproceso"**:
 
 ## Agenda en el móvil (versión 0.9.30)
 En el móvil ves la semana entera de una vez: cada casilla lleva el número de la obra con su color. **Toca un día** y se abre abajo, en grande, con la obra, la nota y los botones **✎ Cambiar**, **×** y **Qué tiene que hacer**. Para cerrarlo, toca fuera. El **+** de una casilla vacía asigna directamente.
+
+
+## Fotos y partidas compartidas (versión 0.9.35)
+- **Fotos:** pulsa «Foto 1», «Foto 2»… y se abren dentro de la app. Ya no tienes que pedir permiso en Drive.
+- **La misma partida para dos personas:** en la Agenda, abre el día de la primera persona, pulsa **Qué tiene que hacer** y marca la partida. Luego haz lo mismo en el día de la segunda persona. Cada uno verá «👥 También con …», y la barra «¿paga el día?» reparte esa partida entre los dos.

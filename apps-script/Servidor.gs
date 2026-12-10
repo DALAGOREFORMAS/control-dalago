@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -304,6 +304,7 @@ var ACCIONES = {
   encargos:      { roles: ['TECNICA'] },
   responderEncargo: { roles: ['TECNICA'] },
   archivarEncargo: { roles: [] },
+  verFoto:       { roles: ['PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   guardarProyecto: { roles: ['TECNICA'] },
   guardarMaterial: { roles: ['TECNICA'] },
   archivarMaterial: { roles: ['TECNICA'] },
@@ -378,7 +379,7 @@ function llamar(ctx, accion, datos) {
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, guardarProyecto: accGuardarProyecto_,
+      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
       fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_,
@@ -1624,6 +1625,22 @@ function accResponderEncargo_(u, d) {
     registrar_(u.id, 'Encargo ' + estadoNuevo, e.id);
     return { id: e.id };
   } finally { lock.releaseLock(); }
+}
+
+/** 0.9.35: las fotos de partes y tickets se ven DENTRO de la app (la app las lee con la cuenta de Fernando), así nadie
+    tiene que pedir permiso en Drive. Solo se sirven fotos que estén apuntadas en Partes o en Compras. */
+function accVerFoto_(u, d) {
+  var id = String(d.id || '');
+  if (!/^[\w-]{5,80}$/.test(id)) throw errorUsuario_('DATOS', 'Foto no válida.');
+  var apuntada = function (hoja, tabla) {
+    return leer_(hoja, tabla).some(function (x) { return String(x.fotos || '').indexOf('/d/' + id + '/') !== -1 || String(x.fotos || '').indexOf('id=' + id) !== -1; });
+  };
+  if (!apuntada('produccion', 'Partes') && !apuntada('produccion', 'Compras')) throw errorUsuario_('NO_EXISTE', 'Esa foto no está en ningún parte ni compra.');
+  var blob;
+  try { blob = DriveApp.getFileById(id).getBlob(); } catch (e) { throw errorUsuario_('NO_EXISTE', 'No se ha encontrado la foto en Drive.'); }
+  var tipo = blob.getContentType() || 'image/jpeg';
+  if (!/^image\//.test(tipo)) throw errorUsuario_('DATOS', 'Ese archivo no es una foto.');
+  return { tipo: tipo, b64: Utilities.base64Encode(blob.getBytes()) };
 }
 
 /** 0.9.32: Fernando da por visto un encargo terminado y sale de la lista (no se borra: queda archivado en la hoja). */
@@ -3004,12 +3021,18 @@ function accTareasDia_(u, d) {
   leer_('produccion', 'Avances').filter(function (a) { return a.dr === dr && a.estado === 'Pendiente'; }).forEach(function (a) { pend[a.codigo] = Math.max(pend[a.codigo] || 0, num_(a.porcentaje)); });
   var tareas = evaluarTareas_(tareasActivas_().filter(function (t) { return t.usuario === persona && t.dr === dr && t.diaIso === dia; }));
   var mat = materialDe_(dr);
+  // 0.9.35: la misma partida puede ir a dos o más operarios el mismo día; se avisa con quién la comparte y la barra la reparte
+  var nombres = {}; usuarios_().forEach(function (x) { nombres[x.id] = x.nombre; });
+  var otros = {};
+  tareasActivas_().filter(function (t) { return t.usuario !== persona && t.dr === dr && t.diaIso === dia && t.codigo; }).forEach(function (t) {
+    (otros[t.codigo] = otros[t.codigo] || []).push(nombres[t.usuario] || '');
+  });
   return {
     // "jornadas": cuántos días de un operario vale la partida entera (importe ÷ producción mínima del día); sin euros
     // solo la mano de obra (importe − material que puso Fernando): el material no lo produce el operario
     partidas: partidasDe_(dr).filter(function (p) { return num_(p.avance) < 100; }).map(function (p) {
       return { codigo: p.codigo, fase: p.fase, descripcion: p.descripcion, oficio: p.oficio, avance: num_(p.avance), pendiente: pend[p.codigo] || 0,
-        jornadas: Math.round(Math.max(0, num_(p.importe) - (mat[p.codigo] || 0)) / produccionDia_() * 100) / 100 };
+        jornadas: Math.round(Math.max(0, num_(p.importe) - (mat[p.codigo] || 0)) / produccionDia_() * 100) / 100, conOtros: otros[p.codigo] || [] };
     }),
     tareas: tareas, porcentajes: PORCENTAJES_PARTIDA
   };

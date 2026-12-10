@@ -130,6 +130,9 @@
     .ag-botones { display: flex; flex-wrap: wrap; gap: .4rem; width: 100%; }
     .ag-tarjeta .fila h2 { font-size: 1.05rem; }
   }
+  .visor { position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .visor-caja { background: var(--blanco); border-radius: 12px; padding: .6rem; max-width: 100%; max-height: 100%; overflow: auto; text-align: center; }
+  .visor-caja img { max-width: 100%; max-height: 80vh; display: block; margin: .4rem auto 0; border-radius: 8px; }
   .ag-mini { display: none; margin-top: 2px; line-height: 1; }
   .ag-cod { display: none; }
   @media (max-width: 700px) { .ag-dia:not(.abierta) .ag-cod { display: inline; } .ag-dia:not(.abierta) .ag-largo { display: none; } }
@@ -1602,7 +1605,7 @@ function tareasDelDia(cont, q, alGuardar) {
           g.partidas.map(function (p) {
             var t = puestas[p.codigo], desde = Math.max(p.avance, p.pendiente);
             return '<div class="partida tl-par" data-codigo="' + esc(p.codigo) + '"><label class="opcion" style="margin:0"><input type="checkbox"' + (t ? ' checked' : '') + '> <span><strong>' + esc(p.codigo) + '</strong> ' + esc(p.descripcion) +
-              (p.oficio ? ' <span class="muted">· ' + esc(p.oficio) + '</span>' : '') + '<br><span class="muted">Va al ' + p.avance + ' %' + (p.pendiente ? ' · pendiente de validar: ' + p.pendiente + ' %' : '') + '</span>' + estadoDe(t) + '</span></label>' +
+              (p.oficio ? ' <span class="muted">· ' + esc(p.oficio) + '</span>' : '') + ((p.conOtros || []).length ? '<br><span class="etiqueta">👥 También con ' + esc(p.conOtros.join(', ')) + '</span>' : '') + '<br><span class="muted">Va al ' + p.avance + ' %' + (p.pendiente ? ' · pendiente de validar: ' + p.pendiente + ' %' : '') + '</span>' + estadoDe(t) + '</span></label>' +
               '<select aria-label="Hasta dónde"><option value="">Avanzar</option>' + r.porcentajes.filter(function (x) { return x > desde || (t && t.objetivo === x); }).map(function (x) {
                 return '<option value="' + x + '"' + (t && t.objetivo === x ? ' selected' : '') + '>Hasta ' + (x === 100 ? 'terminarla' : x + ' %') + '</option>'; }).join('') + '</select></div>';
           }).join('') + '</details>';
@@ -1618,7 +1621,7 @@ function tareasDelDia(cont, q, alGuardar) {
         if (!x.querySelector('input').checked) return;
         var p = r.partidas.filter(function (y) { return y.codigo === x.dataset.codigo; })[0]; if (!p) return;
         var desde = Math.max(p.avance, p.pendiente), hasta = Number(x.querySelector('select').value) || Math.min(100, desde + 25);
-        j += (p.jornadas || 0) * Math.max(0, hasta - desde) / 100; n++;
+        j += (p.jornadas || 0) * Math.max(0, hasta - desde) / 100 / (1 + (p.conOtros || []).length); n++;   // compartida: se reparte
       });
       var box = $('tl-paga'); if (!box) return;
       if (!n) { box.innerHTML = ''; return; }
@@ -2185,6 +2188,27 @@ function fichaObra(o) {
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
 }
+
+/* ================================================================
+   VISOR DE FOTOS (0.9.35): las fotos de partes y tickets se abren dentro de la app,
+   sin pedir permiso en Drive
+   ================================================================ */
+document.addEventListener('click', function (ev) {
+  var a = ev.target.closest && ev.target.closest('a[href*="drive.google.com"]');
+  if (!a || !/foto/i.test(a.textContent)) return;
+  var m = a.href.match(/\/d\/([\w-]{5,80})/) || a.href.match(/[?&]id=([\w-]{5,80})/);
+  if (!m) return;
+  ev.preventDefault();
+  var velo = document.createElement('div');
+  velo.className = 'visor';
+  velo.innerHTML = '<div class="visor-caja"><button type="button" class="btn sec visor-x" aria-label="Cerrar">× Cerrar</button><p class="muted">Cargando la foto…</p></div>';
+  document.body.appendChild(velo);
+  var cerrar = function () { if (velo.parentNode) velo.parentNode.removeChild(velo); };
+  velo.onclick = function (e) { if (e.target === velo || e.target.classList.contains('visor-x')) cerrar(); };
+  api('verFoto', { id: m[1] }).then(function (r) {
+    velo.querySelector('p').outerHTML = '<img alt="Foto" src="data:' + esc(r.tipo) + ';base64,' + r.b64 + '">';
+  }).catch(function (e) { var p = velo.querySelector('p'); if (p) p.textContent = e.mensaje || 'No se ha podido abrir la foto.'; });
+});
 
 /* ================================================================
    PANTALLA: INICIO con botones grandes (operarios y Edson, 0.9.27)
