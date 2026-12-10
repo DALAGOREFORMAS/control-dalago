@@ -198,3 +198,20 @@ console.log('\nTODO CORRECTO: ' + pasos + ' comprobaciones.');
   assert.ok(gas.llamar({}, 'responderEncargo', { id: pe.id, estado: 'En curso' }).ok);
   ok('para marcar Hecho la Fabíola tiene que escribir qué entrega y pegar el enlace');
 }
+
+// 0.9.36: un periodo que la hoja convirtió en fecha («08/2026») no rompe la lista de impuestos
+{
+  estado.email = 'fernando@dalagoreformas.net';
+  const ri = gas.llamar({}, 'guardarImpuesto', { tipo: 'Atrasado', concepto: 'Seguros sociales de agosto', periodo: '08/2026', vence: '2026-12-09', importe: '6706,77' });
+  assert.ok(ri.ok, JSON.stringify(ri));
+  const fila = gas.leer_('financiero', 'Impuestos').find((x) => x.id === ri.datos.id)._fila;
+  const sh = gas.hoja_('financiero', 'Impuestos');
+  const col = gas.columnas_('financiero', 'Impuestos', sh).mapa.periodo + 1;
+  sh.getRange(fila, col).setValue(new Date(2026, 7, 1));   // como hace la hoja si se escribe 08/2026 sin apóstrofo
+  const li = gas.llamar({}, 'impuestos', {});
+  assert.ok(li.ok, JSON.stringify(li));
+  const im = li.datos.pendientes.find((x) => x.id === ri.datos.id);
+  assert.strictEqual(im.periodo, '08/2026');
+  JSON.stringify(li.datos);
+  ok('un periodo que la hoja tomó por fecha sale como texto y los impuestos se ven');
+}
