@@ -29,6 +29,8 @@ Aquí aparecen las compras **por revisar**, con el importe que escribió el Edso
 2. Compara el importe con el **total del ticket (con IVA)**. Si está mal, corrígelo en la casilla.
 3. Pulsa **OK · Revisada**. Su gasto se suma al semáforo de la obra.
 
+**Si el Edson se equivocó en otra cosa** (forma de pago, obra, proveedor o qué compró): pulsa **✎ Corregir** junto a la foto, cambia lo que esté mal y pulsa **Guardar corrección**. Se corrige la misma compra, con su foto; lo de antes queda en Notas. Después pulsa **OK · Revisada** como siempre. No crees una compra nueva: se contaría dos veces.
+
 (A partir del lunes 14, esto lo hará la Isa.)
 
 ## 3. Nueva compra

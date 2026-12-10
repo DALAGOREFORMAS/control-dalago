@@ -2477,7 +2477,8 @@ function cargarMisCompras() {
    ================================================================ */
 function pRevisar(c) {
   var filtro = estado.filtroCompras || 'pendientes';
-  api('comprasTodas', { filtro: filtro }).then(function (l) {
+  api('comprasTodas', { filtro: filtro, conListas: true }).then(function (r) {
+    var l = Array.isArray(r) ? r : r.compras;
     var html = '<div class="tarjeta"><div class="fila"><h2>Compras</h2><div>' +
       '<button class="btn peq ' + (filtro === 'pendientes' ? '' : 'sec') + '" data-f="pendientes">Por revisar</button> ' +
       '<button class="btn peq ' + (filtro === 'todas' ? '' : 'sec') + '" data-f="todas">Todas</button></div></div>' +
@@ -2488,7 +2489,8 @@ function pRevisar(c) {
         (x.ejemplo ? '<span class="etiqueta ej">EJEMPLO</span>' : '') + '</div>' +
         '<div>' + esc(x.descripcion) + '</div>' +
         '<div class="muted">' + esc(x.id) + ' · ' + esc(x.quien) + ' · ' + esc(x.pago) + (x.notas ? ' · ' + esc(x.notas) : '') + '</div>' +
-        '<div>' + x.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Ver foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
+        '<div>' + x.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Ver foto ' + (i + 1) + '</a>'; }).join(' · ') +
+          (Array.isArray(r) ? '' : ' <button class="btn peq sec corregir-compra" type="button">✎ Corregir</button>') + '</div>' +
         (x.estado === 'Revisada'
           ? '<div><strong>' + eur(x.importe) + '</strong> <span class="etiqueta ok">Revisada</span></div>'
           : '<div class="muted">' + (typeof x.importe === 'number' ? 'Importe puesto por ' + esc(x.quien) + ': <strong>' + eur(x.importe) + '</strong>. Compara con la foto y pulsa OK (o corrígelo).' : 'Sin importe: míralo en la foto.') + '</div>' +
@@ -2498,6 +2500,37 @@ function pRevisar(c) {
     c.innerHTML = html + '</div>';
     Array.prototype.forEach.call(c.querySelectorAll('[data-f]'), function (b) {
       b.onclick = function () { estado.filtroCompras = b.dataset.f; abrir('revisar'); };
+    });
+    // 0.9.38: corregir forma de pago, obra, proveedor o qué se compró, sobre la misma compra (con su foto)
+    Array.prototype.forEach.call(c.querySelectorAll('.corregir-compra'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'), id = it.dataset.id;
+        var x = l.filter(function (y) { return y.id === id; })[0];
+        if (!x || it.querySelector('.form-corregir')) return;
+        var opc = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+        var obras = r.obras.slice();
+        if (!obras.some(function (o) { return o.dr === x.dr; }) && !r.gastosGenerales.some(function (g) { return g.dr === x.dr; })) obras.unshift({ dr: x.dr, nombre: x.dr });
+        var pagos = r.pagos.slice(); if (pagos.indexOf(x.pago) === -1) pagos.unshift(x.pago);
+        var f = document.createElement('form');
+        f.className = 'form-corregir';
+        f.innerHTML = '<label>Forma de pago<select name="pago">' + pagos.map(function (p) { return opc(p, p, x.pago); }).join('') + '</select></label>' +
+          '<label>Obra<select name="dr">' + obras.map(function (o) { return opc(o.dr, o.nombre, x.dr); }).join('') +
+            '<optgroup label="Gastos generales (sin obra)">' + r.gastosGenerales.map(function (g) { return opc(g.dr, g.nombre.replace('Gasto general · ', ''), x.dr); }).join('') + '</optgroup></select></label>' +
+          '<label>Proveedor<input name="proveedor" maxlength="80" value="' + esc(x.proveedor) + '"></label>' +
+          '<label>Qué se compró<input name="descripcion" maxlength="300" value="' + esc(x.descripcion) + '"></label>' +
+          '<p class="muted">Lo de antes queda apuntado en Notas. El importe se corrige abajo, al pulsar OK.</p>' +
+          '<div><button class="btn peq" type="submit">Guardar corrección</button> <button class="btn peq sec" type="button" data-cancelar>Cancelar</button></div>';
+        it.appendChild(f);
+        f.querySelector('[data-cancelar]').onclick = function () { f.remove(); };
+        f.onsubmit = function (ev) {
+          ev.preventDefault();
+          var g = f.querySelector('[type=submit]'); g.disabled = true;
+          api('corregirCompra', { id: id, pago: f.pago.value, dr: f.dr.value, proveedor: f.proveedor.value, descripcion: f.descripcion.value }).then(function (res) {
+            toast(res.sinCambios ? 'No has cambiado nada.' : 'Compra corregida');
+            abrir('revisar');
+          }).catch(function (e) { g.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+        };
+      };
     });
     Array.prototype.forEach.call(c.querySelectorAll('.importe-form'), function (f) {
       f.onsubmit = function (ev) {

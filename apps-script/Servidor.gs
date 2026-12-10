@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -282,6 +282,7 @@ var ACCIONES = {
   guardarCompra: { roles: ['PRODUCCION'] },
   comprasTodas:  { roles: ['FINANCIERO'] },
   ponerImporte:  { roles: ['FINANCIERO'] },
+  corregirCompra: { roles: ['FINANCIERO'] },
   finanzas:      { roles: ['FINANCIERO'] },
   cobrar:        { roles: ['FINANCIERO'] },
   pagar:         { roles: ['FINANCIERO'] },
@@ -375,7 +376,7 @@ function llamar(ctx, accion, datos) {
     var fn = {
       inicio: accInicio_, salir: accSalir_, misCompras: accMisCompras_,
       guardarCompra: accGuardarCompra_, comprasTodas: accComprasTodas_,
-      ponerImporte: accPonerImporte_, panel: accPanel_, usuarios: accUsuarios_,
+      ponerImporte: accPonerImporte_, corregirCompra: accCorregirCompra_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
@@ -664,11 +665,51 @@ function accGuardarCompra_(u, d) {
   }
 }
 
+/** 0.9.38: Fernando o la Isa corrigen una compra ya registrada (forma de pago, obra, proveedor, qué se compró)
+ *  sobre la misma fila, con su foto. Lo de antes queda escrito en Notas; nada se borra. */
+function accCorregirCompra_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var c = buscarPorId_('produccion', 'Compras', texto_(d.id, 20));
+    if (siNo_(c.archivado)) throw errorUsuario_('DATOS', 'Esa compra está archivada.');
+    var pago = String(d.pago || c.pago || '');
+    if (listas_().pago.indexOf(pago) === -1) throw errorUsuario_('DATOS', 'Elige la forma de pago.');
+    var proveedor = texto_(d.proveedor, 80), descripcion = texto_(d.descripcion, 300);
+    if (proveedor.length < 2) throw errorUsuario_('DATOS', 'Escribe el proveedor.');
+    if (descripcion.length < 3) throw errorUsuario_('DATOS', 'Escribe qué se compró.');
+    var dr = String(d.dr || c.dr || '');
+    if (dr !== c.dr) {
+      var ok = !!gastoGeneral_(dr) || obrasActivas_().some(function (o) { return o.dr === dr; });
+      if (!ok) throw errorUsuario_('DATOS', 'Elige una obra de la lista (o un gasto general).');
+    }
+    var antes = [];
+    if (pago !== c.pago) antes.push('pago: ' + c.pago);
+    if (dr !== c.dr) antes.push('obra: ' + c.dr);
+    if (proveedor !== c.proveedor) antes.push('proveedor: ' + c.proveedor);
+    if (descripcion !== c.descripcion) antes.push('qué: ' + c.descripcion);
+    if (!antes.length) return { id: c.id, sinCambios: true };
+    var nota = 'Corregida el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ' (antes ' + antes.join('; ') + ')';
+    actualizarFila_('produccion', 'Compras', c._fila, {
+      pago: pago, dr: dr, proveedor: proveedor, descripcion: descripcion,
+      notas: (c.notas ? c.notas + ' | ' : '') + nota
+    });
+    if (dr !== c.dr) {
+      // La partida era de la otra obra: queda "pendiente de asignar" en la obra nueva
+      leer_('produccion', 'CompraPartida').filter(function (a) { return a.compra === c.id; }).forEach(function (a) {
+        actualizarFila_('produccion', 'CompraPartida', a._fila, { dr: dr, codigo: '', asignadoPor: u.nombre, fecha: new Date() });
+      });
+    }
+    registrar_(u.id, 'Compra corregida', c.id);
+    return { id: c.id, pago: pago, dr: dr, proveedor: proveedor, descripcion: descripcion };
+  } finally { lock.releaseLock(); }
+}
+
 /** Todas las compras (Fernando / Isa), con importe. */
 function accComprasTodas_(u, d) {
   var soloPendientes = d.filtro !== 'todas';
-  return leer_('produccion', 'Compras')
-    .filter(function (c) { return !siNo_(c.archivado) && (!soloPendientes || c.estado !== 'Revisada'); })
+  var lista = leer_('produccion', 'Compras')
+    .filter(function (c) { return c.id && !siNo_(c.archivado) && (!soloPendientes || c.estado !== 'Revisada'); })
     .sort(function (a, b) { return fechaNum_(b.registro) - fechaNum_(a.registro); })
     .slice(0, 200)
     .map(function (c) {
@@ -680,6 +721,12 @@ function accComprasTodas_(u, d) {
         ejemplo: siNo_(c.ejemplo), notas: c.notas || ''
       };
     });
+  if (!d.conListas) return lista;
+  // 0.9.38: con las listas para el formulario «✎ Corregir»
+  return {
+    compras: lista, pagos: listas_().pago, gastosGenerales: GASTOS_GENERALES,
+    obras: obrasActivas_().map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; })
+  };
 }
 
 function accPonerImporte_(u, d) {
