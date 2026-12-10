@@ -215,3 +215,15 @@ console.log('\nTODO CORRECTO: ' + pasos + ' comprobaciones.');
   JSON.stringify(li.datos);
   ok('un periodo que la hoja tomó por fecha sale como texto y los impuestos se ven');
 }
+
+// 0.9.37: los pagos van separados por tipo y los seguros sociales salen como Seguridad Social, no Hacienda
+{
+  estado.email = 'fernando@dalagoreformas.net';
+  const hoyI = gas.iso_(new Date());
+  assert.ok(gas.llamar({}, 'guardarImpuesto', { tipo: 'Atrasado', modelo: 'SSGG', concepto: 'Seguros sociales de octubre', periodo: '10/2026', vence: hoyI, importe: '6371,74' }).ok);
+  const fz = gas.llamar({}, 'finanzas', {}).datos;
+  const ss = fz.pagos.find((p) => /Seguros sociales de octubre/.test(p.concepto));
+  assert.ok(ss && ss.proveedor === 'Seguridad Social' && ss.grupo === 'Impuestos y Seguridad Social' && ss.impuesto);
+  assert.ok(fz.pagos.every((p) => ['Proveedores y materiales', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'].indexOf(p.grupo) !== -1));
+  ok('pagos separados (proveedores, fijos, impuestos/SS); los seguros sociales salen como Seguridad Social');
+}

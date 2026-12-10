@@ -171,7 +171,7 @@ async function preparar(pagina, enlace) {
   await pi.fill('#pin', isaUrl.pin);
   await pi.click('#b-pin');
   await pi.waitForSelector('form.cobrar');
-  comprobar(/Cobros pendientes/.test(await pi.textContent('#contenido')) && /Pagos a proveedores/.test(await pi.textContent('#contenido')), 'la Isa ve su pantalla de cobros y pagos');
+  comprobar(/Cobros pendientes/.test(await pi.textContent('#contenido')) && /Pagos/.test(await pi.textContent('#contenido')), 'la Isa ve su pantalla de cobros y pagos');
   await pi.screenshot({ path: path.join(SALIDA, '8-isa-cobros.png'), fullPage: true });
   await pi.selectOption('form.cobrar >> nth=0 >> select', { index: 1 });
   await pi.click('form.cobrar >> nth=0 >> button');

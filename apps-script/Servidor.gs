@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -731,7 +731,7 @@ function accFinanzas_() {
     .map(function (p) {
       var f = iso_(p.vence);
       return {
-        id: p.id, dr: p.dr, proveedor: p.proveedor, concepto: p.concepto, importe: num_(p.importe),
+        id: p.id, dr: p.dr, proveedor: p.proveedor, concepto: p.concepto, importe: num_(p.importe), grupo: 'Proveedores y materiales',
         vence: fmtFecha_(p.vence), iso: f, vencido: !!(f && f < hoy), en7: !!(f && f <= en7), ejemplo: siNo_(p.ejemplo)
       };
     }).sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });
@@ -741,12 +741,15 @@ function accFinanzas_() {
   var fijos = fijosCalculados_(hoy);
   fijos.forEach(function (x) {
     x.cargos.forEach(function (c) {
-      if (c <= en7) pagos.push({ id: '', fijo: true, dr: '', proveedor: x.entidad, concepto: x.concepto + (x.tipo === 'Deuda' ? ' (cuota)' : ''),
+      if (c <= en7) pagos.push({ id: '', fijo: true, grupo: 'Deudas y pagos fijos', dr: '', proveedor: x.entidad, concepto: x.concepto + (x.tipo === 'Deuda' ? ' (cuota)' : ''),
         importe: x.cuota, vence: fmtFecha_(parseISO_(c)), iso: c, vencido: false, en7: true, ejemplo: false });
     });
   });
   impuestosPendientes_().forEach(function (x) {
-    if (x.importe && x.iso <= en7) pagos.push({ id: '', fijo: true, dr: '', proveedor: 'Hacienda', concepto: 'Modelo ' + x.modelo + ' · ' + x.periodo,
+    // 0.9.37: los seguros sociales son de la Seguridad Social, no de Hacienda; y se enseña el concepto tal como lo apuntó la Isa
+    var esSS = /^SS/i.test(String(x.modelo || '')) || /seguros? social|seguridad social/i.test(String(x.concepto || ''));
+    if (x.importe && x.iso <= en7) pagos.push({ id: '', fijo: true, impuesto: true, grupo: 'Impuestos y Seguridad Social', dr: '', proveedor: esSS ? 'Seguridad Social' : 'Hacienda',
+      concepto: (x.modelo && !esSS ? 'Modelo ' + x.modelo + ' · ' : '') + x.concepto + (x.periodo ? ' · ' + x.periodo : ''),
       importe: x.importe, vence: x.vence, iso: x.iso, vencido: x.iso < hoy, en7: true, ejemplo: false });
   });
   pagos.sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });

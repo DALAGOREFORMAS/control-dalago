@@ -515,16 +515,24 @@ function pCobros(c) {
           (x.recibido ? '' : botonesCorregir('cobro', soyAdmin)) + '</div>';
       }).join('') : '<p class="txt-verde">✓ No hay cobros pendientes.</p>') + '</div>';
 
-    // Pagos
-    html += '<div class="tarjeta"><div class="fila"><h2>Pagos a proveedores</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
+    // Pagos (0.9.37): separados en proveedores y materiales, deudas y pagos fijos, impuestos y Seguridad Social
+    var pintaPago = function (x) {
+      return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.proveedor) + (x.dr ? ' · ' + esc(x.dr) : '') + '</strong>' +
+        (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
+        '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
+        (x.impuesto ? '<p class="muted">Se marca como pagado en la tarjeta «Impuestos», más abajo.</p>' :
+         x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
+        '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
+        botonesCorregir('pago', soyAdmin)) + '</div>';
+    };
+    var grupos = ['Proveedores y materiales', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'];
+    html += '<div class="tarjeta"><div class="fila"><h2>Pagos</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
       '<div id="f-nuevo-pago" class="oculto"></div>' +
-      (f.pagos.length ? f.pagos.map(function (x) {
-        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.proveedor) + (x.dr ? ' · ' + esc(x.dr) : '') + '</strong>' +
-          (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
-          '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
-          (x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
-          '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
-          botonesCorregir('pago', soyAdmin)) + '</div>';
+      (f.pagos.length ? grupos.map(function (g) {
+        var l = f.pagos.filter(function (x) { return (x.grupo || 'Proveedores y materiales') === g; });
+        if (!l.length) return '';
+        var tot = l.reduce(function (s2, x) { return s2 + x.importe; }, 0);
+        return '<h3 style="margin:1rem 0 .3rem">' + esc(g) + ' <span class="muted" style="font-weight:400">· ' + l.length + ' · ' + eur(tot) + '</span></h3>' + l.map(pintaPago).join('');
       }).join('') : '<p class="txt-verde">✓ No hay pagos pendientes.</p>') + '</div>';
 
     // Impuestos
