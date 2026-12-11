@@ -448,7 +448,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, accesos: pAccesos, agenda: pAgenda, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -2327,7 +2327,7 @@ function pInicio(c) {
     (tiene('personal') ? '<div class="inicio-mas"><button class="btn sec" type="button" id="bi-dias">Mis días, vacaciones y nóminas</button></div>' : '');
   var on = function (id, fn) { var b = $(id); if (b) b.onclick = fn; };
   on('bi-compra', function () { abrir('compra'); });
-  on('bi-revisar', function () { estado.soloRevisar = true; abrir('compra'); });
+  on('bi-revisar', function () { abrir('revisarPartes'); });
   on('bi-agenda', function () { abrir('agenda'); });
   on('bi-parte', function () { irA('parte', 'f-parte'); });
   on('bi-semana', function () { irA('parte', 'mi-agenda'); });
@@ -2441,13 +2441,11 @@ function pCompra(c) {
   var soloRevisar = estado.soloRevisar; estado.soloRevisar = false;
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
-    html = '<div class="tarjeta"><h2>Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p>' +
-      '<button class="btn sec" type="button" id="rev-compra">Ir a Nueva compra</button></div>' +
+    html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
       '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div>';
   }
   c.innerHTML = html;
   if (soloRevisar) {
-    $('rev-compra').onclick = function () { abrir('compra'); };
     paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val'));
     var n = 0, t = setInterval(function () {
       var v = $('rev-vacio'); if (!v) { clearInterval(t); return; }
