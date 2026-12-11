@@ -650,11 +650,21 @@ function pCobros(c) {
             '<span class="' + (x.vencido ? 'txt-rojo' : x.pronto ? '' : 'muted') + '">' + (x.vencido ? 'Vencido · ' : 'Hasta el ') + esc(x.vence) + '</span></div>' +
             (x.notas ? '<div class="muted">' + esc(x.notas) + '</div>' : '') +
             '<form class="importe-form imp" style="max-width:none"><input type="text" inputmode="decimal" placeholder="Importe (€)" aria-label="Importe" value="' + (x.importe === null ? '' : esc(eur(x.importe).replace(/\s?€$/, ''))) + '">' +
-            '<button class="btn peq sec" type="submit">Guardar importe</button><button class="btn peq b-imp-pag" type="button">Pagado</button></form></div>';
+            '<button class="btn peq sec" type="submit">Guardar importe</button><button class="btn peq b-imp-pag" type="button">Pagado</button>' +
+            '<button class="btn peq sec b-imp-anular" type="button">Anular (error)</button>' + '</form></div>';
         }).join('') : (im.hayCalendario ? '<p class="txt-verde">✓ Nada pendiente.</p>' : '<p class="muted">Pulsa "Crear calendario 12 meses" para tener todos los vencimientos.</p>');
         Array.prototype.forEach.call($('lista-imp').querySelectorAll('form.imp'), function (fm) {
           var id = fm.closest('.item').dataset.id;
           fm.onsubmit = function (ev) { ev.preventDefault(); api('guardarImpuesto', { id: id, importe: fm.querySelector('input').value }).then(function () { toast('Importe guardado'); cargarImp(); }).catch(function (e) { toast(e.mensaje || 'Error'); }); };
+          var bAn = fm.querySelector('.b-imp-anular');
+          if (bAn) bAn.onclick = function () {
+            var motivo = prompt('¿Por qué se anula? Es obligatorio (ej.: apuntado por error, ya estaba pagado). No se borra: queda archivado con el motivo' + (soyAdmin ? '.' : ' y Fernando lo verá para aprobarlo.'));
+            if (motivo === null) return;
+            if (motivo.trim().length < 3) return toast('Escribe el motivo.');
+            bAn.disabled = true;
+            api('anularImpuesto', { id: id, motivo: motivo }).then(function () { toast(id + ' anulado' + (soyAdmin ? '' : ': Fernando lo verá para aprobarlo')); abrir('cobros'); })
+              .catch(function (e) { bAn.disabled = false; toast(e.mensaje || 'No se ha podido anular.'); });
+          };
           fm.querySelector('.b-imp-pag').onclick = function () {
             if (!confirm('¿Está pagado?')) return;
             api('guardarImpuesto', { id: id, importe: fm.querySelector('input').value, pagado: true }).then(function () { toast('Marcado como pagado'); cargarImp(); }).catch(function (e) { toast(e.mensaje || 'Error'); });

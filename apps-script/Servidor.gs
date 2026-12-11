@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -296,6 +296,7 @@ var ACCIONES = {
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
   anularMovimiento: { roles: [] },   // solo Fernando: la Isa le avisa
+  anularImpuesto: { roles: ['FINANCIERO'] },   // 0.9.47: la Isa o Fernando, siempre con motivo; lo de la Isa le sale a Fernando para aprobar
   editarMovimiento: { roles: ['FINANCIERO'] },   // la Isa corrige; Fernando lo ve en otro color y lo aprueba
   aprobarCambio: { roles: [] },
   saldos:        { roles: ['FINANCIERO'] },
@@ -386,7 +387,7 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, corregirCompra: accCorregirCompra_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, anularImpuesto: accAnularImpuesto_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
@@ -1034,7 +1035,7 @@ function accNuevoCobro_(u, d) {
 /** Nuevo pago a proveedor (factura recibida). */
 /** Anula un cobro o un pago apuntado por error (por ejemplo, duplicado). No se borra: queda archivado con el motivo. */
 function accAnularMovimiento_(u, d) {
-  var hoja = d.tipo === 'cobro' ? 'Cobros' : d.tipo === 'pago' ? 'Pagos' : '';
+  var hoja = d.tipo === 'cobro' ? 'Cobros' : d.tipo === 'pago' ? 'Pagos': '';
   if (!hoja) throw errorUsuario_('DATOS', 'No sé qué quieres anular.');
   var motivo = texto_(d.motivo, 200);
   if (motivo.length < 3) throw errorUsuario_('DATOS', 'Escribe el motivo (por ejemplo: duplicado).');
@@ -1048,6 +1049,26 @@ function accAnularMovimiento_(u, d) {
     actualizarFila_('financiero', hoja, x._fila, { archivado: 'Sí',
       notas: texto_((x.notas ? x.notas + ' | ' : '') + 'Anulado el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ': ' + motivo, 600) });
     registrar_(u.id, 'Anulado', x.id + ' · ' + motivo);
+    return { id: x.id };
+  } finally { lock.releaseLock(); }
+}
+
+/** 0.9.47: anula un impuesto apuntado por error. No se borra: queda archivado con el motivo (obligatorio).
+ *  Si lo hace la Isa, queda en Cambios: a Fernando le sale en «Hoy necesita acción» y en ámbar en Cobros y pagos. */
+function accAnularImpuesto_(u, d) {
+  var motivo = texto_(d.motivo, 200);
+  if (motivo.length < 3) throw errorUsuario_('DATOS', 'Escribe el motivo (por ejemplo: apuntado por error, ya estaba pagado).');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var x = buscarPorId_('financiero', 'Impuestos', texto_(d.id, 20));
+    if (!x || siNo_(x.archivado)) throw errorUsuario_('NO_EXISTE', 'Ese impuesto ya no está.');
+    if (siNo_(x.pagado)) throw errorUsuario_('DATOS', 'Ese impuesto ya está marcado como pagado: no se puede anular.');
+    actualizarFila_('financiero', 'Impuestos', x._fila, { archivado: 'Sí',
+      notas: texto_((x.notas ? x.notas + ' | ' : '') + 'Anulado el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ': ' + motivo, 600) });
+    if (u.rol !== 'ADMIN') registrarCambio_(u, 'Impuestos', x.id,
+      ['Pendiente: ' + x.concepto + (x.periodo ? ' · ' + x.periodo : '') + ' · ' + fmtEuro_(x.importe)], ['ANULADO. Motivo: ' + motivo]);
+    registrar_(u.id, 'Impuesto anulado', x.id);
     return { id: x.id };
   } finally { lock.releaseLock(); }
 }
