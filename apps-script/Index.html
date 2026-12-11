@@ -1616,7 +1616,7 @@ function propuestaPartidas(o, p) {
     });
     if (!confirm('¿Guardar ' + lista.length + ' partidas para ' + o.dr + '? Si ya había partidas, se archivan y se mantiene el avance de las que siguen igual.')) return;
     b.disabled = true;
-    api('guardarPartidas', { dr: o.dr, partidas: lista }).then(function (r) { toast(r.partidas + ' partidas guardadas'); partidasUI(o); })
+    api('guardarPartidas', { dr: o.dr, partidas: lista }).then(function (r) { toast(r.partidas + ' partidas guardadas' + (r.sinImportes ? ' (sin importes: todas pesan lo mismo)' : '')); partidasUI(o); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
 }
@@ -1795,6 +1795,7 @@ function tareasDelDia(cont, q, alGuardar) {
       });
       var box = $('tl-paga'); if (!box) return;
       if (!n) { box.innerHTML = ''; return; }
+      if (!(j > 0)) { box.className = 'tl-paga'; box.innerHTML = '<span class="muted">Esta obra no tiene importes en las partidas: no se puede calcular si el día se paga.</span>'; return; }
       var pct = Math.round(j * 100);
       var cls = pct < 100 ? 'rojo' : pct > 150 ? 'ambar' : 'verde';
       box.className = 'tl-paga ' + cls;

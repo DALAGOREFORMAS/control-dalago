@@ -137,6 +137,20 @@ assert.ok(cods.includes('OBR-07.01') && cods.includes('CAR-01.01'), cods.join(',
 assert.ok(r.datos.partidas.find((p) => p.codigo === 'CAR-01.01').fase.startsWith('Carpintería · '));
 assert.ok(gas.llamar({}, 'guardarPartidas', { dr: lead2, partidas: r.datos.partidas }).ok);
 ok('varios presupuestos en el mismo lead (Obra y Carpintería): cada uno se junta con su lista y los códigos no se mezclan');
+// 0.9.49: solo con la lista de ejecución (sin presupuesto firmado)
+const dr3 = gas.llamar({}, 'guardarObra', { cliente: 'Cedes Agua', direccion: 'Nave', barrio: 'San Vicente', tipo: 'Nave', estado: 'En curso' }).datos.dr;
+const xe = gas.llamar({}, 'subirPresupuesto', { dr: dr3, tipo: 'ejecucion', grupo: 'Obra', pdf });
+assert.ok(xe.ok, JSON.stringify(xe));
+textos[gas.leer_('ventas', 'Presupuestos').find((p) => p.id === xe.datos.id).fileId] = EJEC;
+r = gas.llamar({}, 'leerPartidas', { dr: dr3 });
+assert.ok(r.ok, JSON.stringify(r));
+assert.ok(r.datos.partidas.length > 3 && r.datos.partidas.every((p) => p.importe === ''));
+assert.ok(r.datos.avisos.some((a) => /sin presupuesto firmado/.test(a)));
+const g3 = gas.llamar({}, 'guardarPartidas', { dr: dr3, partidas: r.datos.partidas });
+assert.ok(g3.ok && g3.datos.sinImportes, JSON.stringify(g3));
+const pesos = gas.leer_('produccion', 'Partidas').filter((p) => p.dr === dr3 && !gas.siNo_(p.archivado)).map((p) => gas.num_(p.peso));
+assert.ok(pesos.length === r.datos.partidas.length && Math.abs(pesos[0] - pesos[pesos.length - 1]) < 0.01);
+ok('con solo la lista de ejecución se guardan las partidas (sin importes, todas pesan lo mismo)');
 // Informe de la semana
 const inf = gas.llamar({}, 'informeSemana', {});
 assert.ok(inf.ok, JSON.stringify(inf));
