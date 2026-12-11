@@ -75,6 +75,13 @@ async function preparar(pagina, enlace) {
   comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,compra,agenda,personal', 'Edson (etapa 1) tiene Inicio, Nueva compra, Agenda del equipo y Mis días y nóminas');
   comprobar((await pe.$$eval('.bt-inicio', (b) => b.map((x) => x.id))).join() === 'bi-fichar,bi-compra,bi-revisar,bi-agenda', 'Inicio del Edson: Fichar, Nueva compra, Revisar partes y Agenda, en botones grandes');
   await pe.screenshot({ path: path.join(SALIDA, '0-edson-inicio.png'), fullPage: true });
+  await pe.click('#bi-revisar');
+  await pe.waitForSelector('#rev-vacio');
+  await pe.waitForFunction(() => !/Buscando/.test(document.getElementById('rev-vacio').textContent), null, { timeout: 15000 });
+  comprobar(!(await pe.$('#f-compra')), '«Revisar partes» abre solo lo que hay que revisar, sin el formulario de Nueva compra');
+  await pe.screenshot({ path: path.join(SALIDA, '0-edson-revisar.png'), fullPage: true });
+  await pe.click('#pestanas button[data-p="inicio"]');
+  await pe.waitForSelector('#bi-compra');
   await pe.click('#bi-compra');
   await pe.waitForSelector('#f-compra');
   comprobar(!/€/.test(await pe.innerText('body')), 'no aparece ningún euro en su pantalla');
