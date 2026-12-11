@@ -72,7 +72,7 @@ async function preparar(pagina, enlace) {
   await pe.fill('#pin', pinEdson);
   await pe.click('#b-pin');
   await pe.waitForSelector('#bi-fichar');
-  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,compra,agenda,personal', 'Edson (etapa 1) tiene Inicio, Nueva compra, Agenda del equipo y Mis días y nóminas');
+  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,compra,revisarPartes,agenda,personal', 'Edson (etapa 1) tiene Inicio, Nueva compra, Revisar partes, Agenda del equipo y Mis días y nóminas');
   comprobar((await pe.$$eval('.bt-inicio', (b) => b.map((x) => x.id))).join() === 'bi-fichar,bi-compra,bi-revisar,bi-agenda', 'Inicio del Edson: Fichar, Nueva compra, Revisar partes y Agenda, en botones grandes');
   await pe.screenshot({ path: path.join(SALIDA, '0-edson-inicio.png'), fullPage: true });
   await pe.click('#bi-revisar');

@@ -100,7 +100,7 @@ const sesion = r.datos.s;
 r = gas.llamar({ s: sesion }, 'inicio', {});
 assert.ok(r.ok);
 assert.strictEqual(r.datos.usuario.rol, 'PRODUCCION');
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'agenda', 'personal']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'revisarPartes', 'agenda', 'personal']);
 assert.strictEqual(r.datos.obras.length, 4);
 assert.ok(!JSON.stringify(r.datos).match(/presupuesto|48500|coste/i));
 ok('Edson entra con su PIN, solo ve Compras y las obras SIN euros');

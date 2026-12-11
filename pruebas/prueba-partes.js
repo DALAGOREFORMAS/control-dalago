@@ -57,11 +57,11 @@ ok('pide 5 días de vacaciones (laborables) y los ve como Pendiente');
 console.log('Edson: equipo');
 const se = entrar('U03');
 r = gas.llamar(se, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'agenda', 'personal']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'revisarPartes', 'agenda', 'personal']);
 const cfg = gas.leer_('admin', 'Config');
 gas.actualizarFila_('admin', 'Config', gas.leer_('admin', 'Config').find((x) => x.clave === 'Etapa del Edson')._fila, { valor: '2' });
 r = gas.llamar(se, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'agenda', 'equipo', 'parte', 'personal']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'revisarPartes', 'agenda', 'equipo', 'parte', 'personal']);
 ok('el Edson va paso a paso: etapa 1 solo compras; con "Etapa del Edson" = 2 ve también equipo y su parte');
 // Parte de AYER de Daverson con fichaje 07:30–18:00 (10,5 h; sin pausas fijas en Config): cuentan 8 h hasta que el Edson apruebe las extra
 const ayerX = gas.sumarDias_(hoy, -1);
@@ -94,7 +94,7 @@ ok('el Edson ve quién ha enviado parte y las horas por obra; aprueba días, per
 const filaEtapa = gas.leer_('admin', 'Config').find((x) => x.clave === 'Etapa del Edson');
 gas.actualizarFila_('admin', 'Config', filaEtapa._fila, { valor: '3' });
 r = gas.llamar(se, 'inicio', {});
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'agenda', 'equipo', 'parte', 'obras', 'personal']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['compra', 'revisarPartes', 'agenda', 'equipo', 'parte', 'obras', 'personal']);
 r = gas.llamar(se, 'obras', {});
 assert.ok(r.ok, JSON.stringify(r));
 const ob = r.datos.obras.find((x) => x.dr === dr);
