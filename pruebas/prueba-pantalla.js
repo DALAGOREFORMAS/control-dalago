@@ -186,6 +186,19 @@ async function preparar(pagina, enlace) {
   await pi.waitForFunction(() => document.querySelectorAll('#contenido table tbody tr').length > 0, null, { timeout: 10000 });
   comprobar(true, 'la Isa apunta un cobro y aparece en "Cobrado en los últimos 30 días"');
 
+  // 0.9.48: nóminas y pagas extra
+  await pi.waitForTimeout(1500);
+  await pi.waitForSelector('#lista-sue p, #lista-sue h3');
+  await pi.click('#b-sue-nuevo');
+  await pi.selectOption('#f-sue select[name=usuario]', { index: 1 });
+  await pi.selectOption('#f-sue select[name=tipo]', 'Paga extra');
+  await pi.fill('#f-sue input[name=importe]', '1.200,00');
+  await pi.fill('#f-sue input[name=coste]', '1.650,00');
+  await pi.click('#f-sue button[type=submit]');
+  await pi.waitForSelector('#lista-sue .b-sue-pag');
+  comprobar(/Paga extra de/.test(await pi.textContent('#lista-sue')) && /1\.200,00/.test(await pi.textContent('#lista-sue')), 'la Isa apunta una paga extra y sale en «Nóminas y pagas extra»');
+  await pi.screenshot({ path: path.join(SALIDA, '8b-isa-nominas.png'), fullPage: true });
+
   await pi.click('#b-nuevo-fijo');
   await pi.fill('#f-nuevo-fijo input[name=entidad]', 'Volkswagen Financial');
   await pi.fill('#f-nuevo-fijo input[name=concepto]', 'Furgoneta Transporter');

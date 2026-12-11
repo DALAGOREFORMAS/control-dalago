@@ -555,11 +555,12 @@ function pCobros(c) {
         (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
         '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
         (x.impuesto ? '<p class="muted">Se marca como pagado en la tarjeta «Impuestos», más abajo.</p>' :
+         x.sueldo ? '<p class="muted">Se marca como pagada en la tarjeta «Nóminas y pagas extra», más abajo.</p>' :
          x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
         '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
         botonesCorregir('pago', soyAdmin)) + '</div>';
     };
-    var grupos = ['Proveedores y materiales', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'];
+    var grupos = ['Proveedores y materiales', 'Nóminas y pagas extra', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'];
     html += '<div class="tarjeta"><div class="fila"><h2>Pagos</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
       '<div id="f-nuevo-pago" class="oculto"></div>' +
       (f.pagos.length ? grupos.map(function (g) {
@@ -574,6 +575,12 @@ function pCobros(c) {
       '<button class="btn peq sec" id="b-imp-cal" type="button">Crear calendario 12 meses</button></span></div>' +
       '<p class="muted">IVA, retenciones y Sociedades. Pide el importe a la gestoría (AMS) y escríbelo: entra solo en la caja y en los pagos. Los atrasados y negociados salen primero, como prioridad.</p>' +
       '<div id="f-imp" class="oculto"></div><div id="lista-imp"><span class="girando oscuro"></span></div></div>';
+
+    // 0.9.48: Nóminas y pagas extra
+    html += '<div class="tarjeta" id="t-sueldos"><div class="fila"><h2>Nóminas y pagas extra</h2><span><button class="btn peq sec" id="b-sue-nuevo" type="button">+ Nómina o paga extra</button> ' +
+      '<button class="btn peq sec" id="b-sue-rep" type="button">Prever los próximos 6 meses</button></span></div>' +
+      '<p class="muted">Lo que hay que pagar a cada persona. Apunta una vez la nómina de cada uno y pulsa «Prever los próximos 6 meses»: la app la repite mes a mes como <strong>previsión</strong> (sale en la caja). Cuando llegue el PDF de AMS, pulsa «✎ Poner importe real» en cada una. Neto = lo que se le paga; coste para la empresa = bruto + Seguridad Social de la empresa (opcional).</p>' +
+      '<div id="f-sue" class="oculto"></div><div id="lista-sue"><span class="girando oscuro"></span></div></div>';
 
     // Deudas y pagos fijos
     var fijos = f.fijos || [];
@@ -672,6 +679,111 @@ function pCobros(c) {
         });
       }).catch(function (e) { $('lista-imp').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
     };
+    var cargarSue = function () {
+      api('sueldos').then(function (r) {
+        var mesTxt = function (m) { return m.slice(5, 7) + '/' + m.slice(0, 4); };
+        var fila = function (x) {
+          return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.nombre) + ' · ' + esc(x.tipo) + ' de ' + esc(x.mesTexto) + (x.real ? '' : ' <span class="etiqueta" style="background:#FFF4DB;color:#8A5A00">Previsión</span>') + '</strong>' +
+            (x.pagado ? '<span class="etiqueta">Pagada ' + esc(x.fechaPago) + '</span>' : x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencida ' + esc(x.vence) + '</span>' : '<span class="etiqueta pend">Pagar el ' + esc(x.vence) + '</span>') + '</div>' +
+            '<div>Neto <strong>' + eur(x.importe) + '</strong>' + (x.coste !== null ? ' · coste empresa ' + eur(x.coste) : ' · <span class="muted">sin coste empresa</span>') + '</div>' +
+            (x.notas ? '<div class="muted">' + esc(x.notas) + '</div>' : '') +
+            (x.pagado ? '' : '<div style="margin-top:.4rem"><button class="btn peq b-sue-pag" type="button">Pagada</button> <button class="btn peq ' + (x.real ? 'sec' : '') + ' b-sue-cor" type="button">' + (x.real ? '✎ Corregir' : '✎ Poner importe real') + '</button> <button class="btn peq sec b-sue-anu" type="button">Anular (error)</button></div><div class="f-sue-cor"></div>') + '</div>';
+        };
+        var pend = r.pendientes, porMes = {};
+        pend.forEach(function (x) { (porMes[x.mes] = porMes[x.mes] || []).push(x); });
+        var html2 = Object.keys(porMes).sort().map(function (m) {
+          var l = porMes[m], tot = l.reduce(function (t, x) { return t + x.importe; }, 0);
+          return '<h3 style="margin:1rem 0 .3rem">' + esc(mesTxt(m)) + ' <span class="muted" style="font-weight:400">· ' + l.length + ' · ' + eur(tot) + '</span>' +
+            (l.length > 1 ? ' <button class="btn peq sec b-sue-todas" type="button" data-mes="' + esc(m) + '">Todas pagadas</button>' : '') + '</h3>' + l.map(fila).join('');
+        }).join('') || '<p class="txt-verde">✓ No hay nóminas pendientes de pagar.</p>';
+        var conDatos = r.resumen.filter(function (x) { return x.apuntes; });
+        html2 += conDatos.length ? '<h3 style="margin:1.2rem 0 .3rem">Lo que cuesta el personal</h3><div class="tabla-scroll"><table><thead><tr><th>Mes</th><th class="num">Apuntes</th><th class="num">Neto pagado o a pagar</th><th class="num">Coste para la empresa</th><th class="num">Falta pagar</th><th class="num">Previsiones</th></tr></thead><tbody>' +
+          conDatos.map(function (x) { return '<tr><td>' + esc(x.texto) + '</td><td class="num">' + x.apuntes + '</td><td class="num">' + eur(x.neto) + '</td><td class="num">' + (x.coste ? eur(x.coste) : '—') + (x.sinCoste ? ' <span class="muted">(' + x.sinCoste + ' sin coste)</span>' : '') + '</td><td class="num">' + eur(x.pendiente) + '</td><td class="num">' + (x.previstas || '—') + '</td></tr>'; }).join('') +
+          '</tbody></table></div>' : '';
+        html2 += r.pagados.length ? '<details style="margin-top:.6rem"><summary>Pagadas (últimos 3 meses) · ' + r.pagados.length + '</summary>' + r.pagados.map(fila).join('') + '</details>' : '';
+        $('lista-sue').innerHTML = html2;
+        estado.sueldos = r;
+        Array.prototype.forEach.call($('lista-sue').querySelectorAll('.b-sue-pag'), function (b) {
+          b.onclick = function () {
+            var id = b.closest('.item').dataset.id;
+            if (!confirm('¿Ya se ha pagado esta nómina?')) return;
+            b.disabled = true;
+            api('pagarSueldo', { id: id }).then(function () { toast('Marcada como pagada'); abrir('cobros'); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+          };
+        });
+        Array.prototype.forEach.call($('lista-sue').querySelectorAll('.b-sue-todas'), function (b) {
+          b.onclick = function () {
+            var ids = (porMes[b.dataset.mes] || []).map(function (x) { return x.id; });
+            if (!confirm('¿Marcar como pagadas las ' + ids.length + ' nóminas de ' + mesTxt(b.dataset.mes) + '?')) return;
+            b.disabled = true;
+            api('pagarSueldo', { ids: ids }).then(function (x) { toast(x.pagados + ' marcadas como pagadas'); abrir('cobros'); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+          };
+        });
+        Array.prototype.forEach.call($('lista-sue').querySelectorAll('.b-sue-anu'), function (b) {
+          b.onclick = function () {
+            var id = b.closest('.item').dataset.id;
+            var motivo = prompt('¿Por qué se anula? Es obligatorio (ej.: apuntada dos veces). No se borra: queda archivada con el motivo' + (soyAdmin ? '.' : ' y Fernando lo verá para aprobarlo.'));
+            if (motivo === null) return;
+            if (motivo.trim().length < 3) return toast('Escribe el motivo.');
+            b.disabled = true;
+            api('anularSueldo', { id: id, motivo: motivo }).then(function () { toast('Anulada'); abrir('cobros'); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+          };
+        });
+        Array.prototype.forEach.call($('lista-sue').querySelectorAll('.b-sue-cor'), function (b) {
+          b.onclick = function () {
+            var it = b.closest('.item'), x = pend.filter(function (y) { return y.id === it.dataset.id; })[0]; if (!x) return;
+            var box = it.querySelector('.f-sue-cor');
+            box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" autocomplete="off">' +
+              '<div class="dos"><div><label class="campo">Neto a pagar (€)</label><input name="importe" inputmode="decimal" value="' + esc(eur(x.importe).replace(/\s?€$/, '')) + '"></div>' +
+              '<div><label class="campo">Coste para la empresa (€) <span class="muted">(opcional)</span></label><input name="coste" inputmode="decimal" value="' + (x.coste !== null ? esc(eur(x.coste).replace(/\s?€$/, '')) : '') + '"></div></div>' +
+              '<label class="campo">Fecha de pago</label><input name="vence" type="date" value="' + esc(x.iso) + '">' +
+              (soyAdmin || !x.real ? '' : '<p class="muted">Ya estaba confirmada: Fernando verá el cambio en ámbar para aprobarlo.</p>') +
+              '<button class="btn" type="submit" style="margin-top:.6rem">Guardar</button></form>';
+            var fm = box.querySelector('form');
+            fm.onsubmit = function (ev) {
+              ev.preventDefault(); var bt = fm.querySelector('button'); bt.disabled = true;
+              api('guardarSueldo', { id: x.id, importe: fm.importe.value, coste: fm.coste.value, vence: fm.vence.value })
+                .then(function () { toast(x.real ? 'Corregida' : 'Importe real guardado'); abrir('cobros'); }).catch(function (e) { bt.disabled = false; toast(e.mensaje || 'Error'); });
+            };
+          };
+        });
+      }).catch(function (e) { $('lista-sue').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
+    };
+    var mesOpciones = function (sel) {
+      var hoy = hoyISO(), y = Number(hoy.slice(0, 4)), m = Number(hoy.slice(5, 7)) + 1, out = [];
+      if (m === 13) { m = 1; y++; }
+      for (var i = 0; i < 6; i++) { var v = y + '-' + ('0' + m).slice(-2); out.push('<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + ('0' + m).slice(-2) + '/' + y + '</option>'); m--; if (m === 0) { m = 12; y--; } }
+      return out.join('');
+    };
+    $('b-sue-nuevo').onclick = function () {
+      var r = estado.sueldos; if (!r) return;
+      var box = $('f-sue'); box.classList.remove('oculto');
+      box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" autocomplete="off">' +
+        '<div class="dos"><div><label class="campo">Persona</label><select name="usuario"><option value="">— Elige —</option>' + r.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label class="campo">Qué es</label><select name="tipo">' + r.tipos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+        '<div class="dos"><div><label class="campo">Mes</label><select name="mes">' + mesOpciones(r.mesHoy) + '</select></div>' +
+        '<div><label class="campo">Fecha de pago <span class="muted">(vacío = último día del mes)</span></label><input name="vence" type="date"></div></div>' +
+        '<div class="dos"><div><label class="campo">Neto a pagar (€)</label><input name="importe" inputmode="decimal" placeholder="Ej.: 1.450,00"></div>' +
+        '<div><label class="campo">Coste para la empresa (€) <span class="muted">(opcional)</span></label><input name="coste" inputmode="decimal" placeholder="Ej.: 2.150,00"></div></div>' +
+        '<label class="campo">Notas <span class="muted">(opcional)</span></label><input name="notas" maxlength="200">' +
+        '<button class="btn" type="submit" style="margin-top:.6rem">Guardar</button> <button class="btn sec" type="button" id="sue-cancel">Cancelar</button></form>';
+      $('sue-cancel').onclick = function () { box.innerHTML = ''; box.classList.add('oculto'); };
+      var fm = box.querySelector('form');
+      fm.onsubmit = function (ev) {
+        ev.preventDefault(); var bt = fm.querySelector('button'); bt.disabled = true;
+        api('guardarSueldo', { usuario: fm.usuario.value, tipo: fm.tipo.value, mes: fm.mes.value, vence: fm.vence.value, importe: fm.importe.value, coste: fm.coste.value, notas: fm.notas.value })
+          .then(function () { toast('Guardada'); fm.importe.value = ''; fm.coste.value = ''; fm.notas.value = ''; fm.usuario.value = ''; bt.disabled = false; cargarSue(); })
+          .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    $('b-sue-rep').onclick = function () {
+      if (!confirm('Se repite la última nómina de cada persona en los meses que falten hasta dentro de 6 meses (como previsión). ¿Seguimos?')) return;
+      api('preverSueldos', { meses: 6 }).then(function (x) {
+        toast(x.creadas + ' previsión(es) creadas' + (x.yaEstaban ? ' · ' + x.yaEstaban + ' ya estaban' : '')); cargarSue();
+      }).catch(function (e) { toast(e.mensaje || 'Error'); });
+    };
+    cargarSue();
     function formFijo(x, dondeItem) {
       x = x || { tipo: 'Deuda', cadaMeses: 1 };
       var box = $('f-nuevo-fijo');

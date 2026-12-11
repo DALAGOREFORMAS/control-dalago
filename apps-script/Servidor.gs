@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -228,6 +228,12 @@ var ESQUEMA = {
         ['vence', 'Último día para pagar', 'f'], ['importe', 'Importe (€)', 'e'], ['pagado', 'Pagado', 's'],
         ['fechaPago', 'Fecha de pago', 'f'], ['notas', 'Notas', 't'], ['archivado', 'Archivado', 's']
       ],
+      // 0.9.48: nóminas y pagas extra a pagar (lo que sale del banco). Los PDF de cada persona siguen en Administración › Nóminas.
+      Sueldos: [
+        ['id', 'ID', 't'], ['mes', 'Mes (aaaa-mm)', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['tipo', 'Tipo', 't'],
+        ['importe', 'Importe a pagar, neto (€)', 'e'], ['coste', 'Coste para la empresa (€)', 'e'], ['vence', 'Fecha de pago', 'f'],
+        ['real', 'Importe confirmado con AMS', 's'], ['pagado', 'Pagado', 's'], ['fechaPago', 'Pagado el', 'f'], ['notas', 'Notas', 't'], ['archivado', 'Archivado', 's']
+      ],
       'Deudas y fijos': [
         ['id', 'ID', 't'], ['tipo', 'Tipo', 't'], ['entidad', 'Con quién', 't'],
         ['concepto', 'Concepto', 't'], ['cuota', 'Cuota (€)', 'e'], ['cadaMeses', 'Cada cuántos meses', 'n'],
@@ -242,7 +248,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -296,7 +302,12 @@ var ACCIONES = {
   nuevoCobro:    { roles: ['FINANCIERO'] },
   nuevoPago:     { roles: ['FINANCIERO'] },
   anularMovimiento: { roles: [] },   // solo Fernando: la Isa le avisa
-  anularImpuesto: { roles: ['FINANCIERO'] },   // 0.9.47: la Isa o Fernando, siempre con motivo; lo de la Isa le sale a Fernando para aprobar
+  anularImpuesto: { roles: ['FINANCIERO'] },
+  sueldos:       { roles: ['FINANCIERO'] },   // 0.9.48: nóminas y pagas extra (la Isa y Fernando; nadie más ve sueldos)
+  guardarSueldo: { roles: ['FINANCIERO'] },
+  pagarSueldo:   { roles: ['FINANCIERO'] },
+  preverSueldos: { roles: ['FINANCIERO'] },
+  anularSueldo:  { roles: ['FINANCIERO'] },   // 0.9.47: la Isa o Fernando, siempre con motivo; lo de la Isa le sale a Fernando para aprobar
   editarMovimiento: { roles: ['FINANCIERO'] },   // la Isa corrige; Fernando lo ve en otro color y lo aprueba
   aprobarCambio: { roles: [] },
   saldos:        { roles: ['FINANCIERO'] },
@@ -387,7 +398,7 @@ function llamar(ctx, accion, datos) {
       ponerImporte: accPonerImporte_, corregirCompra: accCorregirCompra_, panel: accPanel_, usuarios: accUsuarios_,
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
-      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, anularImpuesto: accAnularImpuesto_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
+      pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, anularImpuesto: accAnularImpuesto_, sueldos: accSueldos_, guardarSueldo: accGuardarSueldo_, pagarSueldo: accPagarSueldo_, preverSueldos: accPreverSueldos_, anularSueldo: accAnularSueldo_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
@@ -808,6 +819,12 @@ function accFinanzas_() {
       concepto: (x.modelo && !esSS ? 'Modelo ' + x.modelo + ' · ' : '') + x.concepto + (x.periodo ? ' · ' + x.periodo : ''),
       importe: x.importe, vence: x.vence, iso: x.iso, vencido: x.iso < hoy, en7: true, ejemplo: false });
   });
+  // 0.9.48: nóminas y pagas extra pendientes (todas, como las facturas)
+  sueldosPendientes_().forEach(function (x) {
+    if (!x.iso || x.iso > en7) return;   // las de más adelante (previsión) están en su tarjeta y en la caja
+    pagos.push({ id: '', fijo: true, sueldo: true, grupo: 'Nóminas y pagas extra', dr: '', proveedor: x.nombre, concepto: x.tipo + ' de ' + mesTexto_(x.mes) + (x.real ? '' : ' (previsión)'),
+      importe: x.importe, vence: x.vence, iso: x.iso, vencido: !!(x.iso && x.iso < hoy), en7: !!(x.iso && x.iso <= en7), ejemplo: false });
+  });
   pagos.sort(function (a, b) { return (a.iso || '9') < (b.iso || '9') ? -1 : 1; });
   var porRevisar = leer_('produccion', 'Compras').filter(function (c) { return !siNo_(c.archivado) && c.estado !== 'Revisada'; }).length;
 
@@ -1069,6 +1086,176 @@ function accAnularImpuesto_(u, d) {
     if (u.rol !== 'ADMIN') registrarCambio_(u, 'Impuestos', x.id,
       ['Pendiente: ' + x.concepto + (x.periodo ? ' · ' + x.periodo : '') + ' · ' + fmtEuro_(x.importe)], ['ANULADO. Motivo: ' + motivo]);
     registrar_(u.id, 'Impuesto anulado', x.id);
+    return { id: x.id };
+  } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* NÓMINAS Y PAGAS EXTRA (0.9.48): lo que hay que pagar a cada persona */
+/* cada mes. La Isa lo apunta con el PDF de AMS; sale en Pagos y en la */
+/* caja. Lo que la Isa corrige o anula lo aprueba Fernando (Cambios).  */
+/* ------------------------------------------------------------------ */
+var TIPOS_SUELDO = ['Nómina', 'Paga extra', 'Finiquito', 'Otro'];
+
+function mesValido_(m) {
+  m = String(m || '');
+  var x = m.match(/^(\d{4})-(\d{2})$/);
+  if (!x || Number(x[2]) < 1 || Number(x[2]) > 12) throw errorUsuario_('DATOS', 'Elige el mes.');
+  return m;
+}
+function finDeMes_(mes) {
+  var y = Number(mes.slice(0, 4)), m = Number(mes.slice(5, 7));
+  return iso_(new Date(y, m, 0, 12));
+}
+function mesTexto_(mes) { return String(mes || '').slice(5, 7) + '/' + String(mes || '').slice(0, 4); }
+function mesAnterior_(mes) {
+  var y = Number(mes.slice(0, 4)), m = Number(mes.slice(5, 7)) - 1;
+  if (m === 0) { m = 12; y--; }
+  return y + '-' + ('0' + m).slice(-2);
+}
+function sueldosActivos_() {
+  return leer_('financiero', 'Sueldos').filter(function (x) { return x.id && !siNo_(x.archivado); }).map(function (x) {
+    var mes = String(x.mes || '');
+    if (esFecha_(x.mes)) mes = Utilities.formatDate(x.mes, ZONA, 'yyyy-MM');
+    return { id: x.id, mes: mes, usuario: String(x.usuario || ''), nombre: x.nombre || '', tipo: x.tipo || 'Nómina',
+      importe: num_(x.importe), coste: x.coste === '' || x.coste === null ? null : num_(x.coste),
+      iso: iso_(x.vence), vence: fmtFecha_(x.vence), real: siNo_(x.real), pagado: siNo_(x.pagado), fechaPago: fmtFecha_(x.fechaPago), notas: x.notas || '', _fila: x._fila };
+  });
+}
+/** Pendientes de pagar (para Pagos, la caja y el panel). */
+function sueldosPendientes_() {
+  return sueldosActivos_().filter(function (x) { return !x.pagado && x.importe > 0; });
+}
+
+function accSueldos_(u, d) {
+  var hoy = iso_(new Date()), mesHoy = hoy.slice(0, 7);
+  var gente = usuarios_().filter(function (x) { return x.activo && x.rol !== 'ADMIN'; }).map(function (x) { return { id: x.id, nombre: x.nombre }; });
+  var todos = sueldosActivos_();
+  // Resumen de los últimos 6 meses: lo que se paga (neto) y lo que cuesta a la empresa
+  var meses = [], m = mesHoy;
+  for (var i = 0; i < 6; i++) { meses.push(m); m = mesAnterior_(m); }
+  var futuros = todos.map(function (x) { return x.mes; }).filter(function (mm, k, a) { return mm > mesHoy && a.indexOf(mm) === k; }).sort().reverse();
+  var mesesResumen = futuros.concat(meses);
+  var resumen = mesesResumen.map(function (mm) {
+    var l = todos.filter(function (x) { return x.mes === mm; });
+    var r2 = function (v) { return Math.round(v * 100) / 100; };
+    return { mes: mm, texto: mesTexto_(mm), apuntes: l.length,
+      neto: r2(l.reduce(function (t, x) { return t + x.importe; }, 0)),
+      coste: r2(l.reduce(function (t, x) { return t + (x.coste === null ? 0 : x.coste); }, 0)),
+      sinCoste: l.filter(function (x) { return x.coste === null; }).length,
+      previstas: l.filter(function (x) { return !x.real; }).length,
+      pendiente: r2(l.filter(function (x) { return !x.pagado; }).reduce(function (t, x) { return t + x.importe; }, 0)) };
+  });
+  var limpio = function (x) { var y = {}; Object.keys(x).forEach(function (k) { if (k !== '_fila') y[k] = x[k]; }); y.mesTexto = mesTexto_(x.mes); y.vencido = !x.pagado && !!x.iso && x.iso < hoy; return y; };
+  return {
+    personas: gente, tipos: TIPOS_SUELDO, mesHoy: mesHoy, resumen: resumen,
+    pendientes: todos.filter(function (x) { return !x.pagado; }).sort(function (a, b) { return a.iso < b.iso ? -1 : 1; }).map(limpio),
+    pagados: todos.filter(function (x) { return x.pagado && x.mes >= meses[2]; }).sort(function (a, b) { return a.mes < b.mes ? 1 : -1; }).map(limpio)
+  };
+}
+
+/** Apuntar una nómina o paga extra nueva, o corregir una pendiente (con id). */
+function accGuardarSueldo_(u, d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var importe = Math.round(num_(d.importe) * 100) / 100;
+    if (!(importe > 0 && importe < 1000000)) throw errorUsuario_('DATOS', 'Escribe el importe a pagar (neto, el que sale en la nómina).');
+    var coste = d.coste === undefined || d.coste === null || String(d.coste).trim() === '' ? '' : Math.round(num_(d.coste) * 100) / 100;
+    if (coste !== '' && !(coste >= importe && coste < 1000000)) throw errorUsuario_('DATOS', 'El coste para la empresa tiene que ser igual o mayor que el neto (o déjalo vacío).');
+    if (d.id) {
+      var x = buscarPorId_('financiero', 'Sueldos', texto_(d.id, 20));
+      if (siNo_(x.archivado) || siNo_(x.pagado)) throw errorUsuario_('DATOS', 'Ya está pagada o anulada: no se puede cambiar.');
+      var vence2 = d.vence ? parseISO_(d.vence) : x.vence;
+      if (!vence2) throw errorUsuario_('DATOS', 'Pon la fecha de pago.');
+      var antes = [fmtEuro_(x.importe), x.coste === '' ? 'sin coste' : fmtEuro_(x.coste), fmtFecha_(x.vence)];
+      var despues = [fmtEuro_(importe), coste === '' ? 'sin coste' : fmtEuro_(coste), fmtFecha_(vence2)];
+      // Poner el importe real a una previsión es el trabajo normal de la Isa; cambiar uno ya confirmado lo aprueba Fernando.
+      if (u.rol !== 'ADMIN' && siNo_(x.real)) registrarCambio_(u, 'Nóminas', x.id, antes, despues);
+      actualizarFila_('financiero', 'Sueldos', x._fila, { importe: importe, coste: coste, vence: vence2, real: 'Sí',
+        notas: texto_((x.notas ? x.notas + ' | ' : '') + (siNo_(x.real) ? 'Corregido' : 'Importe real puesto') + ' el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ' (antes: ' + antes.join(', ') + ')', 600) });
+      registrar_(u.id, 'Nómina corregida', x.id);
+      return { id: x.id };
+    }
+    var mes = mesValido_(d.mes);
+    var p = usuarios_().filter(function (y) { return y.id === String(d.usuario || '') && y.activo && y.rol !== 'ADMIN'; })[0];
+    if (!p) throw errorUsuario_('DATOS', 'Elige la persona.');
+    var tipo = TIPOS_SUELDO.indexOf(d.tipo) !== -1 ? d.tipo : '';
+    if (!tipo) throw errorUsuario_('DATOS', 'Elige si es nómina, paga extra, finiquito u otro.');
+    if (tipo !== 'Otro' && sueldosActivos_().some(function (y) { return y.usuario === p.id && y.mes === mes && y.tipo === tipo; }))
+      throw errorUsuario_('DATOS', p.nombre + ' ya tiene ' + tipo.toLowerCase() + ' de ' + mesTexto_(mes) + '. Si está mal, corrígela en la lista.');
+    var vence = d.vence ? parseISO_(d.vence) : parseISO_(finDeMes_(mes));
+    if (!vence) throw errorUsuario_('DATOS', 'Pon la fecha de pago.');
+    var id = 'SU-' + ('0000' + hoja_('financiero', 'Sueldos').getLastRow()).slice(-5);
+    anadir_('financiero', 'Sueldos', { id: id, mes: mes, usuario: p.id, nombre: p.nombre, tipo: tipo, importe: importe, coste: coste,
+      vence: vence, real: d.prevision ? 'No' : 'Sí', pagado: 'No', fechaPago: '', notas: texto_(d.notas || '', 200), archivado: 'No' });
+    registrar_(u.id, 'Nómina apuntada', id + ' · ' + mes);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+
+function accPagarSueldo_(u, d) {
+  var fecha = d.fecha ? parseISO_(d.fecha) : parseISO_(iso_(new Date()));
+  if (!fecha || fecha.getTime() > Date.now() + 86400000) throw errorUsuario_('DATOS', 'La fecha del pago no es correcta.');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ids = d.ids && d.ids.length ? d.ids.slice(0, 60) : [d.id];
+    var hechos = 0;
+    ids.forEach(function (id) {
+      var x = buscarPorId_('financiero', 'Sueldos', texto_(id, 20));
+      if (siNo_(x.archivado) || siNo_(x.pagado)) return;
+      actualizarFila_('financiero', 'Sueldos', x._fila, { pagado: 'Sí', fechaPago: fecha });
+      hechos++;
+    });
+    registrar_(u.id, 'Nóminas pagadas', String(hechos));
+    return { pagados: hechos };
+  } finally { lock.releaseLock(); }
+}
+
+/** Previsión: para cada persona, la última nómina apuntada se repite en los próximos meses (hasta 6 desde este).
+ *  Salen como «Previsión» en los pagos y la caja; cuando llega el PDF de AMS, la Isa pone el importe real. */
+function accPreverSueldos_(u, d) {
+  var meses = Math.min(12, Math.max(1, Number(d.meses) || 6));
+  var mesHoy = iso_(new Date()).slice(0, 7), todos = sueldosActivos_();
+  var activos = {}; usuarios_().forEach(function (y) { if (y.activo && y.rol !== 'ADMIN') activos[y.id] = y; });
+  var ultima = {};
+  todos.filter(function (x) { return x.tipo === 'Nómina' && activos[x.usuario]; }).forEach(function (x) {
+    var y = ultima[x.usuario];
+    if (!y || x.mes > y.mes || (x.mes === y.mes && x.real && !y.real)) ultima[x.usuario] = x;
+  });
+  if (!Object.keys(ultima).length) throw errorUsuario_('DATOS', 'Primero apunta la nómina de cada persona de un mes (con el PDF de AMS). Luego la app la repite en los meses siguientes.');
+  var lista = [], m = mesHoy;
+  for (var i = 0; i < meses; i++) { lista.push(m); var yy = Number(m.slice(0, 4)), mm = Number(m.slice(5, 7)) + 1; if (mm === 13) { mm = 1; yy++; } m = yy + '-' + ('0' + mm).slice(-2); }
+  var creadas = 0, yaEstaban = 0;
+  Object.keys(ultima).forEach(function (uid) {
+    var base = ultima[uid];
+    lista.forEach(function (mes) {
+      if (mes <= base.mes) return;
+      if (todos.some(function (y) { return y.usuario === uid && y.mes === mes && y.tipo === 'Nómina'; })) { yaEstaban++; return; }
+      accGuardarSueldo_(u, { usuario: uid, mes: mes, tipo: 'Nómina', importe: base.importe, coste: base.coste === null ? '' : base.coste, prevision: true,
+        notas: 'Previsión (copiada de ' + mesTexto_(base.mes) + ')' });
+      creadas++;
+    });
+  });
+  registrar_(u.id, 'Previsión de nóminas', creadas + ' creadas');
+  return { creadas: creadas, yaEstaban: yaEstaban };
+}
+
+/** Anular una nómina apuntada por error: motivo obligatorio; si lo hace la Isa, Fernando lo aprueba. */
+function accAnularSueldo_(u, d) {
+  var motivo = texto_(d.motivo, 200);
+  if (motivo.length < 3) throw errorUsuario_('DATOS', 'Escribe el motivo (por ejemplo: apuntada dos veces).');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var x = buscarPorId_('financiero', 'Sueldos', texto_(d.id, 20));
+    if (siNo_(x.archivado)) throw errorUsuario_('NO_EXISTE', 'Ya estaba anulada.');
+    if (siNo_(x.pagado)) throw errorUsuario_('DATOS', 'Ya está pagada: no se puede anular.');
+    actualizarFila_('financiero', 'Sueldos', x._fila, { archivado: 'Sí',
+      notas: texto_((x.notas ? x.notas + ' | ' : '') + 'Anulado el ' + fmtFecha_(new Date()) + ' por ' + u.nombre + ': ' + motivo, 600) });
+    if (u.rol !== 'ADMIN') registrarCambio_(u, 'Nóminas', x.id, ['Pendiente: ' + x.tipo + ' de ' + x.nombre + ' · ' + fmtEuro_(x.importe)], ['ANULADA. Motivo: ' + motivo]);
+    registrar_(u.id, 'Nómina anulada', x.id);
     return { id: x.id };
   } finally { lock.releaseLock(); }
 }
@@ -3951,6 +4138,7 @@ function accPanel_() {
   var deudaPendiente = fijos.filter(function (x) { return x.tipo === 'Deuda'; }).reduce(function (t, x) { return t + x.pendiente; }, 0);
   var impuestos = impuestosPendientes_();
   impuestos.forEach(function (x) { if (x.importe) pagosPend.push({ importe: x.importe, fecha: x.iso, proveedor: 'Hacienda (' + x.modelo + ')' }); });
+  sueldosPendientes_().forEach(function (x) { pagosPend.push({ importe: x.importe, fecha: x.iso, proveedor: 'Nóminas' }); });
   var pagos7 = pagosPend.filter(function (p) { return p.fecha && p.fecha <= en7; });
 
   // Vendido en el mes
