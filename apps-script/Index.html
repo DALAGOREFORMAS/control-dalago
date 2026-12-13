@@ -412,6 +412,7 @@ $('b-salir').addEventListener('click', function () {
 
 $('b-actualizar').addEventListener('click', function () {
   if (estado.ocupado) return;
+  estado.panelFresco = true;   // 0.9.50: «Actualizar» recalcula el Panel (si no, sale de la caché)
   api('inicio').then(function (d) { estado.inicio = d; abrir(estado.pantalla); toast('Actualizado'); }).catch(function (e) { if (e.mensaje) toast(e.mensaje); });
 });
 
@@ -2777,9 +2778,11 @@ function pintarInforme(r) {
 }
 
 function pPanel(c) {
-  api('panel').then(function (p) {
+  var fresco = !!estado.panelFresco; estado.panelFresco = false;
+  api('panel', fresco ? { fresco: true } : {}).then(function (p) {
     var pct = p.meta ? Math.min(100, Math.round(p.vendido / p.meta * 100)) : 0;
     var html = '';
+    if (p.calculado) html += '<p class="muted" style="margin:0 0 .4rem">Datos de las ' + esc(p.calculado) + ' · pulsa «Actualizar» para verlos al momento.</p>';
     if (p.hayEjemplos) html += '<div class="aviso ejemplo"><strong>Datos de EJEMPLO</strong> (obras ficticias A–D). Sirven para probar; más adelante los archivaremos.</div>';
     html += '<div class="kpis">' +
       kpi('Bancos hoy', eur0(p.totalBancos), p.bancos.map(function (b) { return esc(b.banco) + ': ' + eur0(b.saldo); }).join(' · ') +

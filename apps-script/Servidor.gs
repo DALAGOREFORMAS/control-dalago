@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -385,6 +385,7 @@ function doGet(e) {
  */
 function llamar(ctx, accion, datos) {
   try {
+    reiniciarMemoria_();
     accion = String(accion || '');
     var def = ACCIONES[accion];
     if (!def) throw errorUsuario_('NO_EXISTE', 'Acción no disponible.');
@@ -411,7 +412,8 @@ function llamar(ctx, accion, datos) {
     comprasSinPartida: accComprasSinPartida_, asignarPartida: accAsignarPartida_, cierres: function () { return { cierres: cierresPorValidar_() }; }, ventas: accVentas_, guardarLead: accGuardarLead_, llamadaHecha: accLlamadaHecha_, descartarLejos: accDescartarLejos_, guardarMaterialPartida: accGuardarMaterialPartida_,
       ganarLead: accGanarLead_, importarLeads: accImportarLeads_, leadsCorreo: function () { return leerLeadsDelCorreo(); }
     }[accion];
-    return { ok: true, datos: fn(u, datos || {}, ctx || {}) };
+    var res = fn(u, datos || {}, ctx || {});
+    return { ok: true, datos: redondear_(res) };
   } catch (err) {
     return respuestaError_(err);
   }
@@ -2155,7 +2157,7 @@ function accEquipo_() {
   var horasObra = {};
   todosPartes.forEach(function (p) { if (!siNo_(p.archivado)) horasObra[p.dr] = (horasObra[p.dr] || 0) + horasDe(p); });
   var obras = obrasActivas_().map(function (o) {
-    return { dr: o.dr, nombre: nombreCortoObra_(o), horasPrev: num_(o.horasPrev), horasReal: horasObra[o.dr] || 0, semana: porObra[o.dr] || 0 };
+    return { dr: o.dr, nombre: nombreCortoObra_(o), horasPrev: num_(o.horasPrev), horasReal: Math.round((horasObra[o.dr] || 0) * 100) / 100, semana: Math.round((porObra[o.dr] || 0) * 100) / 100 };
   });
   var conParte = {}; partes.filter(function (p) { return p.iso === hoy; }).forEach(function (p) { conParte[p.nombre] = true; });
   var operarios = usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO'; }).map(function (x) { return { nombre: x.nombre, hoy: !!conParte[x.nombre] }; });
@@ -2173,7 +2175,7 @@ function accEquipo_() {
   return {
     avisosFormacion: avisosFormacion,
     partes: partes,
-    porPersona: Object.keys(porPersona).map(function (k) { return { nombre: k, horas: porPersona[k] }; }),
+    porPersona: Object.keys(porPersona).map(function (k) { return { nombre: k, horas: Math.round(porPersona[k] * 100) / 100 }; }),
     obras: obras, operarios: operarios, vacaciones: vac,
     semana: fmtFecha_(parseISO_(lunes)) + ' – ' + fmtFecha_(parseISO_(sumarDias_(lunes, 6)))
   };
@@ -4105,8 +4107,62 @@ function activarLeadsDelCorreo() {
   return leerLeadsDelCorreo();
 }
 
-/** Panel de Fernando. */
-function accPanel_() {
+/* ------------------------------------------------------------------ */
+/* 0.9.50: VELOCIDAD                                                    */
+/* ------------------------------------------------------------------ */
+/** Quita el «ruido» de las sumas con decimales (58.559999999999995 → 58.56) antes de mandar los datos a la pantalla. */
+function redondear_(x) {
+  if (typeof x === 'number') return isFinite(x) && x % 1 !== 0 ? Math.round(x * 10000) / 10000 : x;
+  if (Array.isArray(x)) return x.map(redondear_);
+  if (x && typeof x === 'object' && !(x instanceof Date)) { var o = {}; Object.keys(x).forEach(function (k) { o[k] = redondear_(x[k]); }); return o; }
+  return x;
+}
+
+/** El Panel ya calculado se guarda en la caché (en trozos: la caché admite 100 KB por clave) unos minutos. */
+var PANEL_TROZO = 25000, PANEL_SEGUNDOS = 900;
+function guardarPanelCache_(r) {
+  try {
+    var c = CacheService.getScriptCache(), txt = JSON.stringify(r), n = Math.ceil(txt.length / PANEL_TROZO);
+    for (var i = 0; i < n; i++) c.put('PANEL_' + i, txt.substr(i * PANEL_TROZO, PANEL_TROZO), PANEL_SEGUNDOS);
+    c.put('PANEL_N', String(n), PANEL_SEGUNDOS);
+  } catch (e) { /* sin caché: el Panel se calcula cada vez, como antes */ }
+}
+function panelDeCache_() {
+  try {
+    var c = CacheService.getScriptCache(), n = Number(c.get('PANEL_N') || 0);
+    if (!n) return null;
+    var txt = '';
+    for (var i = 0; i < n; i++) { var t = c.get('PANEL_' + i); if (t === null) return null; txt += t; }
+    return JSON.parse(txt);
+  } catch (e) { return null; }
+}
+function invalidarPanel_() { try { CacheService.getScriptCache().remove('PANEL_N'); } catch (e) {} }
+
+/** Activador: cada 10 minutos deja el Panel calculado en la caché. Lo crea la app sola la primera vez que se abre el Panel. */
+function refrescarPanelCache() {
+  reiniciarMemoria_();
+  guardarPanelCache_(redondear_(calcularPanel_()));
+}
+function asegurarActivadorPanel_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ACTIVADOR_PANEL') === '1') return;
+  try {
+    var ya = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'refrescarPanelCache'; });
+    if (!ya) ScriptApp.newTrigger('refrescarPanelCache').timeBased().everyMinutes(10).create();
+    props.setProperty('ACTIVADOR_PANEL', '1');
+  } catch (e) { /* si no se puede crear, el Panel funciona igual, solo que sin precalcular */ }
+}
+
+/** Panel de Fernando: sale de la caché si está; «Actualizar» (fresco) lo recalcula. */
+function accPanel_(u, d) {
+  asegurarActivadorPanel_();
+  if (!(d && d.fresco)) { var c = panelDeCache_(); if (c) return c; }
+  var r = redondear_(calcularPanel_());
+  guardarPanelCache_(r);
+  return r;
+}
+
+function calcularPanel_() {
   var hoy = iso_(new Date());
   var config = config_();
   var obras = leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado); });
@@ -4243,7 +4299,7 @@ function accPanel_() {
   });
 
   return {
-    hoy: fmtFecha_(new Date()),
+    hoy: fmtFecha_(new Date()), calculado: Utilities.formatDate(new Date(), ZONA, 'HH:mm'),
     bancos: bancosHoy, totalBancos: totalBancos, deudaPendiente: Math.round(deudaPendiente * 100) / 100,
     porCobrar: porCobrar, vencido: totalVencido, numVencidos: vencidos.length,
     vendido: vendido, meta: meta,
@@ -4381,6 +4437,16 @@ function subcarpeta_(padre, nombre) {
 /* ================================================================== */
 
 var _libros = {};
+// 0.9.50: cada pestaña se lee UNA vez por llamada y se reutiliza (antes el Panel leía la misma pestaña varias veces).
+// Se vacía al empezar cada llamada y cuando se escribe en esa pestaña.
+var _lecturas = {}, _hojas = {}, _escrito = false;
+function reiniciarMemoria_() { _lecturas = {}; _hojas = {}; _escrito = false; }
+/** Tras escribir: esa pestaña se vuelve a leer y el Panel guardado deja de valer (se recalcula la próxima vez). */
+function apuntarEscritura_(area, nombre) {
+  delete _lecturas[area + '/' + nombre];
+  if (!_escrito) invalidarPanel_();
+  _escrito = true;
+}
 
 function libro_(area) {
   if (_libros[area]) return _libros[area];
@@ -4390,12 +4456,14 @@ function libro_(area) {
 }
 
 function hoja_(area, nombre) {
+  if (_hojas[area + '/' + nombre]) return _hojas[area + '/' + nombre];
   var sh = libro_(area).getSheetByName(nombre);
   if (!sh && CREAR_SI_FALTA.indexOf(area + '/' + nombre) !== -1) {
     sh = libro_(area).insertSheet(nombre);   // pestaña nueva y vacía: no toca nada de lo que ya hay
     prepararHoja_(sh, ESQUEMA[area].hojas[nombre]);
   }
   if (!sh) throw errorUsuario_('ESTRUCTURA', 'Falta la pestaña "' + nombre + '". Fernando: ejecuta Control Dalago → Instalar o reparar.');
+  _hojas[area + '/' + nombre] = sh;
   return sh;
 }
 
@@ -4414,11 +4482,17 @@ function columnas_(area, nombre, sh) {
 
 /** Lee una pestaña y devuelve objetos {clave: valor, _fila: n}. */
 function leer_(area, nombre) {
-  var sh = hoja_(area, nombre);
-  var col = columnas_(area, nombre, sh);
-  var n = sh.getLastRow();
-  if (n < 2) return [];
-  var valores = sh.getRange(2, 1, n - 1, col.ancho).getValues();
+  var clave = area + '/' + nombre, mem = _lecturas[clave];
+  if (!mem) {
+    var sh = hoja_(area, nombre);
+    var col0 = columnas_(area, nombre, sh);
+    var n = sh.getLastRow();
+    mem = _lecturas[clave] = { col: col0, valores: n < 2 ? [] : sh.getRange(2, 1, n - 1, col0.ancho).getValues() };
+  }
+  var col = mem.col;
+  // Cada llamada recibe objetos nuevos (y fechas copiadas): quien los cambie no estropea la lectura guardada
+  var valores = mem.valores.map(function (f) { return f.map(function (v) { return v instanceof Date ? new Date(v.getTime()) : v; }); });
+  if (!valores.length) return [];
   var res = [];
   var tipos = (ESQUEMA[area] && ESQUEMA[area].hojas[nombre]) ? tiposDe_(area, nombre) : {};
   valores.forEach(function (fila, i) {
@@ -4449,6 +4523,7 @@ function anadir_(area, nombre, obj) {
     if (obj[k] !== undefined) fila[col.mapa[k]] = valorParaHoja_(obj[k], tipos[k]);
   });
   sh.getRange(sh.getLastRow() + 1, 1, 1, col.ancho).setValues([fila]);
+  apuntarEscritura_(area, nombre);
 }
 
 function actualizarFila_(area, nombre, numFila, cambios) {
@@ -4459,6 +4534,7 @@ function actualizarFila_(area, nombre, numFila, cambios) {
     if (col.mapa[k] === undefined) return;
     sh.getRange(numFila, col.mapa[k] + 1).setValue(valorParaHoja_(cambios[k], tipos[k]));
   });
+  apuntarEscritura_(area, nombre);
 }
 
 function tiposDe_(area, nombre) {
