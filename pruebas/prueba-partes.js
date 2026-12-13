@@ -84,6 +84,17 @@ r = gas.llamar(se, 'decidirExtra', { usuario: 'U06', iso: ayerX, decision: 'Apro
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(gas.llamar(se, 'equipo', {}).datos.obras.find((o) => o.dr === dr).horasReal, 10.5);
 ok('el Edson ve las horas de más y, si las aprueba, cuentan (el operario no puede aprobarlas)');
+// 0.9.54: las horas extra de la responsable técnica (U02) solo las ve y aprueba Fernando
+['Entrada', 'Salida'].forEach((tipo, i) => gas.anadir_('admin', 'Jornada', { id: 'JR-TT' + tipo, usuario: 'U02', nombre: 'Fabíola', fecha: gas.parseISO_(ayerX), tipo,
+  hora: gas.Utilities.parseDate(ayerX + ' ' + (i ? '19:00' : '08:00'), 'Europe/Madrid', 'yyyy-MM-dd HH:mm'), registradoPor: 'U02', momento: new Date() }));
+assert.ok(!gas.llamar(se, 'horasExtra', {}).datos.dias.some((x) => x.usuario === 'U02'), 'el Edson no debe ver las de la técnica');
+assert.strictEqual(gas.llamar(se, 'decidirExtra', { usuario: 'U02', iso: ayerX, decision: 'Aprobada' }).codigo, 'SIN_PERMISO');
+estado.email = FERNANDO;
+assert.ok(gas.llamar({}, 'horasExtra', {}).datos.dias.some((x) => x.usuario === 'U02'), 'Fernando sí las ve');
+r = gas.llamar({}, 'decidirExtra', { usuario: 'U02', iso: ayerX, decision: 'Aprobada' });
+assert.ok(r.ok, JSON.stringify(r));
+estado.email = '';
+ok('las horas extra de la responsable técnica solo las ve y las aprueba Fernando');
 r = gas.llamar(se, 'decidirVacaciones', { id: idVac, aprobar: true });
 assert.ok(r.ok, JSON.stringify(r));
 assert.strictEqual(gas.llamar(se, 'decidirVacaciones', { id: idVac, aprobar: false }).codigo, 'DATOS');

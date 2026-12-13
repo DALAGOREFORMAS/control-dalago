@@ -337,7 +337,7 @@ function barraJornada() {
     b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton +
       ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button>' +
       (rolCierre() ? ' <button class="btn peq sec" type="button" id="b-cierre">📝 Cierre del día</button>' : '') + '</div>' +
-      (estado.inicio.usuario.rol !== 'PRODUCCION' ? '<div class="aviso-extra">⚠️ Las <strong>horas extra</strong> solo están permitidas con la <strong>aprobación previa del Edson o de Fernando</strong>. Sin ese OK, cuentan como máximo 8 h al día.</div>' : '') +
+      (estado.inicio.usuario.rol !== 'PRODUCCION' ? '<div class="aviso-extra">⚠️ Las <strong>horas extra</strong> solo están permitidas con la <strong>aprobación previa ' + (estado.inicio.usuario.rol === 'TECNICA' ? 'de Fernando' : 'del Edson o de Fernando') + '</strong>. Sin ese OK, cuentan como máximo 8 h al día.</div>' : '') +
       '<div id="f-olvido"></div><div id="f-cierre"></div>';
     $('b-olvido').onclick = function () { formOlvido($('f-olvido'), r.hoy); };
     if ($('b-cierre')) $('b-cierre').onclick = function () { formCierre(false); };
