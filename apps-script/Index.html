@@ -358,6 +358,7 @@ function rolCierre() { var r = estado.inicio && estado.inicio.usuario.rol; retur
 function formCierre(yFichar) {
   var cont = $('f-cierre');
   if (!cont) return;
+  var jb = $('jornada'); if (jb) { jb.style.display = ''; jb.classList.remove('oculto'); }   // en Inicio la barra va escondida: el formulario tiene que verse
   if (cont.innerHTML && !yFichar) { cont.innerHTML = ''; return; }
   cont.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span></div>';
   cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
