@@ -44,9 +44,18 @@ assert.ok(mc.proyectos.some((p) => p.dr === dr));
 // avance de hace 8 días (apuntado directamente)
 gas.anadir_('admin', 'AvanceProyecto', { id: 'AP-T1', fecha: gas.parseISO_(gas.sumarDias_(hoy, -8)), dr, avance: 20, nota: 'planos', usuario: 'U02', nombre: 'Fabíola', momento: new Date(), archivado: 'No' });
 assert.ok(!llamar(fa, 'guardarCierre', { hecho: 'Proyecto de ejecución', pendiente: 'Mediciones', proyectos: [{ dr, avance: '150' }] }).ok);
+const jpg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]).toString('base64');
 r = llamar(fa, 'guardarCierre', { hecho: 'Proyecto de ejecución del baño', pendiente: 'Mediciones', proyectos: [{ dr, avance: '45', nota: 'Planta y alzados' }] });
+assert.ok(!r.ok && /captura/.test(r.mensaje), JSON.stringify(r));
+assert.strictEqual(gas.leer_('admin', 'CierreDia').filter((c) => c.usuario === 'U02').length, 0, 'si falta la captura no se guarda nada');
+assert.ok(!llamar(fa, 'guardarCierre', { hecho: 'Proyecto de ejecución del baño', pendiente: 'Mediciones', proyectos: [{ dr, avance: '45', archivo: Buffer.alloc(300, 1).toString('base64') }] }).ok);
+r = llamar(fa, 'guardarCierre', { hecho: 'Proyecto de ejecución del baño', pendiente: 'Mediciones', proyectos: [{ dr, avance: '45', nota: 'Planta y alzados', archivo: jpg }] });
 assert.ok(r.ok && r.datos.proyectos === 1, JSON.stringify(r));
-ok('la Fabíola apunta el % de cada proyecto en su cierre');
+const apr = gas.leer_('admin', 'AvanceProyecto').find((a) => a.dr === dr && a.usuario === 'U02' && gas.iso_(a.fecha) === hoy);
+assert.ok(apr && /^https?:/.test(apr.archivo), JSON.stringify(apr));
+// el mismo día puede corregir el % sin volver a subir la captura
+assert.ok(llamar(fa, 'guardarCierre', { hecho: 'Proyecto de ejecución del baño', pendiente: 'Mediciones', proyectos: [{ dr, avance: '45', nota: 'Planta y alzados' }] }).ok);
+ok('la Fabíola apunta el % de cada proyecto con una captura o PDF obligatorio (se guarda en la carpeta de la obra)');
 assert.ok(!llamar(isa, 'guardarCierre', { hecho: 'corto', pendiente: 'x' }).ok);
 assert.ok(llamar(isa, 'guardarCierre', { hecho: 'Conciliación de BBVA y cobros', pendiente: 'Pagos de la semana' }).ok);
 assert.ok(!llamar(isa, 'panel', {}).ok);
@@ -60,7 +69,7 @@ assert.ok(p.accion.some((a) => /necesita de ti.*plato de ducha/.test(a.texto)) =
 const rep7 = p.cierres.reparto[0];
 assert.strictEqual(rep7.conDatos, 1); assert.strictEqual(rep7.por[0].horas, 4); assert.strictEqual(rep7.materialDia, 4);
 const pr = p.cierres.proyectos.find((x) => x.dr === dr);
-assert.ok(pr && pr.antes === 20 && pr.ahora === 45, JSON.stringify(pr));
+assert.ok(pr && pr.antes === 20 && pr.ahora === 45 && pr.archivos.length === 1, JSON.stringify(pr));
 ok('Fernando ve los cierres, el reparto del Edson (4 h/día en furgoneta) y el avance de proyectos en 7 días (20 % → 45 %)');
 // Día sin cierre: entrada ayer sin cierre
 gas.anadir_('admin', 'Jornada', { id: 'JR-T1', usuario: 'U04', nombre: 'Isa', fecha: gas.parseISO_(gas.sumarDias_(hoy, -1)), tipo: 'Entrada', hora: new Date(), corrige: '', motivo: '', registradoPor: 'U04', momento: new Date() });

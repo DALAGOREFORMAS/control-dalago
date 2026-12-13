@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -61,7 +61,7 @@ var ESQUEMA = {
       // 0.9.51: avance de cada proyecto de la Fabíola, apuntado en su cierre del día
       AvanceProyecto: [
         ['id', 'ID', 't'], ['fecha', 'Día', 'f'], ['dr', 'Obra o lead (DR)', 't'], ['avance', 'Avance del proyecto (%)', 'n'],
-        ['nota', 'Qué ha avanzado', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['momento', 'Guardado el', 'fh'], ['archivado', 'Archivado', 's']
+        ['nota', 'Qué ha avanzado', 't'], ['archivo', 'Captura o PDF del avance', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['momento', 'Guardado el', 'fh'], ['archivado', 'Archivado', 's']
       ],
       HorasExtra: [
         ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['fecha', 'Día', 'f'],
@@ -3827,7 +3827,7 @@ function accMiCierre_(u) {
     });
     r.proyectos = lista.map(function (x) {
       var hoyAv = av.filter(function (a) { return a.dr === x.dr && iso_(a.fecha) === hoy && a.usuario === u.id; }).pop();
-      return { dr: x.dr, nombre: x.nombre, ultimo: ultimoAvance_(av, x.dr, hoy), hoy: hoyAv ? { avance: num_(hoyAv.avance), nota: hoyAv.nota } : null };
+      return { dr: x.dr, nombre: x.nombre, ultimo: ultimoAvance_(av, x.dr, hoy), hoy: hoyAv ? { avance: num_(hoyAv.avance), nota: hoyAv.nota, archivo: !!hoyAv.archivo } : null };
     });
   }
   return r;
@@ -3846,7 +3846,16 @@ function accGuardarCierre_(u, d) {
       var pdr = texto_(p.dr || '', 30), av = Math.round(num_(p.avance));
       if (!/^DR-\d{4}-\d{3,}$/.test(pdr) || String(p.avance) === '' || p.avance === null || p.avance === undefined) return;
       if (!(av >= 0 && av <= 100)) throw errorUsuario_('DATOS', 'El avance de ' + pdr + ' tiene que ser de 0 a 100 %.');
-      proys.push({ dr: pdr, avance: av, nota: texto_(p.nota || '', 300) });
+      var arch = null;
+      if (p.archivo) {
+        if (typeof p.archivo !== 'string' || p.archivo.length > 14000000) throw errorUsuario_('DATOS', 'El archivo de ' + pdr + ' es demasiado grande (máx. 10 MB).');
+        var by; try { by = Utilities.base64Decode(p.archivo); } catch (e) { throw errorUsuario_('DATOS', 'El archivo de ' + pdr + ' no se ha podido leer.'); }
+        // Solo PDF (%PDF) o JPEG (FF D8): se guarda como archivo y nunca se ejecuta
+        if (by.length > 100 && (by[0] & 255) === 0x25 && (by[1] & 255) === 0x50 && (by[2] & 255) === 0x44 && (by[3] & 255) === 0x46) arch = { bytes: by, tipo: 'application/pdf', ext: 'pdf' };
+        else if (by.length > 100 && (by[0] & 255) === 0xFF && (by[1] & 255) === 0xD8) arch = { bytes: by, tipo: 'image/jpeg', ext: 'jpg' };
+        else throw errorUsuario_('DATOS', 'El archivo de ' + pdr + ' debe ser una captura, una foto o un PDF.');
+      }
+      proys.push({ dr: pdr, avance: av, nota: texto_(p.nota || '', 300), arch: arch });
     });
   }
   var reparto = {};
@@ -3864,6 +3873,13 @@ function accGuardarCierre_(u, d) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    // Antes de guardar nada: cada proyecto con avance hoy necesita su captura o PDF (si no la subió ya hoy)
+    var avPrev = avancesProyecto_();
+    proys.forEach(function (p) {
+      var hoyAv = avPrev.filter(function (a) { return a.dr === p.dr && iso_(a.fecha) === hoy && a.usuario === u.id; }).pop();
+      p.previo = hoyAv || null;
+      if (!p.arch && !(hoyAv && hoyAv.archivo)) throw errorUsuario_('DATOS', 'Adjunta una captura de pantalla o un PDF del avance de ' + p.dr + '.');
+    });
     var ya = cierreDe_(u.id, hoy), id;
     var datos = Object.assign({ hecho: hecho, pendiente: pendiente, bloqueo: bloqueo, dr: dr, enlace: enlace, momento: ahora }, reparto);
     if (ya) { id = ya.id; actualizarFila_('admin', 'CierreDia', ya._fila, datos); }
@@ -3872,12 +3888,17 @@ function accGuardarCierre_(u, d) {
       anadir_('admin', 'CierreDia', Object.assign({ id: id, fecha: parseISO_(hoy), usuario: u.id, nombre: u.nombre, archivado: 'No' }, datos));
     }
     if (proys.length) {
-      var av = avancesProyecto_();
       proys.forEach(function (p) {
-        var hoyAv = av.filter(function (a) { return a.dr === p.dr && iso_(a.fecha) === hoy && a.usuario === u.id; }).pop();
-        if (hoyAv) actualizarFila_('admin', 'AvanceProyecto', hoyAv._fila, { avance: p.avance, nota: p.nota, momento: ahora });
+        var url = p.previo ? p.previo.archivo : '';
+        if (p.arch) {
+          var obra = leer_('ventas', 'Obras').filter(function (o) { return o.dr === p.dr; })[0];
+          var carpeta = obra ? subcarpeta_(carpetaObra_(obra), 'Avance del proyecto')
+            : subcarpeta_(subcarpeta_(DriveApp.getFolderById(prop_('CARPETA_OBRAS')), 'PROYECTOS EN CURSO'), p.dr);
+          url = carpeta.createFile(Utilities.newBlob(p.arch.bytes, p.arch.tipo, p.dr + '_avance-proyecto_' + hoy + '_' + p.avance + 'pc.' + p.arch.ext)).getUrl();
+        }
+        if (p.previo) actualizarFila_('admin', 'AvanceProyecto', p.previo._fila, { avance: p.avance, nota: p.nota, archivo: url, momento: ahora });
         else anadir_('admin', 'AvanceProyecto', { id: 'AP-' + ('0000' + hoja_('admin', 'AvanceProyecto').getLastRow()).slice(-5), fecha: parseISO_(hoy), dr: p.dr,
-          avance: p.avance, nota: p.nota, usuario: u.id, nombre: u.nombre, momento: ahora, archivado: 'No' });
+          avance: p.avance, nota: p.nota, archivo: url, usuario: u.id, nombre: u.nombre, momento: ahora, archivado: 'No' });
       });
     }
     registrar_(u.id, 'Cierre del día', id);
@@ -3910,7 +3931,9 @@ function cierresPanel_(hoy) {
     var antes = ultimoAvance_(av, dr, hace7), ahora = ultimoAvance_(av, dr, hoy);
     var l = av.filter(function (a) { return a.dr === dr && iso_(a.fecha) > hace7; });
     var ult = l.sort(function (a, b) { return iso_(a.fecha) < iso_(b.fecha) ? -1 : 1; })[l.length - 1];
-    return { dr: dr, nombre: nombres[dr] || dr, antes: antes === null ? 0 : antes, ahora: ahora, dias: l.map(function (a) { return iso_(a.fecha); }).filter(function (x, i, k) { return k.indexOf(x) === i; }).length, nota: ult ? ult.nota : '' };
+    var conArchivo = l.filter(function (a) { return a.archivo; });
+    return { dr: dr, nombre: nombres[dr] || dr, antes: antes === null ? 0 : antes, ahora: ahora, dias: l.map(function (a) { return iso_(a.fecha); }).filter(function (x, i, k) { return k.indexOf(x) === i; }).length, nota: ult ? ult.nota : '',
+      archivos: conArchivo.map(function (a) { return { dia: fmtFecha_(a.fecha), avance: num_(a.avance), url: a.archivo }; }) };
   }).sort(function (a, b) { return (a.ahora - a.antes) - (b.ahora - b.antes); });
   // Reparto del tiempo del Edson: últimos 7 y 30 días
   var reparto = [7, 30].map(function (nd) {
