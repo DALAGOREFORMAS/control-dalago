@@ -199,6 +199,15 @@ async function preparar(pagina, enlace) {
   comprobar(/Paga extra de/.test(await pi.textContent('#lista-sue')) && /1\.200,00/.test(await pi.textContent('#lista-sue')), 'la Isa apunta una paga extra y sale en «Nóminas y pagas extra»');
   await pi.screenshot({ path: path.join(SALIDA, '8b-isa-nominas.png'), fullPage: true });
 
+  // 0.9.51: cierre del día de la Isa
+  await pi.click('#b-cierre');
+  await pi.waitForSelector('#f-cierre textarea[name=hecho]');
+  await pi.fill('#f-cierre textarea[name=hecho]', 'Conciliación de bancos y nóminas de diciembre');
+  await pi.fill('#f-cierre textarea[name=pendiente]', 'Pagos de la semana');
+  await pi.click('#f-cierre button[type=submit]');
+  await pi.waitForFunction(() => !document.querySelector('#f-cierre form'));
+  comprobar(true, 'la Isa guarda su cierre del día desde la barra del fichaje');
+
   await pi.click('#b-nuevo-fijo');
   await pi.fill('#f-nuevo-fijo input[name=entidad]', 'Volkswagen Financial');
   await pi.fill('#f-nuevo-fijo input[name=concepto]', 'Furgoneta Transporter');

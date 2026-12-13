@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -47,6 +47,21 @@ var ESQUEMA = {
         ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['fecha', 'Día', 'f'],
         ['tipo', 'Entrada / Salida', 't'], ['hora', 'Hora registrada', 'fh'], ['corrige', 'Corrección de (ID)', 't'],
         ['motivo', 'Motivo de la corrección', 't'], ['registradoPor', 'Registrado por (ID)', 't'], ['momento', 'Momento del registro', 'fh']
+      ],
+      // 0.9.51: cierre del día del Edson, la Fabíola y la Isa (obligatorio para fichar la salida; solo lo ve Fernando)
+      CierreDia: [
+        ['id', 'ID', 't'], ['fecha', 'Día', 'f'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'],
+        ['hecho', 'Qué he hecho hoy', 't'], ['pendiente', 'Qué queda pendiente / mañana', 't'], ['bloqueo', 'Bloqueado o necesito de Fernando', 't'],
+        ['dr', 'Obra (DR)', 't'], ['enlace', 'Enlace', 't'],
+        // Reparto del día del Edson (horas), para saber cuánto tiempo va en furgoneta/material
+        ['hMaterial', 'Furgoneta y material (h)', 'n'], ['hObra', 'En obra: organizar, revisar y resolver (h)', 'n'], ['hMano', 'Trabajando con las manos (h)', 'n'],
+        ['hClientes', 'Clientes y presupuestos (h)', 'n'], ['hOficina', 'Oficina, papeles y app (h)', 'n'],
+        ['momento', 'Guardado el', 'fh'], ['archivado', 'Archivado', 's']
+      ],
+      // 0.9.51: avance de cada proyecto de la Fabíola, apuntado en su cierre del día
+      AvanceProyecto: [
+        ['id', 'ID', 't'], ['fecha', 'Día', 'f'], ['dr', 'Obra o lead (DR)', 't'], ['avance', 'Avance del proyecto (%)', 'n'],
+        ['nota', 'Qué ha avanzado', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['momento', 'Guardado el', 'fh'], ['archivado', 'Archivado', 's']
       ],
       HorasExtra: [
         ['id', 'ID', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['fecha', 'Día', 'f'],
@@ -248,7 +263,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/CierreDia', 'admin/AvanceProyecto', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -266,6 +281,8 @@ var ACCIONES = {
   misCompras:    { roles: ['PRODUCCION'] },
   misPartes:     { roles: ['OPERARIO', 'PRODUCCION'] },
   fichar:        { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
+  miCierre:      { roles: ['PRODUCCION', 'FINANCIERO', 'TECNICA'] },   // 0.9.51: cierre del día
+  guardarCierre: { roles: ['PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   miJornada:     { roles: ['OPERARIO', 'PRODUCCION', 'FINANCIERO', 'TECNICA'] },
   jornadaEquipo: { roles: ['FINANCIERO'] },
   corregirJornada: { roles: ['FINANCIERO'] },
@@ -403,7 +420,7 @@ function llamar(ctx, accion, datos) {
       obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_,
-      fichar: accFichar_, miJornada: accMiJornada_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_, olvideFichar: accOlvideFichar_, horasExtra: accHorasExtra_, decidirExtra: accDecidirExtra_,
+      fichar: accFichar_, miJornada: accMiJornada_, miCierre: accMiCierre_, guardarCierre: accGuardarCierre_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_, olvideFichar: accOlvideFichar_, horasExtra: accHorasExtra_, decidirExtra: accDecidirExtra_,
       pedirVacaciones: accPedirVacaciones_, equipo: accEquipo_, decidirVacaciones: accDecidirVacaciones_,
       rrhh: accRrhh_, facturaPreparada: accFacturaPreparada_, validarCierre: accValidarCierre_, informeSemana: accInformeSemana_, agenda: accAgenda_, asignarAgenda: accAsignarAgenda_, quitarAgenda: accQuitarAgenda_, cambiarAgenda: accCambiarAgenda_, obraRapida: accObraRapida_, obrasTodas: accObrasTodas_, miAgenda: accMiAgenda_, tareasDia: accTareasDia_, guardarTareas: accGuardarTareas_, subirPresupuesto: accSubirPresupuesto_, presupuestoObra: accPresupuestoObra_,
     leerPartidas: accLeerPartidas_, guardarPartidas: accGuardarPartidas_, partidasParte: accPartidasParte_,
@@ -3766,6 +3783,8 @@ function accFichar_(u, d) {
     if (tipo === 'Salida' && !(dia && dia.entrada)) throw errorUsuario_('DATOS', 'Primero ficha la entrada.');
     if (tipo === 'Salida' && dia.salida) throw errorUsuario_('DATOS', 'Ya has fichado la salida a las ' + dia.salida + '. Si te has equivocado, díselo a la Isa.');
     if (tipo === 'Salida' && dia.enPausa) throw errorUsuario_('DATOS', 'Estás en pausa desde las ' + dia.pausaDesde + ': ficha antes "Vuelvo".');
+    if (tipo === 'Salida' && ROLES_CIERRE.indexOf(u.rol) !== -1 && !cierreDe_(u.id, hoy))
+      throw errorUsuario_('CIERRE', 'Antes de fichar la salida, haz el cierre del día (qué has hecho, qué queda pendiente y si necesitas algo).');
     if (tipo === 'Pausa' && !(dia && dia.entrada && !dia.salida)) throw errorUsuario_('DATOS', 'Primero ficha la entrada.');
     if (tipo === 'Pausa' && dia.enPausa) throw errorUsuario_('DATOS', 'Ya estás en pausa desde las ' + dia.pausaDesde + '.');
     if (tipo === 'Vuelta' && !(dia && dia.enPausa)) throw errorUsuario_('DATOS', 'No tienes ninguna pausa abierta.');
@@ -3774,6 +3793,136 @@ function accFichar_(u, d) {
     registrar_(u.id, 'Fichaje ' + tipo.toLowerCase(), id);
     return { tipo: tipo, hora: horaTexto_(ahora) };
   } finally { lock.releaseLock(); }
+}
+
+/* ------------------------------------------------------------------ */
+/* CIERRE DEL DÍA (0.9.51): el Edson, la Fabíola y la Isa, antes de     */
+/* fichar la salida. Solo lo ve Fernando (Panel).                       */
+/* ------------------------------------------------------------------ */
+var ROLES_CIERRE = ['PRODUCCION', 'TECNICA', 'FINANCIERO'];
+// Reparto del día del Edson: [campo, texto que ve]
+var REPARTO_EDSON = [['hMaterial', 'Furgoneta: comprar, recoger y llevar material'], ['hObra', 'En obra: organizar, revisar y resolver'],
+  ['hMano', 'Trabajando con las manos en obra'], ['hClientes', 'Clientes, visitas y presupuestos'], ['hOficina', 'Oficina, papeles y app']];
+function cierresDia_() { return leer_('admin', 'CierreDia').filter(function (c) { return c.id && !siNo_(c.archivado); }); }
+function cierreDe_(uid, isoDia) { return cierresDia_().filter(function (c) { return c.usuario === uid && iso_(c.fecha) === isoDia; })[0] || null; }
+function avancesProyecto_() { return leer_('admin', 'AvanceProyecto').filter(function (a) { return a.id && !siNo_(a.archivado); }); }
+/** Último avance apuntado de cada proyecto (DR), hasta un día dado. */
+function ultimoAvance_(lista, dr, hastaIso) {
+  var l = lista.filter(function (a) { return a.dr === dr && iso_(a.fecha) <= hastaIso; }).sort(function (a, b) { return iso_(a.fecha) < iso_(b.fecha) ? -1 : 1; });
+  return l.length ? num_(l[l.length - 1].avance) : null;
+}
+
+function accMiCierre_(u) {
+  var hoy = iso_(new Date()), c = cierreDe_(u.id, hoy);
+  var r = { hoy: c ? { hecho: c.hecho, pendiente: c.pendiente, bloqueo: c.bloqueo, dr: c.dr, enlace: c.enlace,
+    horas: REPARTO_EDSON.reduce(function (o, k) { o[k[0]] = c[k[0]] === '' ? '' : num_(c[k[0]]); return o; }, {}) } : null,
+    proyectos: null, reparto: u.rol === 'PRODUCCION' ? REPARTO_EDSON : null };
+  if (u.rol === 'TECNICA') {
+    var av = avancesProyecto_();
+    var lista = [];
+    leer_('ventas', 'Obras').filter(function (o) { return o.dr && !siNo_(o.archivado) && !/terminad/i.test(String(o.estado)) && !/^DR-EJ/.test(o.dr); })
+      .forEach(function (o) { lista.push({ dr: o.dr, nombre: nombreCortoObra_(o) }); });
+    leer_('ventas', 'Encargos').filter(function (e) { return e.id && !siNo_(e.archivado) && e.estado !== 'Hecho'; }).forEach(function (e) {
+      if (!lista.some(function (x) { return x.dr === e.dr; })) lista.push({ dr: e.dr, nombre: e.dr + ' · encargo' });
+    });
+    r.proyectos = lista.map(function (x) {
+      var hoyAv = av.filter(function (a) { return a.dr === x.dr && iso_(a.fecha) === hoy && a.usuario === u.id; }).pop();
+      return { dr: x.dr, nombre: x.nombre, ultimo: ultimoAvance_(av, x.dr, hoy), hoy: hoyAv ? { avance: num_(hoyAv.avance), nota: hoyAv.nota } : null };
+    });
+  }
+  return r;
+}
+
+function accGuardarCierre_(u, d) {
+  var hecho = texto_(d.hecho, 1500), pendiente = texto_(d.pendiente, 1000), bloqueo = texto_(d.bloqueo || '', 600);
+  if (hecho.length < 10) throw errorUsuario_('DATOS', 'Escribe qué has hecho hoy (una o dos frases).');
+  if (pendiente.length < 3) throw errorUsuario_('DATOS', 'Escribe qué queda pendiente o qué harás mañana (o «nada»).');
+  var dr = texto_(d.dr || '', 30), enlace = texto_(d.enlace || '', 400);
+  if (dr && !/^DR-\d{4}-\d{3,}$/.test(dr)) throw errorUsuario_('DATOS', 'El código de obra no es correcto (ej.: DR-2026-005).');
+  if (enlace && !/^https:\/\/[^\s]+$/.test(enlace)) throw errorUsuario_('DATOS', 'El enlace tiene que empezar por https://');
+  var proys = [];
+  if (u.rol === 'TECNICA' && d.proyectos && d.proyectos.length) {
+    d.proyectos.slice(0, 20).forEach(function (p) {
+      var pdr = texto_(p.dr || '', 30), av = Math.round(num_(p.avance));
+      if (!/^DR-\d{4}-\d{3,}$/.test(pdr) || String(p.avance) === '' || p.avance === null || p.avance === undefined) return;
+      if (!(av >= 0 && av <= 100)) throw errorUsuario_('DATOS', 'El avance de ' + pdr + ' tiene que ser de 0 a 100 %.');
+      proys.push({ dr: pdr, avance: av, nota: texto_(p.nota || '', 300) });
+    });
+  }
+  var reparto = {};
+  if (u.rol === 'PRODUCCION') {
+    var tot = 0;
+    REPARTO_EDSON.forEach(function (k) {
+      var v = d.horas && d.horas[k[0]] !== undefined && String(d.horas[k[0]]).trim() !== '' ? Math.round(num_(d.horas[k[0]]) * 4) / 4 : 0;
+      if (!(v >= 0 && v <= 16)) throw errorUsuario_('DATOS', 'Revisa las horas de «' + k[1] + '».');
+      reparto[k[0]] = v; tot += v;
+    });
+    if (!(tot > 0)) throw errorUsuario_('DATOS', 'Reparte tus horas de hoy (aunque sea aproximado): cuánto en furgoneta y material, en obra, etc.');
+    if (tot > 16) throw errorUsuario_('DATOS', 'Las horas suman más de 16: revísalas.');
+  }
+  var ahora = new Date(), hoy = iso_(ahora);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ya = cierreDe_(u.id, hoy), id;
+    var datos = Object.assign({ hecho: hecho, pendiente: pendiente, bloqueo: bloqueo, dr: dr, enlace: enlace, momento: ahora }, reparto);
+    if (ya) { id = ya.id; actualizarFila_('admin', 'CierreDia', ya._fila, datos); }
+    else {
+      id = 'CD-' + ('0000' + hoja_('admin', 'CierreDia').getLastRow()).slice(-5);
+      anadir_('admin', 'CierreDia', Object.assign({ id: id, fecha: parseISO_(hoy), usuario: u.id, nombre: u.nombre, archivado: 'No' }, datos));
+    }
+    if (proys.length) {
+      var av = avancesProyecto_();
+      proys.forEach(function (p) {
+        var hoyAv = av.filter(function (a) { return a.dr === p.dr && iso_(a.fecha) === hoy && a.usuario === u.id; }).pop();
+        if (hoyAv) actualizarFila_('admin', 'AvanceProyecto', hoyAv._fila, { avance: p.avance, nota: p.nota, momento: ahora });
+        else anadir_('admin', 'AvanceProyecto', { id: 'AP-' + ('0000' + hoja_('admin', 'AvanceProyecto').getLastRow()).slice(-5), fecha: parseISO_(hoy), dr: p.dr,
+          avance: p.avance, nota: p.nota, usuario: u.id, nombre: u.nombre, momento: ahora, archivado: 'No' });
+      });
+    }
+    registrar_(u.id, 'Cierre del día', id);
+    return { id: id, proyectos: proys.length };
+  } finally { lock.releaseLock(); }
+}
+
+/** Para el Panel de Fernando: cierres de hoy, quién no lo hizo los últimos días y cómo avanzan los proyectos en 7 días. */
+function cierresPanel_(hoy) {
+  var cierres = cierresDia_();
+  var gente = usuarios_().filter(function (x) { return x.activo && ROLES_CIERRE.indexOf(x.rol) !== -1; });
+  var deHoy = cierres.filter(function (c) { return iso_(c.fecha) === hoy; }).map(function (c) {
+    return { nombre: c.nombre, hora: c.momento ? Utilities.formatDate(new Date(c.momento), ZONA, 'HH:mm') : '', hecho: c.hecho, pendiente: c.pendiente, bloqueo: c.bloqueo, dr: c.dr, enlace: c.enlace };
+  });
+  // Días (de los 3 anteriores) en que alguien trabajó (fichó la entrada) y no dejó cierre
+  var faltan = [], desde = sumarDias_(hoy, -3);
+  var dias = jornadaDias_(function (r) { return gente.some(function (g) { return g.id === r.usuario; }); }, desde).filter(function (x) { return x.iso < hoy && x.entrada; });
+  dias.forEach(function (x) {
+    if (!cierres.some(function (c) { return c.usuario === x.usuario && iso_(c.fecha) === x.iso; })) faltan.push({ nombre: x.nombre, dia: fmtFecha_(parseISO_(x.iso)) });
+  });
+  // Bloqueos de ayer y hoy
+  var ayer = sumarDias_(hoy, -1);
+  var bloqueos = cierres.filter(function (c) { var f = iso_(c.fecha); return (f === hoy || f === ayer) && String(c.bloqueo || '').trim(); })
+    .map(function (c) { return { nombre: c.nombre, dia: fmtFecha_(c.fecha), texto: c.bloqueo }; });
+  // Proyectos: avance hace 7 días frente a hoy
+  var av = avancesProyecto_(), hace7 = sumarDias_(hoy, -7);
+  var drs = av.filter(function (a) { return iso_(a.fecha) > hace7; }).map(function (a) { return a.dr; }).filter(function (x, i, l) { return l.indexOf(x) === i; });
+  var nombres = {}; leer_('ventas', 'Obras').forEach(function (o) { nombres[o.dr] = nombreCortoObra_(o); });
+  var proyectos = drs.map(function (dr) {
+    var antes = ultimoAvance_(av, dr, hace7), ahora = ultimoAvance_(av, dr, hoy);
+    var l = av.filter(function (a) { return a.dr === dr && iso_(a.fecha) > hace7; });
+    var ult = l.sort(function (a, b) { return iso_(a.fecha) < iso_(b.fecha) ? -1 : 1; })[l.length - 1];
+    return { dr: dr, nombre: nombres[dr] || dr, antes: antes === null ? 0 : antes, ahora: ahora, dias: l.map(function (a) { return iso_(a.fecha); }).filter(function (x, i, k) { return k.indexOf(x) === i; }).length, nota: ult ? ult.nota : '' };
+  }).sort(function (a, b) { return (a.ahora - a.antes) - (b.ahora - b.antes); });
+  // Reparto del tiempo del Edson: últimos 7 y 30 días
+  var reparto = [7, 30].map(function (nd) {
+    var desdeR = sumarDias_(hoy, -nd);
+    var l = cierres.filter(function (c) { var f = iso_(c.fecha); return f > desdeR && f <= hoy && REPARTO_EDSON.some(function (k) { return num_(c[k[0]]) > 0; }); });
+    var tot = 0, por = REPARTO_EDSON.map(function (k) { var h = l.reduce(function (t, c) { return t + num_(c[k[0]]); }, 0); tot += h; return { campo: k[0], texto: k[1], horas: Math.round(h * 100) / 100 }; });
+    por.forEach(function (x) { x.pct = tot ? Math.round(x.horas / tot * 100) : 0; });
+    return { dias: nd, conDatos: l.length, total: Math.round(tot * 100) / 100, por: por,
+      materialDia: l.length ? Math.round(por[0].horas / l.length * 100) / 100 : 0 };
+  });
+  return { hoy: deHoy, faltan: faltan, bloqueos: bloqueos, proyectos: proyectos, reparto: reparto,
+    sinCierreHoy: gente.filter(function (g) { return !deHoy.some(function (c) { return c.nombre === g.nombre; }); }).map(function (g) { return g.nombre; }) };
 }
 
 function accMiJornada_(u) {
@@ -4286,6 +4435,9 @@ function calcularPanel_() {
   var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
   if (vacPend) accion.push({ persona: 'Edson', texto: vacPend + ' petición(es) de días por aprobar', nivel: 'ambar' });
   avisosRrhh_(hoy).forEach(function (a) { accion.push(a); });
+  var cierres = cierresPanel_(hoy);
+  cierres.faltan.forEach(function (f) { accion.push({ persona: f.nombre, texto: f.nombre + ' no hizo el cierre del día del ' + f.dia, nivel: 'ambar' }); });
+  cierres.bloqueos.forEach(function (b) { accion.push({ persona: b.nombre, texto: b.nombre + ' necesita de ti (cierre del ' + b.dia + '): ' + b.texto, nivel: 'ambar' }); });
   semaforo.forEach(function (o) {
     if (o.color === 'rojo') accion.push({ persona: 'Edson', texto: o.dr + ' en rojo: ' + o.motivo, nivel: 'rojo' });
   });
@@ -4303,7 +4455,7 @@ function calcularPanel_() {
     bancos: bancosHoy, totalBancos: totalBancos, deudaPendiente: Math.round(deudaPendiente * 100) / 100,
     porCobrar: porCobrar, vencido: totalVencido, numVencidos: vencidos.length,
     vendido: vendido, meta: meta,
-    semaforo: semaforo, caja: caja, accion: accion,
+    semaforo: semaforo, caja: caja, accion: accion, cierres: cierres,
     margen: { enMarcha: Math.round(margenEnMarcha), pct: Math.round(pctMargenMedio * 10) / 10, obras: margenes, costeHora: parC.costeHora },
     equilibrio: { fijosMes: fijosMes.total, detalle: fijosMes.detalle, pctMargen: Math.round(pctParaEquilibrio * 10) / 10, ventasNecesarias: equilibrio },
     hayEjemplos: obras.some(function (o) { return siNo_(o.ejemplo); })

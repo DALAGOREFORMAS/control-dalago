@@ -168,7 +168,7 @@
   td.num, th.num { text-align: right; white-space: nowrap; }
   .punto { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: middle; margin-right: .35rem; }
   .verde { background: var(--verde); } .ambar { background: var(--ambar); } .rojo { background: var(--rojo); } .gris { background: var(--neutro); }
-  .txt-rojo { color: var(--rojo); font-weight: 700; } .txt-verde { color: var(--verde); }
+  .txt-rojo { color: var(--rojo); font-weight: 700; } .txt-verde { color: var(--verde); } .txt-ambar { color: #8A5A00; }
   .persona { display: inline-block; min-width: 72px; text-align: center; color: #FFF; font-size: .78rem; font-weight: 700; border-radius: 6px; padding: .15rem .4rem; margin-right: .5rem; }
   .p-Fernando { background: var(--fernando); } .p-Edson { background: var(--edson); } .p-Isa { background: var(--isa); } .p-Fabíola { background: var(--fabiola); }
   .accion { display: flex; align-items: flex-start; padding: .55rem 0; border-top: 1px solid var(--borde); }
@@ -335,20 +335,78 @@ function barraJornada() {
       boton = bt('Pausa', 'Salgo a comer / pausa', true) + ' ' + bt('Salida', 'Fichar salida');
     }
     b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton +
-      ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button></div>' +
+      ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button>' +
+      (rolCierre() ? ' <button class="btn peq sec" type="button" id="b-cierre">📝 Cierre del día</button>' : '') + '</div>' +
       (estado.inicio.usuario.rol !== 'PRODUCCION' ? '<div class="aviso-extra">⚠️ Las <strong>horas extra</strong> solo están permitidas con la <strong>aprobación previa del Edson o de Fernando</strong>. Sin ese OK, cuentan como máximo 8 h al día.</div>' : '') +
-      '<div id="f-olvido"></div>';
+      '<div id="f-olvido"></div><div id="f-cierre"></div>';
     $('b-olvido').onclick = function () { formOlvido($('f-olvido'), r.hoy); };
+    if ($('b-cierre')) $('b-cierre').onclick = function () { formCierre(false); };
     b.classList.remove('oculto');
     Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
       x.onclick = function () {
         x.disabled = true;
         var nombres = { Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' };
         api('fichar', { tipo: x.dataset.t }).then(function (y) { toast(nombres[y.tipo] + ' fichada a las ' + y.hora); barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio'); })
-          .catch(function (e) { x.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
+          .catch(function (e) { x.disabled = false; if (e.codigo === 'CIERRE') return formCierre(true); toast(e.mensaje || 'No se ha podido fichar.'); });
       };
     });
   }).catch(function () { b.classList.add('oculto'); });
+}
+
+/* 0.9.51: cierre del día (Edson, Fabíola, Isa). Obligatorio para fichar la salida; solo lo ve Fernando. */
+function rolCierre() { var r = estado.inicio && estado.inicio.usuario.rol; return r === 'PRODUCCION' || r === 'TECNICA' || r === 'FINANCIERO'; }
+function formCierre(yFichar) {
+  var cont = $('f-cierre');
+  if (!cont) return;
+  if (cont.innerHTML && !yFichar) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span></div>';
+  cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  api('miCierre').then(function (r) {
+    var h = r.hoy || {};
+    var html = '<form class="tarjeta" autocomplete="off"><h2>📝 Cierre del día</h2>' +
+      (yFichar ? '<p class="aviso">Antes de fichar la salida, deja tu cierre del día. Al guardar, se ficha la salida.</p>' : '<p class="muted">Solo lo ve Fernando. Es obligatorio para fichar la salida.</p>') +
+      '<label class="campo">Qué he hecho hoy</label><textarea name="hecho" rows="3" maxlength="1500" placeholder="Ej.: revisé la obra DR-2026-005, compré el material de la de Santa Pola…">' + esc(h.hecho || '') + '</textarea>' +
+      '<label class="campo">Qué queda pendiente / qué haré mañana</label><textarea name="pendiente" rows="2" maxlength="1000">' + esc(h.pendiente || '') + '</textarea>' +
+      '<label class="campo">¿Algo bloqueado o que necesites de Fernando? <span class="muted">(opcional)</span></label><input name="bloqueo" maxlength="600" value="' + esc(h.bloqueo || '') + '">' +
+      '<div class="dos"><div><label class="campo">Obra principal de hoy <span class="muted">(opcional, ej.: DR-2026-005)</span></label><input name="dr" maxlength="30" value="' + esc(h.dr || '') + '"></div>' +
+      '<div><label class="campo">Enlace a lo entregado <span class="muted">(opcional)</span></label><input name="enlace" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(h.enlace || '') + '"></div></div>';
+    if (r.reparto) {
+      html += '<h3 style="margin:1rem 0 .2rem">¿En qué se te ha ido el día? <span class="muted" style="font-weight:400">(horas aproximadas)</span></h3><div class="dos">' +
+        r.reparto.map(function (k) { var v = h.horas ? h.horas[k[0]] : ''; return '<div><label class="campo">' + esc(k[1]) + '</label><input name="h_' + k[0] + '" inputmode="decimal" placeholder="0" value="' + esc(v === '' || v === undefined ? '' : String(v).replace('.', ',')) + '"></div>'; }).join('') +
+        '</div><p class="muted" id="cierre-suma"></p>';
+    }
+    if (r.proyectos && r.proyectos.length) {
+      html += '<h3 style="margin:1rem 0 .2rem">Avance de tus proyectos hoy</h3><p class="muted">Pon el % en el que está cada proyecto en el que has trabajado hoy (deja vacío lo que no has tocado).</p>' +
+        r.proyectos.map(function (p) {
+          return '<div class="item" data-dr="' + esc(p.dr) + '"><strong>' + esc(p.nombre) + '</strong>' + (p.ultimo !== null ? ' <span class="muted">· último: ' + p.ultimo + ' %</span>' : '') +
+            '<div class="dos"><div><label class="campo">Avance (%)</label><input class="p-av" inputmode="numeric" maxlength="3" value="' + (p.hoy ? p.hoy.avance : '') + '"></div>' +
+            '<div><label class="campo">Qué has avanzado</label><input class="p-nota" maxlength="300" value="' + esc(p.hoy ? p.hoy.nota : '') + '"></div></div></div>';
+        }).join('');
+    }
+    html += '<button class="btn" type="submit" style="margin-top:.8rem">' + (yFichar ? 'Guardar y fichar salida' : 'Guardar cierre') + '</button> <button class="btn sec" type="button" id="cierre-cancel">Cancelar</button></form>';
+    cont.innerHTML = html;
+    var f = cont.querySelector('form');
+    $('cierre-cancel').onclick = function () { cont.innerHTML = ''; };
+    var suma = function () {
+      if (!r.reparto) return;
+      var t = r.reparto.reduce(function (a, k) { return a + (parseFloat(String(f['h_' + k[0]].value).replace(',', '.')) || 0); }, 0);
+      $('cierre-suma').textContent = 'Total: ' + String(Math.round(t * 100) / 100).replace('.', ',') + ' h';
+    };
+    if (r.reparto) { r.reparto.forEach(function (k) { f['h_' + k[0]].oninput = suma; }); suma(); }
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var g = f.querySelector('[type=submit]'); g.disabled = true;
+      var datos = { hecho: f.hecho.value, pendiente: f.pendiente.value, bloqueo: f.bloqueo.value, dr: f.dr.value.trim().toUpperCase(), enlace: f.enlace.value.trim() };
+      if (r.reparto) { datos.horas = {}; r.reparto.forEach(function (k) { datos.horas[k[0]] = String(f['h_' + k[0]].value).replace(',', '.'); }); }
+      if (r.proyectos) datos.proyectos = Array.prototype.map.call(cont.querySelectorAll('[data-dr]'), function (it) {
+        return { dr: it.dataset.dr, avance: it.querySelector('.p-av').value.trim(), nota: it.querySelector('.p-nota').value };
+      }).filter(function (p) { return p.avance !== ''; });
+      api('guardarCierre', datos).then(function () {
+        if (!yFichar) { toast('Cierre del día guardado'); cont.innerHTML = ''; return; }
+        return api('fichar', { tipo: 'Salida' }).then(function (y) { toast('Cierre guardado y salida fichada a las ' + y.hora); cont.innerHTML = ''; barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio'); });
+      }).catch(function (e) { g.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
+  }).catch(function (e) { cont.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
 }
 
 /* 0.9.39: el propio trabajador apunta un fichaje olvidado (con motivo); a la Isa le sale para revisar */
@@ -2475,7 +2533,7 @@ function pInicio(c) {
       api('fichar', { tipo: t }).then(function (y) {
         toast({ Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' }[y.tipo] + ' fichada a las ' + y.hora);
         barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio');
-      }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido fichar.'); });
+      }).catch(function (e) { b.disabled = false; if (e.codigo === 'CIERRE') return formCierre(true); toast(e.mensaje || 'No se ha podido fichar.'); });
     };
     if (tipo) $('bi-fichar').onclick = function () { fichar(tipo, this); };
     if ($('bi-pausa')) $('bi-pausa').onclick = function () { fichar('Pausa', this); };
@@ -2796,6 +2854,33 @@ function pPanel(c) {
     var esLunes = new Date().getDay() === 1;
     html += '<div class="tarjeta" id="informe-semana"><div class="fila"><h2>Informe de la semana de las obras</h2>' +
       '<button class="btn peq sec" type="button" id="b-informe">' + (esLunes ? 'Ocultar' : 'Ver informe') + '</button></div><div id="informe-cuerpo"></div></div>';
+    // 0.9.51: cierres del día del equipo de oficina y obra
+    if (p.cierres) {
+      var ci = p.cierres;
+      var hc = '<div class="tarjeta"><div class="fila"><h2>Cierres del día</h2><button class="btn peq sec" type="button" id="b-cierres">Ver</button></div>' +
+        '<p class="muted">Hoy: ' + (ci.hoy.length ? ci.hoy.map(function (c) { return '<strong>' + esc(c.nombre) + '</strong> (' + esc(c.hora) + ')'; }).join(', ') : 'nadie todavía') +
+        (ci.sinCierreHoy.length ? ' · falta: ' + esc(ci.sinCierreHoy.join(', ')) : '') + '</p><div id="cierres-cuerpo" class="oculto">';
+      hc += ci.hoy.map(function (c) {
+        return '<div class="item"><strong>' + esc(c.nombre) + '</strong> <span class="muted">· ' + esc(c.hora) + (c.dr ? ' · ' + esc(c.dr) : '') + '</span>' +
+          '<div><strong>Hecho:</strong> ' + esc(c.hecho) + '</div><div><strong>Pendiente:</strong> ' + esc(c.pendiente) + '</div>' +
+          (c.bloqueo ? '<div class="txt-ambar"><strong>Necesita:</strong> ' + esc(c.bloqueo) + '</div>' : '') +
+          (c.enlace ? '<div><a href="' + esc(c.enlace) + '" target="_blank" rel="noopener">Ver lo entregado</a></div>' : '') + '</div>';
+      }).join('');
+      var rep = ci.reparto && ci.reparto.filter(function (x) { return x.conDatos; });
+      if (rep && rep.length) {
+        hc += '<h3 style="margin:1rem 0 .3rem">¿En qué se le va el día al Edson?</h3><div class="tabla-scroll"><table><thead><tr><th></th>' + rep.map(function (x) { return '<th class="num">Últimos ' + x.dias + ' días (' + x.conDatos + ' cierres)</th>'; }).join('') + '</tr></thead><tbody>' +
+          rep[0].por.map(function (k, i) { return '<tr><td>' + esc(k.texto) + '</td>' + rep.map(function (x) { return '<td class="num">' + String(x.por[i].horas).replace('.', ',') + ' h · ' + x.por[i].pct + ' %</td>'; }).join('') + '</tr>'; }).join('') +
+          '<tr><td><strong>Furgoneta y material, media por día</strong></td>' + rep.map(function (x) { return '<td class="num"><strong>' + String(x.materialDia).replace('.', ',') + ' h/día</strong></td>'; }).join('') + '</tr></tbody></table></div>' +
+          '<p class="muted">Para valorar si compensa una persona 4 h/día solo para repartir material: compara la media diaria de «Furgoneta y material» con esas 4 h.</p>';
+      }
+      if (ci.proyectos && ci.proyectos.length) {
+        hc += '<h3 style="margin:1rem 0 .3rem">Proyectos de la Fabíola · últimos 7 días</h3><div class="tabla-scroll"><table><thead><tr><th>Proyecto</th><th class="num">Hace 7 días</th><th class="num">Ahora</th><th class="num">Días trabajados</th><th>Último avance</th></tr></thead><tbody>' +
+          ci.proyectos.map(function (x) { var sube = x.ahora - x.antes; return '<tr><td>' + esc(x.nombre) + '</td><td class="num">' + x.antes + ' %</td><td class="num"><strong class="' + (sube > 0 ? 'txt-verde' : 'txt-ambar') + '">' + x.ahora + ' %</strong></td><td class="num">' + x.dias + '</td><td>' + esc(x.nota) + '</td></tr>'; }).join('') +
+          '</tbody></table></div>';
+      }
+      hc += '</div></div>';
+      html += hc;
+    }
     html += '<div class="dos">';
     html += '<div class="tarjeta"><h2>Hoy necesita acción</h2>' +
       (p.accion.length ? p.accion.map(function (a) {
@@ -2835,6 +2920,7 @@ function pPanel(c) {
       cuerpo.innerHTML = '<p class="muted"><span class="girando oscuro"></span> Preparando el informe…</p>';
       api('informeSemana').then(function (r) { cuerpo.innerHTML = pintarInforme(r); }).catch(function (e) { errorEn(cuerpo, e); });
     };
+    if ($('b-cierres')) $('b-cierres').onclick = function () { var cc = $('cierres-cuerpo'); cc.classList.toggle('oculto'); this.textContent = cc.classList.contains('oculto') ? 'Ver' : 'Ocultar'; };
     $('b-informe').onclick = function () {
       var cuerpo = $('informe-cuerpo');
       if (cuerpo.innerHTML) { cuerpo.innerHTML = ''; this.textContent = 'Ver informe'; } else { this.textContent = 'Ocultar'; abrirInforme(); }
