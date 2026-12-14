@@ -1,0 +1,37 @@
+/* Capturas reales (simulador) del cierre del día de la responsable técnica, para su vídeo. Uso: node captura-cierre-tecnica.js carpeta */
+'use strict';
+const path = require('path'); const fs = require('fs');
+const { chromium } = require('playwright');
+const { crearEntorno } = require('./simulador-gas');
+const SAL = process.argv[2] || '/tmp/cap'; fs.mkdirSync(SAL, { recursive: true });
+const F = 'fernando@dalagoreformas.net', T = 'proyectos@dalagoreformas.net';
+const { gas, estado } = crearEntorno();
+estado.emailDueno = F; estado.email = F; gas.instalar(); gas.OCULTAR_EJEMPLOS = true;
+gas.actualizarFila_('admin', 'Usuarios', gas.leer_('admin', 'Usuarios').find((x) => x.id === 'U02')._fila, { email: T, nombre: 'Responsable técnica' });
+gas.CacheService.getScriptCache().remove('USUARIOS');
+const o1 = gas.llamar({}, 'guardarObra', { cliente: 'Martínez Ruiz, Javier', direccion: 'C/ Ficticia 12', barrio: 'Santa Pola', tipo: 'Reforma de dos baños', estado: 'En curso' }).datos.dr;
+const o2 = gas.llamar({}, 'guardarObra', { cliente: 'Navarro Gil, Pablo', direccion: 'C/ Ficticia 4', barrio: 'San Blas', tipo: 'Reforma de cocina', estado: 'Pendiente de inicio' }).datos.dr;
+const SHIM = `(function(){function runner(ok,mal){return new Proxy({},{get:function(_,n){if(n==='withSuccessHandler')return function(f){return runner(f,mal)};if(n==='withFailureHandler')return function(f){return runner(ok,f)};return function(){var a=Array.prototype.slice.call(arguments);window.__gas(n,JSON.stringify(a)).then(function(r){setTimeout(function(){ok&&ok(JSON.parse(r))},100)},function(e){mal&&mal(e)})}}})}window.google={script:{}};Object.defineProperty(window.google.script,'run',{get:function(){return runner(null,null)}})})();`;
+(async () => {
+  const nav = await chromium.launch();
+  const pg = await (await nav.newContext({ viewport: { width: 1000, height: 820 }, deviceScaleFactor: 2, locale: 'es-ES' })).newPage();
+  await pg.exposeFunction('__gas', (n, a) => { estado.email = T; return JSON.stringify(gas[n].apply(null, JSON.parse(a))); });
+  const t = gas.HtmlService.createTemplateFromFile('Index'); t.enlace = '';
+  await pg.setContent(t.evaluate().getContent().replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1"><script>' + SHIM + '</script>'), { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('#jornada button[data-t="Entrada"]', { timeout: 15000 });
+  await pg.click('#jornada button[data-t="Entrada"]'); await pg.waitForTimeout(4200);
+  await pg.click('#jornada button[data-t="Salida"]');
+  await pg.waitForSelector('#f-cierre textarea[name=hecho]', { timeout: 15000 });
+  await pg.fill('#f-cierre textarea[name=hecho]', 'Proyecto de ejecución de los baños de Santa Pola: planta, alzados y mediciones del alicatado.');
+  await pg.fill('#f-cierre textarea[name=pendiente]', 'Mañana: lista de materiales de la cocina de San Blas.');
+  await pg.evaluate(() => { const f = document.querySelector('#f-cierre form'); window.scrollTo(0, f.getBoundingClientRect().top + window.scrollY - 60); });
+  await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: path.join(SAL, 't1-cierre.png') });
+  const it = pg.locator('#f-cierre [data-dr="' + o1 + '"]');
+  await it.locator('.p-hoy').check(); await it.locator('.p-av').fill('45');
+  await it.locator('.p-arch').setInputFiles(process.env.FOTO || '/tmp/ve/foto.jpg');
+  await pg.evaluate(() => { const h = document.querySelectorAll('#f-cierre h3'); const x = h[h.length - 1]; window.scrollTo(0, x.getBoundingClientRect().top + window.scrollY - 90); });
+  await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await pg.waitForTimeout(300);
+  await pg.screenshot({ path: path.join(SAL, 't2-proyectos.png') });
+  await nav.close(); console.log('ok', o1, o2);
+})().catch((e) => { console.error(e); process.exit(1); });

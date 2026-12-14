@@ -371,20 +371,21 @@ function formCierre(yFichar) {
       '<label class="campo">Qué he hecho hoy</label><textarea name="hecho" rows="3" maxlength="1500" placeholder="Ej.: revisé la obra DR-2026-005, compré el material de la de Santa Pola…">' + esc(h.hecho || '') + '</textarea>' +
       '<label class="campo">Qué queda pendiente / qué haré mañana</label><textarea name="pendiente" rows="2" maxlength="1000">' + esc(h.pendiente || '') + '</textarea>' +
       '<label class="campo">¿Algo bloqueado o que necesites de Fernando? <span class="muted">(opcional)</span></label><input name="bloqueo" maxlength="600" value="' + esc(h.bloqueo || '') + '">' +
-      '<div class="dos"><div><label class="campo">Obra principal de hoy <span class="muted">(opcional, ej.: DR-2026-005)</span></label><input name="dr" maxlength="30" value="' + esc(h.dr || '') + '"></div>' +
-      '<div><label class="campo">Enlace a lo entregado <span class="muted">(opcional)</span></label><input name="enlace" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(h.enlace || '') + '"></div></div>';
+      (r.proyectos ? '' : '<div class="dos"><div><label class="campo">Obra principal de hoy <span class="muted">(opcional, ej.: DR-2026-005)</span></label><input name="dr" maxlength="30" value="' + esc(h.dr || '') + '"></div>' +
+      '<div><label class="campo">Enlace a lo entregado <span class="muted">(opcional)</span></label><input name="enlace" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(h.enlace || '') + '"></div></div>');   // 0.9.61: la técnica no los rellena (ya marca sus proyectos)
     if (r.reparto) {
       html += '<h3 style="margin:1rem 0 .2rem">¿En qué se te ha ido el día? <span class="muted" style="font-weight:400">(horas aproximadas)</span></h3><div class="dos">' +
         r.reparto.map(function (k) { var v = h.horas ? h.horas[k[0]] : ''; return '<div><label class="campo">' + esc(k[1]) + '</label><input name="h_' + k[0] + '" inputmode="decimal" placeholder="0" value="' + esc(v === '' || v === undefined ? '' : String(v).replace('.', ',')) + '"></div>'; }).join('') +
         '</div><p class="muted" id="cierre-suma"></p>';
     }
     if (r.proyectos && r.proyectos.length) {
-      html += '<h3 style="margin:1rem 0 .2rem">Avance de tus proyectos hoy</h3><p class="muted">Pon el % en el que está cada proyecto en el que has trabajado hoy y adjunta una <strong>captura de pantalla, foto o PDF</strong> de cómo va (deja vacío lo que no has tocado).</p>' +
+      html += '<h3 style="margin:1rem 0 .2rem">Avance de tus proyectos hoy</h3><p class="muted">Lo que has hecho ya lo has escrito arriba. Aquí solo marca los proyectos en los que has trabajado hoy y, en cada uno, pon el % y adjunta una <strong>captura de pantalla, foto o PDF</strong> de cómo va.</p>' +
         r.proyectos.map(function (p) {
-          return '<div class="item" data-dr="' + esc(p.dr) + '"><strong>' + esc(p.nombre) + '</strong>' + (p.ultimo !== null ? ' <span class="muted">· último: ' + p.ultimo + ' %</span>' : '') +
-            '<div class="dos"><div><label class="campo">Avance (%)</label><input class="p-av" inputmode="numeric" maxlength="3" value="' + (p.hoy ? p.hoy.avance : '') + '"></div>' +
-            '<div><label class="campo">Qué has avanzado</label><input class="p-nota" maxlength="300" value="' + esc(p.hoy ? p.hoy.nota : '') + '"></div></div>' +
-            '<label class="campo">Captura, foto o PDF del avance' + (p.hoy && p.hoy.archivo ? ' <span class="txt-verde">(ya subida hoy; sube otra solo si quieres cambiarla)</span>' : '') + '</label><input class="p-arch" type="file" accept="image/*,application/pdf"></div>';
+          // 0.9.61: lista corta; solo se abre lo de los proyectos que marca como trabajados hoy
+          return '<div class="item p-item" data-dr="' + esc(p.dr) + '"><label class="opcion" style="margin:0"><input type="checkbox" class="p-hoy"' + (p.hoy ? ' checked' : '') + '> <span><strong>' + esc(p.nombre) + '</strong>' + (p.ultimo !== null ? ' <span class="muted">· último: ' + p.ultimo + ' %</span>' : '') + '</span></label>' +
+            '<div class="p-campos' + (p.hoy ? '' : ' oculto') + '"><div class="dos"><div><label class="campo">Avance (%)</label><input class="p-av" inputmode="numeric" maxlength="3" value="' + (p.hoy ? p.hoy.avance : '') + '"></div>' +
+            '<div><input class="p-nota" type="hidden" value="' + esc(p.hoy ? p.hoy.nota : '') + '"></div></div>' +
+            '<label class="campo">Captura, foto o PDF del avance' + (p.hoy && p.hoy.archivo ? ' <span class="txt-verde">(ya subida hoy; sube otra solo si quieres cambiarla)</span>' : '') + '</label><input class="p-arch" type="file" accept="image/*,application/pdf"></div></div>';
         }).join('');
     }
     html += '<button class="btn" type="submit" style="margin-top:.8rem">' + (yFichar ? 'Guardar y fichar salida' : 'Guardar cierre') + '</button> <button class="btn sec" type="button" id="cierre-cancel">Cancelar</button></form>';
@@ -397,12 +398,17 @@ function formCierre(yFichar) {
       $('cierre-suma').textContent = 'Total: ' + String(Math.round(t * 100) / 100).replace('.', ',') + ' h';
     };
     if (r.reparto) { r.reparto.forEach(function (k) { f['h_' + k[0]].oninput = suma; }); suma(); }
+    Array.prototype.forEach.call(cont.querySelectorAll('.p-hoy'), function (cb) {
+      cb.onchange = function () { var c2 = cb.closest('.p-item').querySelector('.p-campos'); c2.classList.toggle('oculto', !cb.checked); if (cb.checked) c2.querySelector('.p-av').focus(); };
+    });
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var g = f.querySelector('[type=submit]'); g.disabled = true;
-      var datos = { hecho: f.hecho.value, pendiente: f.pendiente.value, bloqueo: f.bloqueo.value, dr: f.dr.value.trim().toUpperCase(), enlace: f.enlace.value.trim() };
+      var datos = { hecho: f.hecho.value, pendiente: f.pendiente.value, bloqueo: f.bloqueo.value, dr: f.dr ? f.dr.value.trim().toUpperCase() : '', enlace: f.enlace ? f.enlace.value.trim() : '' };
       if (r.reparto) { datos.horas = {}; r.reparto.forEach(function (k) { datos.horas[k[0]] = String(f['h_' + k[0]].value).replace(',', '.'); }); }
-      var itemsP = r.proyectos ? Array.prototype.filter.call(cont.querySelectorAll('[data-dr]'), function (it) { return it.querySelector('.p-av').value.trim() !== ''; }) : [];
+      var itemsP = r.proyectos ? Array.prototype.filter.call(cont.querySelectorAll('.p-item'), function (it) { return it.querySelector('.p-hoy').checked; }) : [];
+      var sinPct = itemsP.filter(function (it) { return it.querySelector('.p-av').value.trim() === ''; })[0];
+      if (sinPct) { g.disabled = false; sinPct.querySelector('.p-av').focus(); return toast('Pon el % de avance de los proyectos que has marcado.'); }
       var leer = Promise.all(itemsP.map(function (it) {
         var fi = it.querySelector('.p-arch').files[0];
         return leerArchivo(fi, true).then(function (b64) { return { dr: it.dataset.dr, avance: it.querySelector('.p-av').value.trim(), nota: it.querySelector('.p-nota').value, archivo: b64 }; });
