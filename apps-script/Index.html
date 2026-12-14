@@ -1444,9 +1444,9 @@ function partidasEnParte(cont, dr) {
     var previstas = abiertas.filter(function (p) { return p.previsto; });
     var hoyToca = (previstas.length || r.tareasLibres.length) ? '<div class="hoy-toca"><strong>Hoy te toca:</strong><div class="lista-hecho">' +
       // 0.9.56: una casilla por tarea; el operario la marca cuando la termina
-      previstas.map(function (p) { return '<label class="opcion tl-partida" data-codigo="' + esc(p.codigo) + '"><input type="checkbox"> <span>★ ' + esc(p.codigo + ' ' + p.descripcion) + (p.previsto === 'avanzar' || p.previsto === 100 ? '' : ' · <strong>hasta ' + p.previsto + ' %</strong>') + '</span></label>'; }).join('') +
+      previstas.map(function (p) { return '<label class="opcion tl-partida" data-codigo="' + esc(p.codigo) + '" data-obj="' + (typeof p.previsto === 'number' ? p.previsto : 100) + '"><input type="checkbox"> <span>★ ' + esc(p.codigo + ' ' + p.descripcion) + (p.previsto === 'avanzar' || p.previsto === 100 ? '' : ' · <strong>hasta ' + p.previsto + ' %</strong>') + '</span></label>'; }).join('') +
       r.tareasLibres.map(function (t) { return '<label class="opcion tl-res" data-id="' + esc(t.id) + '"><input type="checkbox"' + (t.resultado === 'Hecho' ? ' checked' : '') + '> <span>' + esc(t.descripcion) + '</span></label>'; }).join('') +
-      '</div><span class="muted">Marca la casilla de cada tarea cuando la termines.' + (previstas.length ? ' Las de ★ son partidas: si no la terminas, pon abajo cómo la dejas.' : '') + '</span></div>' : '';
+      '</div><span class="muted">Marca la casilla de cada tarea cuando la termines.' + (previstas.length ? ' Las de ★ son partidas: al marcarlas se rellena abajo su %.' : '') + '</span></div>' : '';
     var avisoTxt = r.aviso ? '<div class="aviso-op">🧰 ' + esc(r.aviso) + '</div>' : '';
     hoyToca = avisoTxt + hoyToca;
     if (!r.partidas.length) { cont.innerHTML = hoyToca; activarCasillasTareas(cont); return; }
@@ -1467,8 +1467,8 @@ function partidasEnParte(cont, dr) {
     Array.prototype.forEach.call(cont.querySelectorAll('.partida select'), function (sel) {
       sel.onchange = function () {
         sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100');
-        var cb = cont.querySelector('.tl-partida[data-codigo="' + sel.dataset.codigo + '"] input');
-        if (cb) cb.checked = sel.value === '100';
+        var lb = cont.querySelector('.tl-partida[data-codigo="' + sel.dataset.codigo + '"]');
+        if (lb) { var cb = lb.querySelector('input'); cb.checked = !!sel.value && Number(sel.value) >= Number(lb.dataset.obj || 100); lb.classList.toggle('sel', cb.checked); }
       };
     });
     activarCasillasTareas(cont);
@@ -1492,8 +1492,9 @@ function activarCasillasTareas(cont) {
       lab.classList.toggle('sel', cb.checked);
       var sel = cont.querySelector('.partida select[data-codigo="' + lab.dataset.codigo + '"]');
       if (!sel) return;
-      if (cb.checked) { var op = sel.querySelector('option[value="100"]'); if (op) sel.value = '100'; }
-      else if (sel.value === '100') sel.value = '';
+      var obj = lab.dataset.obj || '100';
+      if (cb.checked) { if (sel.querySelector('option[value="' + obj + '"]')) sel.value = obj; else if (sel.querySelector('option[value="100"]')) sel.value = '100'; }
+      else sel.value = '';
       sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100');
       if (cb.checked) { var det = sel.closest('details'); if (det) det.open = true; }
     };
