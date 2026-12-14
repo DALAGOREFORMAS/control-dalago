@@ -151,6 +151,24 @@ assert.ok(g3.ok && g3.datos.sinImportes, JSON.stringify(g3));
 const pesos = gas.leer_('produccion', 'Partidas').filter((p) => p.dr === dr3 && !gas.siNo_(p.archivado)).map((p) => gas.num_(p.peso));
 assert.ok(pesos.length === r.datos.partidas.length && Math.abs(pesos[0] - pesos[pesos.length - 1]) < 0.01);
 ok('con solo la lista de ejecución se guardan las partidas (sin importes, todas pesan lo mismo)');
+// 0.9.60: hoja de costes y material: no se lee como partidas; la abren el Edson y la Fabíola (el operario no)
+estado.email = F;
+const xc = gas.llamar({}, 'subirPresupuesto', { dr: dr3, tipo: 'costes', grupo: 'Obra', pdf });
+assert.ok(xc.ok, JSON.stringify(xc));
+textos[gas.leer_('ventas', 'Presupuestos').find((p) => p.id === xc.datos.id).fileId] = 'COSTES INTERNOS 99.999,00';
+r = gas.llamar({}, 'leerPartidas', { dr: dr3 });
+assert.ok(r.ok && r.datos.partidas.every((p) => p.importe === ''), 'la hoja de costes no se lee como precio');
+const uE = gas.leer_('admin', 'Usuarios').find((x) => x.id === 'U03');
+gas.actualizarFila_('admin', 'Usuarios', uE._fila, { activo: 'Sí' }); gas.CacheService.getScriptCache().remove('USUARIOS');
+const enlE = gas.llamar({}, 'crearEnlace', { id: 'U03' }).datos;
+estado.email = '';
+const se3 = { s: gas.entrar(enlE.url.split('?u=')[1], enlE.pin).datos.s };
+let hc = gas.llamar(se3, 'hojaCostes', { dr: dr3 });
+assert.ok(hc.ok && hc.datos.pdf.length > 10, JSON.stringify(hc).slice(0, 200));
+assert.strictEqual(gas.llamar(op, 'hojaCostes', { dr: dr3 }).codigo, 'SIN_PERMISO');
+assert.strictEqual(gas.llamar(se3, 'hojaCostes', { dr: dr }).codigo, 'NO_EXISTE');
+estado.email = F;
+ok('hoja de costes y material: no cuenta como precio; la abre el Edson, el operario no');
 // Informe de la semana
 const inf = gas.llamar({}, 'informeSemana', {});
 assert.ok(inf.ok, JSON.stringify(inf));

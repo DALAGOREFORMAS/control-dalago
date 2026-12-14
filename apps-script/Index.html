@@ -1614,7 +1614,7 @@ function partidasUI(o) {
     // Una tarjeta por parte (Obra, Carpintería…) con sus dos huecos: presupuesto firmado y lista de ejecución
     var norma = function (g) { return String(g || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
     var partes = [], porParte = {};
-    r.pdfs.forEach(function (x) { var k = norma(x.grupo); if (!porParte[k]) { porParte[k] = { nombre: x.grupo, firmado: null, ejecucion: null }; partes.push(k); } porParte[k][x.tipo] = x; });
+    r.pdfs.forEach(function (x) { var k = norma(x.grupo); if (!porParte[k]) { porParte[k] = { nombre: x.grupo, firmado: null, ejecucion: null, costes: null }; partes.push(k); } porParte[k][x.tipo] = x; });
     (estado.partesNuevas && estado.partesNuevas[o.dr] || []).forEach(function (g) { var k = norma(g); if (!porParte[k]) { porParte[k] = { nombre: g, firmado: null, ejecucion: null }; partes.push(k); } });
     if (!partes.length) { porParte.obra = { nombre: 'Obra', firmado: null, ejecucion: null }; partes.push('obra'); }
     var hueco = function (parte, tipo, num, titulo, ayuda) {
@@ -1633,7 +1633,8 @@ function partidasUI(o) {
           (pt.firmado && pt.ejecucion ? '<span class="etiqueta">Completa</span>' : '<span class="etiqueta pend">Falta un PDF</span>') + '</div>' +
           '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem">' +
           hueco(pt, 'firmado', 1, 'Presupuesto firmado', 'El que firmó el cliente, con precios. Solo lo ves tú.') +
-          hueco(pt, 'ejecucion', 2, 'Lista de ejecución', 'Las partidas sin precios, para el equipo.') + '</div></div>';
+          hueco(pt, 'ejecucion', 2, 'Lista de ejecución', 'Las partidas sin precios, para el equipo.') +
+          hueco(pt, 'costes', 3, 'Costes y material (opcional)', 'Hoja interna de costes. No se lee como precio. La ven el Edson y la Fabíola para comprar.') + '</div></div>';
       }).join('') +
       '<button class="btn peq sec" type="button" id="b-otra-parte" style="margin-top:.6rem">+ Añadir otra parte (por ejemplo, Carpintería)</button>' +
       '<h2 style="margin-top:1.2rem">Paso 2 · Saca las partidas</h2>';
@@ -1889,7 +1890,7 @@ function tareasDelDia(cont, q, alGuardar) {
     var abiertas = r.partidas.length ? agruparPorFase(r.partidas) : [];
     var fasesConMarca = {}; r.partidas.forEach(function (p) { if (puestas[p.codigo]) fasesConMarca[p.fase || 'Sin fase'] = true; });
     cont.innerHTML = '<div class="tarjeta" style="border:2px solid var(--azul)"><div class="fila"><h2>Qué tiene que hacer ' + esc(q.nombre) + ' · ' + esc(q.texto) + '</h2>' +
-      '<button class="btn peq sec" type="button" id="tl-cerrar">Cerrar</button></div><p class="muted">' + esc(q.dr) + '. Marca las partidas que le tocan ese día y hasta dónde tiene que llegar. Lo verá en su móvil y, con su parte, sabrás si lo hizo.</p>' +
+      '<button class="btn peq sec" type="button" id="tl-cerrar">Cerrar</button></div>' + (r.hojaCostes ? '<p><button type="button" class="btn peq sec b-hoja-costes" data-dr="' + esc(q.dr) + '">📄 Hoja de costes y material</button></p>' : '') + '<p class="muted">' + esc(q.dr) + '. Marca las partidas que le tocan ese día y hasta dónde tiene que llegar. Lo verá en su móvil y, con su parte, sabrás si lo hizo.</p>' +
       (abiertas.length ? abiertas.map(function (g, k) {
         return '<details class="fase"' + (k === 0 || fasesConMarca[g.fase] ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
           g.partidas.map(function (p) {
@@ -2369,6 +2370,7 @@ function proyectoObra(o) {
       '<div class="fila"><h2>' + esc(o.dr) + ' · ' + esc(o.cliente) + '</h2><button class="btn peq sec" type="button" id="b-cerrar-proy">Cerrar</button></div>' +
       '<p class="muted">Planificación (la decide Fernando): ' + esc(o.estado || 'sin estado') + ' · inicio ' + fechaES(o.inicio) + ' · fin ' + fechaES(o.fin) +
         (o.horasPrev !== '' ? ' · ' + esc(String(o.horasPrev)) + ' h previstas' : '') + '</p>' +
+      (r.hojaCostes ? '<p><button type="button" class="btn peq sec b-hoja-costes" data-dr="' + esc(o.dr) + '">📄 Hoja de costes y material</button></p>' : '') +
       '<form id="f-proy" autocomplete="off"><h2>Proyecto técnico</h2>' +
       '<div class="dos"><div><label class="campo">Estado del proyecto</label><select name="estado">' +
         r.estados.map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
@@ -2528,6 +2530,51 @@ document.addEventListener('click', function (ev) {
   }).catch(function (e) { var p = velo.querySelector('p'); if (p) p.textContent = e.mensaje || 'No se ha podido abrir la foto.'; });
 });
 
+/* 0.9.60: hoja de costes y material de una obra (Fernando, Edson y Fabíola). Se pinta con pdf.js dentro de la app. */
+function cargarPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  return new Promise(function (ok, mal) {
+    var sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    sc.onerror = function () { mal({ mensaje: 'No se ha podido cargar el visor de PDF.' }); };
+    document.head.appendChild(sc);
+  });
+}
+function verHojaCostes(dr) {
+  var velo = document.createElement('div');
+  velo.className = 'visor';
+  velo.innerHTML = '<div class="visor-caja" style="width:100%;max-width:900px"><button type="button" class="btn sec visor-x" aria-label="Cerrar">× Cerrar</button>' +
+    '<h3 style="margin:.4rem 0">Hoja de costes y material · ' + esc(dr) + '</h3><p class="muted">Cargando…</p><div class="paginas"></div></div>';
+  document.body.appendChild(velo);
+  var cerrar = function () { if (velo.parentNode) velo.parentNode.removeChild(velo); };
+  velo.onclick = function (e) { if (e.target === velo || e.target.classList.contains('visor-x')) cerrar(); };
+  var aviso = velo.querySelector('p'), cont = velo.querySelector('.paginas');
+  api('hojaCostes', { dr: dr }).then(function (r) {
+    return cargarPdfJs().then(function (lib) {
+      var bin = atob(r.pdf), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return lib.getDocument({ data: bytes }).promise;
+    }).then(function (doc) {
+      aviso.textContent = 'Uso interno: no se enseña al cliente.';
+      var ancho = Math.min(860, cont.clientWidth || window.innerWidth - 40), cadena = Promise.resolve();
+      for (var n = 1; n <= doc.numPages; n++) (function (n) {
+        cadena = cadena.then(function () { return doc.getPage(n); }).then(function (pg) {
+          var v1 = pg.getViewport({ scale: 1 }), esc2 = ancho / v1.width, vp = pg.getViewport({ scale: esc2 * (window.devicePixelRatio || 1) });
+          var cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; cv.style.width = '100%'; cv.style.margin = '.4rem 0'; cv.style.border = '1px solid var(--borde)';
+          cont.appendChild(cv);
+          return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        });
+      })(n);
+      return cadena;
+    });
+  }).catch(function (e) { aviso.textContent = e.mensaje || 'No se ha podido abrir la hoja de costes.'; });
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('.b-hoja-costes');
+  if (b && b.dataset.dr) { ev.preventDefault(); verHojaCostes(b.dataset.dr); }
+});
+
 /* ================================================================
    PANTALLA: INICIO con botones grandes (operarios y Edson, 0.9.27)
    Cuatro botones grandes y de colores, uno debajo de otro. El de fichar va
@@ -2675,6 +2722,7 @@ function pCompra(c) {
         '<optgroup label="Obras">' + obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</optgroup>' +
         '<optgroup label="Gastos generales (sin obra)">' + (d.gastosGenerales || []).map(function (g) { return '<option value="' + esc(g.dr) + '">' + esc(g.nombre.replace('Gasto general · ', '')) + '</option>'; }).join('') + '</optgroup>' +
       '</select>' +
+      '<button type="button" class="btn peq sec b-hoja-costes oculto" id="c-hoja" style="margin-top:.4rem">📄 Ver hoja de costes y material de esta obra</button>' +
       '<div id="c-part-caja" class="oculto"><label class="campo" for="c-part">¿Para qué partida? <span class="muted">(si no lo sabes, déjalo: se asigna luego)</span></label><select id="c-part"></select></div>' +
       '<label class="campo">2. Foto del ticket o albarán</label>' +
       '<label class="btn-foto" for="c-foto">📷 Hacer o elegir foto</label>' +
@@ -2723,6 +2771,7 @@ function pCompra(c) {
   if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val')); comprasSinPartida($('sinpartida-val')); }
   $('c-obra').addEventListener('change', function () {
     var caja = $('c-part-caja'), sel = $('c-part'); caja.classList.add('oculto'); sel.innerHTML = '';
+    var hc = $('c-hoja'); if (hc) { hc.dataset.dr = this.value; hc.classList.toggle('oculto', !this.value || /^GASTO-/.test(this.value)); }
     if (!this.value || /^GASTO-/.test(this.value)) return;
     api('partidasParte', { dr: this.value }).then(function (r) {
       if (!r.partidas.length) return;
