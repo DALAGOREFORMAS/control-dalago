@@ -96,7 +96,7 @@
   .ag-tarea { font-size: .75rem; line-height: 1.3; margin-top: .2rem; }
   .punto { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .3rem; vertical-align: middle; background: #B4B2A9; }
   .p-hecho { background: #1E9E4A; } .p-corto { background: #E0A100; } .p-no, .p-sinparte { background: #D93025; }
-  .hoy-toca { background: #E8EFFA; border-radius: 10px; padding: .7rem .9rem; margin: .4rem 0 .8rem; } .hoy-toca ul { margin: .3rem 0 .2rem 1.1rem; padding: 0; } .hoy-toca li { margin: .25rem 0; }
+  .hoy-toca { background: #E8EFFA; border-radius: 10px; padding: .7rem .9rem; margin: .4rem 0 .8rem; } .hoy-toca ul { margin: .3rem 0 .2rem 1.1rem; padding: 0; } .hoy-toca li { margin: .25rem 0; } .lista-hecho { display: grid; gap: .45rem; margin: .5rem 0; } .lista-hecho .opcion { background: #fff; } .lista-hecho .opcion input { width: 1.6rem; height: 1.6rem; flex: none; } .lista-hecho .opcion.sel span { text-decoration: line-through; color: #555; }
   .tl-paga { margin: .8rem 0; padding: .6rem .8rem; border-radius: 8px; font-size: .92rem; } .tl-paga:empty { display: none; }
   .tl-paga.rojo { background: #FDECEA; color: #8A1C14; } .tl-paga.verde { background: #E6F4EA; color: #14532D; } .tl-paga.ambar { background: #FFF6DB; color: #6B4E00; }
   .tl-barra { height: 8px; background: rgba(0,0,0,.08); border-radius: 4px; margin-bottom: .4rem; overflow: hidden; } .tl-barra span { display: block; height: 100%; background: currentColor; }
@@ -1414,7 +1414,7 @@ function pParte(c) {
     if (falta100) { b.disabled = false; b.textContent = 'Enviar parte'; return toast('Para dar ' + falta100 + ' por terminada, marca toda la lista de calidad.'); }
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
       fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances,
-      tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('select').value }; }).filter(function (x) { return x.resultado; }) })
+      tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('input').checked ? 'Hecho' : 'No lo he hecho' }; }) })
       .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
   };
@@ -1442,14 +1442,14 @@ function partidasEnParte(cont, dr) {
   api('partidasParte', { dr: dr }).then(function (r) {
     var abiertas = r.partidas.filter(function (p) { return p.avance < 100; });
     var previstas = abiertas.filter(function (p) { return p.previsto; });
-    var hoyToca = (previstas.length || r.tareasLibres.length) ? '<div class="hoy-toca"><strong>Hoy te toca:</strong><ul>' +
-      previstas.map(function (p) { return '<li>' + esc(p.codigo + ' ' + p.descripcion) + (p.previsto === 'avanzar' ? '' : ' · <strong>hasta ' + (p.previsto === 100 ? 'terminarla' : p.previsto + ' %') + '</strong>') + '</li>'; }).join('') +
-      r.tareasLibres.map(function (t) { return '<li class="tl-res" data-id="' + esc(t.id) + '">' + esc(t.descripcion) + ' <select aria-label="¿Lo has hecho?"><option value="">¿Lo has hecho?</option>' +
-        r.resultados.map(function (x) { return '<option' + (t.resultado === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></li>'; }).join('') +
-      '</ul>' + (previstas.length ? '<span class="muted">Marca abajo cómo las dejas (están señaladas con ★).</span>' : '') + '</div>' : '';
+    var hoyToca = (previstas.length || r.tareasLibres.length) ? '<div class="hoy-toca"><strong>Hoy te toca:</strong><div class="lista-hecho">' +
+      // 0.9.56: una casilla por tarea; el operario la marca cuando la termina
+      previstas.map(function (p) { return '<label class="opcion tl-partida" data-codigo="' + esc(p.codigo) + '"><input type="checkbox"> <span>★ ' + esc(p.codigo + ' ' + p.descripcion) + (p.previsto === 'avanzar' || p.previsto === 100 ? '' : ' · <strong>hasta ' + p.previsto + ' %</strong>') + '</span></label>'; }).join('') +
+      r.tareasLibres.map(function (t) { return '<label class="opcion tl-res" data-id="' + esc(t.id) + '"><input type="checkbox"' + (t.resultado === 'Hecho' ? ' checked' : '') + '> <span>' + esc(t.descripcion) + '</span></label>'; }).join('') +
+      '</div><span class="muted">Marca la casilla de cada tarea cuando la termines.' + (previstas.length ? ' Las de ★ son partidas: si no la terminas, pon abajo cómo la dejas.' : '') + '</span></div>' : '';
     var avisoTxt = r.aviso ? '<div class="aviso-op">🧰 ' + esc(r.aviso) + '</div>' : '';
     hoyToca = avisoTxt + hoyToca;
-    if (!r.partidas.length) { cont.innerHTML = hoyToca; return; }
+    if (!r.partidas.length) { cont.innerHTML = hoyToca; activarCasillasTareas(cont); return; }
     var primeraFase = (previstas[0] || abiertas[0] || {}).fase;
     cont.innerHTML = hoyToca + '<label class="campo">5. ¿Cómo dejas hoy las partidas en las que has trabajado? <span class="muted">(solo las que hayas tocado; el Edson lo revisa con tus fotos)</span></label>' +
       (abiertas.length ? agruparPorFase(abiertas).map(function (g) {
@@ -1465,9 +1465,39 @@ function partidasEnParte(cont, dr) {
           }).join('') + '</details>';
       }).join('') : '<p class="muted">Todas las partidas de esta obra están terminadas.</p>');
     Array.prototype.forEach.call(cont.querySelectorAll('.partida select'), function (sel) {
-      sel.onchange = function () { sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100'); };
+      sel.onchange = function () {
+        sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100');
+        var cb = cont.querySelector('.tl-partida[data-codigo="' + sel.dataset.codigo + '"] input');
+        if (cb) cb.checked = sel.value === '100';
+      };
     });
+    activarCasillasTareas(cont);
   }).catch(function () { cont.innerHTML = ''; });
+}
+
+/** 0.9.56: casillas de «Hoy te toca». Las tareas escritas a mano se guardan al momento;
+ *  las de ★ (partidas) ponen la partida como «Terminada (100 %)» abajo. */
+function activarCasillasTareas(cont) {
+  Array.prototype.forEach.call(cont.querySelectorAll('.tl-res input'), function (cb) {
+    var lab = cb.closest('.opcion'); lab.classList.toggle('sel', cb.checked);
+    cb.onchange = function () {
+      lab.classList.toggle('sel', cb.checked);
+      api('marcarTarea', { id: lab.dataset.id, hecho: cb.checked }).then(function () { toast(cb.checked ? '✓ Hecho' : 'Desmarcado'); })
+        .catch(function (e) { cb.checked = !cb.checked; lab.classList.toggle('sel', cb.checked); toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('.tl-partida input'), function (cb) {
+    var lab = cb.closest('.opcion');
+    cb.onchange = function () {
+      lab.classList.toggle('sel', cb.checked);
+      var sel = cont.querySelector('.partida select[data-codigo="' + lab.dataset.codigo + '"]');
+      if (!sel) return;
+      if (cb.checked) { var op = sel.querySelector('option[value="100"]'); if (op) sel.value = '100'; }
+      else if (sel.value === '100') sel.value = '';
+      sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100');
+      if (cb.checked) { var det = sel.closest('details'); if (det) det.open = true; }
+    };
+  });
 }
 
 /** Avisos de "Estoy parado" para el Edson (y Fernando). */

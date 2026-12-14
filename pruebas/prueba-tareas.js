@@ -52,6 +52,15 @@ const pp = gas.llamar(op, 'partidasParte', { dr }).datos;
 assert.strictEqual(pp.partidas.find((p) => p.codigo === a).previsto, 50);
 assert.strictEqual(pp.tareasLibres.length, 1); assert.strictEqual(pp.tareasLibres[0].descripcion, 'Recoger escombro');
 ok('el operario ve en "Mi semana" y en el parte lo que le toca hoy (★ y "hasta 50 %")');
+// 0.9.56: la casilla «Hecho» se guarda al momento (solo sus tareas de hoy)
+let mt = gas.llamar(op, 'marcarTarea', { id: pp.tareasLibres[0].id, hecho: true });
+assert.ok(mt.ok, JSON.stringify(mt));
+assert.strictEqual(gas.leer_('produccion', 'Tareas').find((x) => x.id === pp.tareasLibres[0].id).resultado, 'Hecho');
+assert.strictEqual(gas.llamar(op, 'partidasParte', { dr }).datos.tareasLibres[0].resultado, 'Hecho');
+mt = gas.llamar(op, 'marcarTarea', { id: pp.tareasLibres[0].id, hecho: false });
+assert.strictEqual(gas.leer_('produccion', 'Tareas').find((x) => x.id === pp.tareasLibres[0].id).resultado, '');
+assert.strictEqual(gas.llamar(op, 'marcarTarea', { id: 'TA-999999', hecho: true }).codigo, 'NO_EXISTE');
+ok('el operario marca la casilla de una tarea y se guarda al momento; no puede marcar las de otros');
 assert.ok(!gas.llamar(op, 'tareasDia', { usuario: 'U05', dr, dia: hoy }).ok && !gas.llamar(op, 'guardarTareas', { usuario: 'U05', dr, dia: hoy, tareas: [] }).ok);
 ok('el operario no puede ver ni cambiar las tareas de otros');
 
