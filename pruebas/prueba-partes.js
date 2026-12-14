@@ -146,6 +146,18 @@ r = gas.llamar(si, 'facturaPreparada', { id: idCierre });
 assert.ok(r.ok);
 assert.strictEqual(gas.llamar(si, 'finanzas', {}).datos.listos.length, 0);
 ok('parte de cierre con fotos → lo valida el Edson (solo él o Fernando) → "listo para facturar" en Cobros y pagos de la Isa → borrador preparado');
+// 0.9.55: «Falta algo» obliga a escribir qué falta; el operario lo ve en sus partes y Fernando en el panel
+r = gas.llamar(sd, 'guardarParte', { dr, fecha: hoy, trabajo: 'Creo que ya está todo', cierre: true, fotos: [jpg, jpg] });
+assert.ok(r.ok, JSON.stringify(r));
+const idCierre2 = r.datos.id;
+assert.strictEqual(gas.llamar(se, 'validarCierre', { id: idCierre2, validar: false }).codigo, 'DATOS');
+r = gas.llamar(se, 'validarCierre', { id: idCierre2, validar: false, falta: 'Falta sellar la mampara del baño 2' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.ok(/sellar la mampara/.test(gas.llamar(sd, 'misPartes', {}).datos.partes.find((p) => p.id === idCierre2).falta));
+estado.email = FERNANDO;
+assert.ok(gas.llamar({}, 'panel', { fresco: true }).datos.accion.some((a) => /rechazado · falta: Falta sellar/.test(a.texto)));
+estado.email = '';
+ok('«Falta algo» pide qué falta: lo ve el operario en sus partes y Fernando en Hoy necesita acción');
 
 console.log('Registro de jornada');
 r = gas.llamar(sd, 'fichar', { tipo: 'Salida' });

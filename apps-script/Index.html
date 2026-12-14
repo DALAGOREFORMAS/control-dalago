@@ -1421,7 +1421,8 @@ function pParte(c) {
   api('misPartes').then(function (r) {
     $('mis-partes').innerHTML = r.partes.length ? r.partes.map(function (p) {
       return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.dr) + '</strong><span>' + esc(String(p.horas).replace('.', ',')) + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
-        '<div class="muted">' + esc(p.trabajo) + ' · ' + p.numFotos + ' foto(s)</div></div>';
+        '<div class="muted">' + esc(p.trabajo) + ' · ' + p.numFotos + ' foto(s)</div>' +
+        (p.falta ? '<div class="aviso" style="margin-top:.4rem">⚠️ <strong>La obra no está terminada. Falta:</strong> ' + esc(p.falta) + '</div>' : '') + '</div>';
     }).join('') : '<p class="muted">Todavía no has enviado partes.</p>';
   }).catch(function (e) { $('mis-partes').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
 }
@@ -2569,13 +2570,35 @@ function cierresPorValidar(cont) {
           '<div>' + esc(l.trabajo) + '</div><div class="muted">' + l.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' +
           '<div style="margin-top:.4rem"><button class="btn peq b-val" type="button">Terminado: se puede facturar</button> <button class="btn peq sec b-rech" type="button">Falta algo</button></div></div>';
       }).join('') + '</div>';
-    Array.prototype.forEach.call(cont.querySelectorAll('.b-val, .b-rech'), function (b) {
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-val'), function (b) {
       b.onclick = function () {
-        var ok = b.classList.contains('b-val');
-        if (!confirm(ok ? '¿El trabajo está terminado y se puede facturar?' : '¿Falta algo? El operario tendrá que mandar otro parte de cierre.')) return;
+        if (!confirm('¿El trabajo está terminado y se puede facturar?')) return;
         b.disabled = true;
-        api('validarCierre', { id: b.closest('.item').dataset.id, validar: ok }).then(function () { toast(ok ? 'Validado: le llega a la Isa' : 'Marcado: falta algo'); cierresPorValidar(cont); })
+        api('validarCierre', { id: b.closest('.item').dataset.id, validar: true }).then(function () { toast('Validado: le llega a la Isa'); cierresPorValidar(cont); })
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+    // 0.9.55: «Falta algo» abre una caja para escribir qué falta (obligatorio); el operario lo ve en su app
+    Array.prototype.forEach.call(cont.querySelectorAll('.b-rech'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item');
+        if (it.querySelector('.caja-falta')) return;
+        var caja = document.createElement('div');
+        caja.className = 'caja-falta';
+        caja.style.marginTop = '.5rem';
+        caja.innerHTML = '<label class="campo">¿Qué falta para terminar la obra? <span class="muted">(el operario lo verá)</span></label>' +
+          '<textarea rows="3" maxlength="500" placeholder="Ej.: falta sellar la mampara y limpiar las juntas del baño 2"></textarea>' +
+          '<div style="margin-top:.4rem"><button class="btn peq b-falta-ok" type="button">Enviar: falta algo</button> <button class="btn peq sec b-falta-no" type="button">Cancelar</button></div>';
+        it.appendChild(caja);
+        var ta = caja.querySelector('textarea'); ta.focus();
+        caja.querySelector('.b-falta-no').onclick = function () { caja.remove(); };
+        caja.querySelector('.b-falta-ok').onclick = function () {
+          var txt = ta.value.trim();
+          if (txt.length < 5) { toast('Escribe qué falta.'); ta.focus(); return; }
+          var bb = this; bb.disabled = true;
+          api('validarCierre', { id: it.dataset.id, validar: false, falta: txt }).then(function () { toast('Guardado: le llega al operario lo que falta'); cierresPorValidar(cont); })
+            .catch(function (e) { bb.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+        };
       };
     });
   }).catch(function () { cont.innerHTML = ''; });
