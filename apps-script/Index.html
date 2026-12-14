@@ -487,7 +487,8 @@ function pintarApp() {
   ver('v-app');
   $('quien').textContent = d.usuario.nombre;
   $('b-salir').classList.toggle('oculto', !d.usuario.porEnlace);
-  $('pie').textContent = 'Control Dalago · versión ' + d.version;
+  // 0.9.59: abajo solo el número de la versión actual (la lista de cambios queda en GitHub y en CLAUDE.md)
+  $('pie').textContent = 'Control Dalago · versión ' + String(d.version || '').split(' · ')[0];
   var va = $('video-ayuda');
   if (d.videoAyuda) {
     if (!va) { va = document.createElement('a'); va.id = 'video-ayuda'; va.target = '_blank'; va.rel = 'noopener'; va.textContent = '▶ Vídeo de ayuda'; document.body.appendChild(va); }

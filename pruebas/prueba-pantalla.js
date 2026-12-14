@@ -197,6 +197,13 @@ async function preparar(pagina, enlace) {
   await pi.click('#f-sue button[type=submit]');
   await pi.waitForSelector('#lista-sue .b-sue-pag');
   comprobar(/Paga extra de/.test(await pi.textContent('#lista-sue')) && /1\.200,00/.test(await pi.textContent('#lista-sue')), 'la Isa apunta una paga extra y sale en «Nóminas y pagas extra»');
+  // 0.9.58: la Isa también apunta adelantos de la paga extra
+  comprobar((await pi.$$('#lista-sue .b-sue-ade')).length >= 1, 'la Isa ve «+ Adelanto» en la paga extra');
+  await pi.click('#lista-sue .b-sue-ade');
+  await pi.fill('#lista-sue .f-sue-cor input[name=importe]', '200');
+  await pi.click('#lista-sue .f-sue-cor button[type=submit]');
+  await pi.waitForFunction(() => /Falta por pagar: 1\.000,00/.test(document.getElementById('lista-sue').textContent), null, { timeout: 15000 });
+  comprobar(true, 'la Isa apunta un adelanto y baja lo que falta por pagar');
   await pi.screenshot({ path: path.join(SALIDA, '8b-isa-nominas.png'), fullPage: true });
 
   // 0.9.51: cierre del día de la Isa
