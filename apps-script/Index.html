@@ -321,8 +321,8 @@ function arrancar() {
 /* Registro de jornada: barra para fichar entrada y salida (todos menos Fernando) */
 function barraJornada() {
   var b = $('jornada');
-  if (!b || estado.inicio.usuario.rol === 'ADMIN') return;
-  api('miJornada').then(function (r) {
+  if (!b || estado.inicio.usuario.rol === 'ADMIN') return Promise.resolve();
+  return api('miJornada').then(function (r) {
     var h = r.hoy;
     var texto, boton;
     var bt = function (t, txt, sec) { return '<button class="btn peq' + (sec ? ' sec' : '') + '" type="button" data-t="' + t + '">' + txt + '</button>'; };
@@ -343,12 +343,23 @@ function barraJornada() {
       '<div id="f-olvido"></div><div id="f-cierre"></div>';
     $('b-olvido').onclick = function () { formOlvido($('f-olvido'), r.hoy); };
     if ($('b-cierre')) $('b-cierre').onclick = function () { formCierre(false); };
+    // 0.9.63: cierres del día que faltan (la salida ya no espera al cierre)
+    var pend = (r.cierrePendiente || []);
+    if (pend.length) {
+      b.insertAdjacentHTML('afterbegin', '<div class="aviso" style="border-color:#c62828;margin-bottom:.4rem">📝 <strong>Te falta el cierre del día</strong> ' +
+        pend.map(function (iso) { return '<button class="btn peq b-cierre-pend" type="button" data-dia="' + iso + '">Hacer el del ' + iso.slice(8, 10) + '/' + iso.slice(5, 7) + '</button>'; }).join(' ') + '</div>');
+      Array.prototype.forEach.call(b.querySelectorAll('.b-cierre-pend'), function (x) { x.onclick = function () { formCierre(false, x.dataset.dia); }; });
+    }
     b.classList.remove('oculto');
     Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
       x.onclick = function () {
         x.disabled = true;
         var nombres = { Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' };
-        api('fichar', { tipo: x.dataset.t }).then(function (y) { toast(nombres[y.tipo] + ' fichada a las ' + y.hora); barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio'); })
+        api('fichar', { tipo: x.dataset.t }).then(function (y) {
+          toast(nombres[y.tipo] + ' fichada a las ' + y.hora);
+          if (estado.pantalla === 'inicio') abrir('inicio');
+          barraJornada().then(function () { if (y.tipo === 'Salida' && rolCierre()) formCierre(false); });   // 0.9.63: después de la salida, el cierre (se puede dejar para luego)
+        })
           .catch(function (e) { x.disabled = false; if (e.codigo === 'CIERRE') return formCierre(true); toast(e.mensaje || 'No se ha podido fichar.'); });
       };
     });
@@ -357,17 +368,17 @@ function barraJornada() {
 
 /* 0.9.51: cierre del día (Edson, Fabíola, Isa). Obligatorio para fichar la salida; solo lo ve Fernando. */
 function rolCierre() { var r = estado.inicio && estado.inicio.usuario.rol; return r === 'PRODUCCION' || r === 'TECNICA' || r === 'FINANCIERO'; }
-function formCierre(yFichar) {
+function formCierre(yFichar, dia) {
   var cont = $('f-cierre');
   if (!cont) return;
   var jb = $('jornada'); if (jb) { jb.style.display = ''; jb.classList.remove('oculto'); }   // en Inicio la barra va escondida: el formulario tiene que verse
-  if (cont.innerHTML && !yFichar) { cont.innerHTML = ''; return; }
+  if (cont.innerHTML && !yFichar && !dia) { cont.innerHTML = ''; return; }
   cont.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span></div>';
   cont.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  api('miCierre').then(function (r) {
+  api('miCierre', dia ? { dia: dia } : {}).then(function (r) {
     var h = r.hoy || {};
-    var html = '<form class="tarjeta" autocomplete="off"><h2>📝 Cierre del día</h2>' +
-      (yFichar ? '<p class="aviso">Antes de fichar la salida, deja tu cierre del día. Al guardar, se ficha la salida.</p>' : '<p class="muted">Solo lo ve Fernando. Es obligatorio para fichar la salida.</p>') +
+    var html = '<form class="tarjeta" autocomplete="off"><h2>📝 Cierre del día' + (r.esHoy === false ? ' del ' + esc(r.diaTexto) : '') + '</h2>' +
+      (yFichar ? '<p class="aviso">Antes de fichar la salida, deja tu cierre del día. Al guardar, se ficha la salida.</p>' : '<p class="muted">Solo lo ve Fernando. Si ahora no puedes, déjalo para luego: te quedará el aviso arriba hasta que lo hagas.</p>') +
       '<label class="campo">Qué he hecho hoy</label><textarea name="hecho" rows="3" maxlength="1500" placeholder="Ej.: revisé la obra DR-2026-005, compré el material de la de Santa Pola…">' + esc(h.hecho || '') + '</textarea>' +
       '<label class="campo">Qué queda pendiente / qué haré mañana</label><textarea name="pendiente" rows="2" maxlength="1000">' + esc(h.pendiente || '') + '</textarea>' +
       '<label class="campo">¿Algo bloqueado o que necesites de Fernando? <span class="muted">(opcional)</span></label><input name="bloqueo" maxlength="600" value="' + esc(h.bloqueo || '') + '">' +
@@ -414,8 +425,9 @@ function formCierre(yFichar) {
         return leerArchivo(fi, true).then(function (b64) { return { dr: it.dataset.dr, avance: it.querySelector('.p-av').value.trim(), nota: it.querySelector('.p-nota').value, archivo: b64 }; });
       }));
       if (itemsP.length) toast('Subiendo…');
+      datos.dia = r.dia;
       leer.then(function (ps) { if (r.proyectos) datos.proyectos = ps; return api('guardarCierre', datos); }).then(function () {
-        if (!yFichar) { toast('Cierre del día guardado'); cont.innerHTML = ''; return; }
+        if (!yFichar) { toast('Cierre del día guardado'); cont.innerHTML = ''; barraJornada(); return; }
         return api('fichar', { tipo: 'Salida' }).then(function (y) { toast('Cierre guardado y salida fichada a las ' + y.hora); cont.innerHTML = ''; barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio'); });
       }).catch(function (e) { g.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
     };
@@ -2700,10 +2712,17 @@ function pInicio(c) {
       b.disabled = true;
       api('fichar', { tipo: t }).then(function (y) {
         toast({ Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' }[y.tipo] + ' fichada a las ' + y.hora);
-        barraJornada(); if (estado.pantalla === 'inicio') abrir('inicio');
+        if (estado.pantalla === 'inicio') abrir('inicio');
+        barraJornada().then(function () { if (y.tipo === 'Salida' && rolCierre()) formCierre(false); });   // 0.9.63
       }).catch(function (e) { b.disabled = false; if (e.codigo === 'CIERRE') return formCierre(true); toast(e.mensaje || 'No se ha podido fichar.'); });
     };
     if (tipo) $('bi-fichar').onclick = function () { fichar(tipo, this); };
+    // 0.9.63: si falta algún cierre del día, botón rojo en Inicio
+    if ((r.cierrePendiente || []).length && rolCierre()) {
+      var dpend = r.cierrePendiente[0];
+      hueco.insertAdjacentHTML('beforeend', '<button class="bt-inicio c-rojo" type="button" id="bi-cierre-pend"><span class="ico" aria-hidden="true">📝</span><span><span class="tit">Hacer el cierre del día</span><span class="sub">Te falta el del ' + dpend.slice(8, 10) + '/' + dpend.slice(5, 7) + '</span></span></button>');
+      $('bi-cierre-pend').onclick = function () { formCierre(false, dpend); };
+    }
     if ($('bi-pausa')) $('bi-pausa').onclick = function () { fichar('Pausa', this); };
   }).catch(function () { var hu = $('bi-fichar-hueco'); if (hu) hu.innerHTML = ''; });
 }

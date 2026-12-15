@@ -19,20 +19,22 @@ const llamar = (ctx, a, d) => { estado.email = ctx.correo || ''; return gas.llam
 estado.email = F;
 const dr = (gas.llamar({}, 'guardarObra', { cliente: 'Prueba', direccion: 'x', barrio: 'y', tipo: 'Baño', estado: 'En curso' }).datos.dr);
 
-// Edson: no puede fichar la salida sin cierre
+// 0.9.63: la salida se ficha aunque falte el cierre; el cierre queda pendiente
 let r0;
 r0 = llamar(ed, 'fichar', { tipo: 'Entrada' }); assert.ok(r0.ok, JSON.stringify(r0));
+assert.deepStrictEqual(llamar(ed, 'miJornada', {}).datos.cierrePendiente, []);
 let r = llamar(ed, 'fichar', { tipo: 'Salida' });
-assert.ok(!r.ok && r.codigo === 'CIERRE', JSON.stringify(r));
-ok('sin cierre del día no se puede fichar la salida');
+assert.ok(r.ok, JSON.stringify(r));
+assert.deepStrictEqual(llamar(ed, 'miJornada', {}).datos.cierrePendiente, [hoy]);
+ok('la salida se ficha sin el cierre y el cierre de hoy queda pendiente');
 let mc = llamar(ed, 'miCierre', {}).datos;
 assert.ok(mc.reparto && mc.reparto.length === 5 && mc.hoy === null);
 assert.ok(!llamar(ed, 'guardarCierre', { hecho: 'Revisé la obra y compré material', pendiente: 'Mañana alicatado' }).ok, 'el Edson tiene que repartir horas');
 r = llamar(ed, 'guardarCierre', { hecho: 'Revisé la obra y compré material', pendiente: 'Mañana alicatado', bloqueo: 'Falta el plato de ducha',
   dr, horas: { hMaterial: '3,5', hObra: '3', hMano: '', hClientes: '0.5', hOficina: '1' } });
 assert.ok(r.ok, JSON.stringify(r));
-assert.ok(llamar(ed, 'fichar', { tipo: 'Salida' }).ok);
-ok('el Edson reparte sus horas (furgoneta, obra…) y después ya ficha la salida');
+assert.deepStrictEqual(llamar(ed, 'miJornada', {}).datos.cierrePendiente, []);
+ok('el Edson reparte sus horas (furgoneta, obra…) y el aviso de cierre pendiente desaparece');
 // Guardar otra vez el mismo día actualiza, no duplica
 llamar(ed, 'guardarCierre', { hecho: 'Revisé la obra y compré material y más', pendiente: 'Mañana alicatado', horas: { hMaterial: 4, hObra: 3 } });
 assert.strictEqual(gas.leer_('admin', 'CierreDia').filter((c) => c.usuario === 'U03').length, 1);
@@ -76,4 +78,14 @@ gas.anadir_('admin', 'Jornada', { id: 'JR-T1', usuario: 'U04', nombre: 'Isa', fe
 const p2 = gas.llamar({}, 'panel', { fresco: true }).datos;
 assert.ok(p2.accion.some((a) => /no hizo el cierre del día/.test(a.texto)), JSON.stringify(p2.accion));
 ok('si alguien trabajó y no dejó cierre, a Fernando le sale al día siguiente');
+// 0.9.63: la Isa hace al día siguiente el cierre de ayer
+const ayer = gas.sumarDias_(hoy, -1);
+assert.ok(llamar(isa, "miJornada", {}).datos.cierrePendiente.includes(ayer));
+let mcA = llamar(isa, 'miCierre', { dia: ayer });
+assert.ok(mcA.ok && mcA.datos.dia === ayer && mcA.datos.esHoy === false, JSON.stringify(mcA));
+r = llamar(isa, 'guardarCierre', { dia: ayer, hecho: 'Ayer concilié el banco y revisé facturas', pendiente: 'Seguir con facturas' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.ok(!llamar(isa, "miJornada", {}).datos.cierrePendiente.includes(ayer));
+assert.strictEqual(llamar(isa, 'miCierre', { dia: gas.sumarDias_(hoy, -10) }).codigo, 'DATOS');
+ok('el cierre de un día que faltó se puede hacer después (hasta 3 días) y deja de salir el aviso');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
