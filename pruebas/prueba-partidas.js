@@ -169,6 +169,25 @@ assert.strictEqual(gas.llamar(op, 'hojaCostes', { dr: dr3 }).codigo, 'SIN_PERMIS
 assert.strictEqual(gas.llamar(se3, 'hojaCostes', { dr: dr }).codigo, 'NO_EXISTE');
 estado.email = F;
 ok('hoja de costes y material: no cuenta como precio; la abre el Edson, el operario no');
+// 0.9.62: el Edson cambia, añade y quita partidas (sin importes)
+estado.email = '';
+let ep = gas.llamar(se3, 'partidasEditar', { dr: dr3 });
+assert.ok(ep.ok && ep.datos.partidas.length > 3 && !('importe' in ep.datos.partidas[0]), JSON.stringify(ep).slice(0, 200));
+const n0 = ep.datos.partidas.length, c0 = ep.datos.partidas[0].codigo;
+r = gas.llamar(se3, 'editarPartida', { dr: dr3, accion: 'cambiar', codigo: c0, descripcion: 'Quitar los azulejos de la cocina con cuidado', fase: 'Demolición', oficio: 'Albañil' });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(gas.partidasDe_(dr3).find((p) => p.codigo === c0).descripcion, 'Quitar los azulejos de la cocina con cuidado');
+r = gas.llamar(se3, 'editarPartida', { dr: dr3, accion: 'nueva', descripcion: 'Tapar los agujeros del garaje', oficio: 'Albañil' });
+assert.ok(r.ok && r.datos.codigo === 'EXT-01', JSON.stringify(r));
+r = gas.llamar(se3, 'editarPartida', { dr: dr3, accion: 'archivar', codigo: c0 });
+assert.ok(r.ok, JSON.stringify(r));
+const pz = gas.partidasDe_(dr3);
+assert.strictEqual(pz.length, n0);
+const sumaPesos = pz.reduce((t, p) => t + gas.num_(p.peso), 0);
+assert.ok(Math.abs(sumaPesos - 100) < 1, 'pesos ' + sumaPesos);
+assert.strictEqual(gas.llamar(op, 'editarPartida', { dr: dr3, accion: 'nueva', descripcion: 'xxx' }).codigo, 'SIN_PERMISO');
+estado.email = F;
+ok('el Edson cambia el texto de una partida, añade otra (EXT-01) y quita otra; los pesos se reparten; el operario no puede');
 // Informe de la semana
 const inf = gas.llamar({}, 'informeSemana', {});
 assert.ok(inf.ok, JSON.stringify(inf));

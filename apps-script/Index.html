@@ -1794,6 +1794,10 @@ function pAgenda(c, desde, verSabado, abrirTareas) {
         '<button class="btn peq sec" type="button" id="ag-sig" aria-label="Semana siguiente">▶</button> ' +
         '<button class="btn peq" type="button" id="ag-urg">+ Urgencia o reproceso</button></span></div>' +
       '<div id="ag-urg-f"></div>' +
+      // 0.9.62: editar las partidas de cualquier obra (texto, fase, oficio; añadir o quitar)
+      '<div class="fila" style="gap:.4rem;flex-wrap:wrap;margin:.4rem 0"><select id="ag-ep-obra" aria-label="Obra" style="max-width:320px"><option value="">— Partidas de la obra… —</option>' +
+        r.obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') +
+        '</select><button class="btn peq sec" type="button" id="ag-ep">✎ Editar partidas</button></div>' +
       (r.filas.length ? '<div class="tabla-scroll"><table class="agenda"><thead><tr><th>Persona</th>' +
         dias.map(function (w) { return '<th class="' + (w.hoy ? 'ag-hoy' : '') + '">' + esc(w.texto) + (w.hoy ? ' · hoy' : '') + (w.festivo ? '<br><span class="muted">festivo</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         r.filas.map(function (f) { return '<tr><td><strong>' + esc(f.nombre) + '</strong></td>' + f.celdas.map(function (x, k) { return celda(x, f.id, dias[k]); }).join('') + '</tr>'; }).join('') +
@@ -1822,6 +1826,7 @@ function pAgenda(c, desde, verSabado, abrirTareas) {
       }, true);
     });
     var recargar = function () { pAgenda(c, r.desde, verSabado); };
+    $('ag-ep').onclick = function () { var v = $('ag-ep-obra').value; if (!v) return toast('Elige la obra.'); editarPartidas(v); };
     $('ag-urg').onclick = function () { formObraRapida($('ag-urg-f'), function () { refrescarInicio().then(function () { pAgenda(c, r.desde, verSabado); }); }); };
     $('ag-ant').onclick = function () { pAgenda(c, r.anterior); };
     $('ag-sig').onclick = function () { pAgenda(c, r.siguiente); };
@@ -1896,7 +1901,8 @@ function tareasDelDia(cont, q, alGuardar) {
     var abiertas = r.partidas.length ? agruparPorFase(r.partidas) : [];
     var fasesConMarca = {}; r.partidas.forEach(function (p) { if (puestas[p.codigo]) fasesConMarca[p.fase || 'Sin fase'] = true; });
     cont.innerHTML = '<div class="tarjeta" style="border:2px solid var(--azul)"><div class="fila"><h2>Qué tiene que hacer ' + esc(q.nombre) + ' · ' + esc(q.texto) + '</h2>' +
-      '<button class="btn peq sec" type="button" id="tl-cerrar">Cerrar</button></div>' + (r.hojaCostes ? '<p><button type="button" class="btn peq sec b-hoja-costes" data-dr="' + esc(q.dr) + '">📄 Hoja de costes y material</button></p>' : '') + '<p class="muted">' + esc(q.dr) + '. Marca las partidas que le tocan ese día y hasta dónde tiene que llegar. Lo verá en su móvil y, con su parte, sabrás si lo hizo.</p>' +
+      '<button class="btn peq sec" type="button" id="tl-cerrar">Cerrar</button></div>' + '<p>' + (r.hojaCostes ? '<button type="button" class="btn peq sec b-hoja-costes" data-dr="' + esc(q.dr) + '">📄 Hoja de costes y material</button> ' : '') +
+        '<button type="button" class="btn peq sec b-editar-partidas" data-dr="' + esc(q.dr) + '">✎ Editar partidas de esta obra</button></p>' + '<p class="muted">' + esc(q.dr) + '. Marca las partidas que le tocan ese día y hasta dónde tiene que llegar. Lo verá en su móvil y, con su parte, sabrás si lo hizo.</p>' +
       (abiertas.length ? abiertas.map(function (g, k) {
         return '<details class="fase"' + (k === 0 || fasesConMarca[g.fase] ? ' open' : '') + '><summary><strong>' + esc(g.fase) + '</strong> <span class="muted">(' + g.partidas.length + ')</span></summary>' +
           g.partidas.map(function (p) {
@@ -2576,7 +2582,55 @@ function verHojaCostes(dr) {
     });
   }).catch(function (e) { aviso.textContent = e.mensaje || 'No se ha podido abrir la hoja de costes.'; });
 }
+/* 0.9.62: el Edson (y Fernando) cambian el texto de las partidas para que los operarios lo entiendan, añaden o quitan partidas. Sin importes. */
+function editarPartidas(dr) {
+  var velo = document.createElement('div');
+  velo.className = 'visor';
+  velo.innerHTML = '<div class="visor-caja" style="width:100%;max-width:820px;text-align:left"><button type="button" class="btn sec visor-x" aria-label="Cerrar">× Cerrar</button>' +
+    '<h3 style="margin:.4rem 0">Partidas de ' + esc(dr) + '</h3><p class="muted">Cambia el texto para que los operarios lo entiendan, añade lo que falte o quita lo que sobre. Los importes no se tocan aquí. Al cerrar, pulsa «Actualizar».</p><div class="ep-lista"><span class="girando oscuro"></span></div></div>';
+  document.body.appendChild(velo);
+  var cerrar = function () { if (velo.parentNode) velo.parentNode.removeChild(velo); };
+  velo.onclick = function (e) { if (e.target === velo || e.target.classList.contains('visor-x')) cerrar(); };
+  var lista = velo.querySelector('.ep-lista');
+  var campos = function (p) {
+    return '<label class="campo">Qué hay que hacer</label><textarea class="ep-desc" rows="2" maxlength="160">' + esc(p.descripcion || '') + '</textarea>' +
+      '<div class="dos"><div><label class="campo">Fase</label><input class="ep-fase" maxlength="80" value="' + esc(p.fase || '') + '"></div>' +
+      '<div><label class="campo">Oficio</label><input class="ep-oficio" maxlength="40" value="' + esc(p.oficio || '') + '"></div></div>' +
+      '<label class="campo">Cantidad <span class="muted">(opcional)</span></label><input class="ep-cant" maxlength="30" value="' + esc(p.cantidad || '') + '">';
+  };
+  var pintar = function () {
+    lista.innerHTML = '<span class="girando oscuro"></span>';
+    api('partidasEditar', { dr: dr }).then(function (r) {
+      lista.innerHTML = '<details class="item" style="background:var(--gris-claro)"><summary><strong>+ Añadir partida nueva</strong></summary><div class="ep-nueva">' + campos({}) +
+        '<button type="button" class="btn peq ep-add" style="margin-top:.5rem">Añadir</button></div></details>' +
+        r.partidas.map(function (p) {
+          return '<details class="item ep-item" data-codigo="' + esc(p.codigo) + '"><summary><strong>' + esc(p.codigo) + '</strong> ' + esc(p.descripcion) + (p.avance ? ' <span class="muted">· ' + p.avance + ' %</span>' : '') + '</summary>' + campos(p) +
+            '<div style="margin-top:.5rem"><button type="button" class="btn peq ep-ok">Guardar cambios</button> <button type="button" class="btn peq sec ep-arch">Quitar esta partida</button></div></details>';
+        }).join('');
+      var datosDe = function (box) { return { descripcion: box.querySelector('.ep-desc').value, fase: box.querySelector('.ep-fase').value, oficio: box.querySelector('.ep-oficio').value, cantidad: box.querySelector('.ep-cant').value }; };
+      lista.querySelector('.ep-add').onclick = function () {
+        var b = this, d = datosDe(lista.querySelector('.ep-nueva')); d.dr = dr; d.accion = 'nueva'; b.disabled = true;
+        api('editarPartida', d).then(function (y) { toast('Partida ' + y.codigo + ' añadida'); pintar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+      Array.prototype.forEach.call(lista.querySelectorAll('.ep-item'), function (it) {
+        it.querySelector('.ep-ok').onclick = function () {
+          var b = this, d = datosDe(it); d.dr = dr; d.accion = 'cambiar'; d.codigo = it.dataset.codigo; b.disabled = true;
+          api('editarPartida', d).then(function () { toast('Guardado'); pintar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+        };
+        it.querySelector('.ep-arch').onclick = function () {
+          if (!confirm('¿Quitar la partida ' + it.dataset.codigo + '? No se borra: se archiva y deja de salir a los operarios.')) return;
+          var b = this; b.disabled = true;
+          api('editarPartida', { dr: dr, accion: 'archivar', codigo: it.dataset.codigo }).then(function () { toast('Partida quitada'); pintar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+        };
+      });
+    }).catch(function (e) { lista.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
+  };
+  pintar();
+}
+
 document.addEventListener('click', function (ev) {
+  var bp = ev.target.closest && ev.target.closest('.b-editar-partidas');
+  if (bp && bp.dataset.dr) { ev.preventDefault(); editarPartidas(bp.dataset.dr); return; }
   var b = ev.target.closest && ev.target.closest('.b-hoja-costes');
   if (b && b.dataset.dr) { ev.preventDefault(); verHojaCostes(b.dataset.dr); }
 });
