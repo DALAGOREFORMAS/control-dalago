@@ -339,7 +339,7 @@ function barraJornada() {
     b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton +
       ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button>' +
       (rolCierre() ? ' <button class="btn peq sec" type="button" id="b-cierre">📝 Cierre del día</button>' : '') + '</div>' +
-      (estado.inicio.usuario.rol !== 'PRODUCCION' ? '<div class="aviso-extra">⚠️ Las <strong>horas extra</strong> solo están permitidas con la <strong>aprobación previa ' + (estado.inicio.usuario.rol === 'TECNICA' ? 'de Fernando' : 'del Edson o de Fernando') + '</strong>. Sin ese OK, cuentan como máximo 8 h al día.</div>' : '') +
+      '<div class="aviso-extra">⚠️ Las <strong>horas extra</strong> solo están permitidas con la <strong>aprobación previa ' + (['TECNICA', 'FINANCIERO'].indexOf(estado.inicio.usuario.rol) >= 0 ? 'de Fernando' : 'de la Isa o de Fernando') + '</strong>. Sin ese OK, cuentan como máximo 8 h al día.</div>' +
       '<div id="f-olvido"></div><div id="f-cierre"></div>';
     $('b-olvido').onclick = function () { formOlvido($('f-olvido'), r.hoy); };
     if ($('b-cierre')) $('b-cierre').onclick = function () { formCierre(false); };
@@ -1418,7 +1418,7 @@ function pParte(c) {
     var av = $('p-horas-aviso'); if (!av) return;
     var h = r.hoy;
     if (!h || !h.entrada) { av.innerHTML = '⚠️ <strong>Hoy no has fichado la entrada.</strong> Pulsa «Me olvidé de fichar» arriba y pon la hora real; si no, este día no cuenta horas.'; av.className = 'aviso ejemplo'; }
-    else if (!h.salida) av.innerHTML = 'Entrada a las ' + esc(h.entrada) + '. <strong>Acuérdate de fichar la salida al terminar:</strong> las horas se cuentan con tu fichaje. Las horas extra solo cuentan si el Edson las aprueba.';
+    else if (!h.salida) av.innerHTML = 'Entrada a las ' + esc(h.entrada) + '. <strong>Acuérdate de fichar la salida al terminar:</strong> las horas se cuentan con tu fichaje. Las horas extra solo cuentan si la Isa o Fernando las aprueban.';
   }).catch(function () {});
   $('b-parado').onclick = function () {
     var box = $('f-parado');
@@ -2135,8 +2135,9 @@ function pPersonal(c) {
 }
 
 /* ===================== EQUIPO (Edson y Fernando) ===================== */
-/* 0.9.39: horas extra. Solo cuentan si el Edson (o Fernando) las aprueba. */
+/* 0.9.39: horas extra. 0.9.65: las aprueban la Isa y Fernando (ya no el Edson). */
 function pintaExtras(cont) {
+  if (!cont || (estado.inicio && estado.inicio.usuario.rol === 'PRODUCCION')) { if (cont) cont.innerHTML = ''; return; }
   api('horasExtra').then(function (r) {
     var pend = r.dias.filter(function (x) { return !x.decision; });
     var hechas = r.dias.filter(function (x) { return x.decision; }).slice(0, 10);
@@ -2257,7 +2258,7 @@ function pRrhh(c) {
         r.vacaciones.map(function (v) { return '<tr><td>' + esc(v.nombre) + '<br><span class="muted">pedida ' + esc(v.pedida) + '</span></td><td>' + esc(v.tipo) + (v.motivo ? '<br><span class="muted">' + esc(v.motivo) + '</span>' : '') + '</td><td>' + esc(v.desde) + (v.hasta !== v.desde ? ' → ' + esc(v.hasta) : '') + '</td><td class="num">' + v.dias + '</td><td><strong>' + esc(v.estado) + '</strong></td></tr>'; }).join('') +
         '</tbody></table></div>' : '<p class="muted">Todavía no hay peticiones.</p>') + '</div>';
 
-    html += '<div class="tarjeta"><div class="fila"><h2>Registro de jornada</h2><input type="month" id="j-mes" style="max-width:180px"></div><div id="j-tabla"><span class="girando oscuro"></span></div></div>';
+    html += '<div id="extras-val"></div><div class="tarjeta"><div class="fila"><h2>Registro de jornada</h2><input type="month" id="j-mes" style="max-width:180px"></div><div id="j-tabla"><span class="girando oscuro"></span></div></div>';
     c.innerHTML = html;
 
     // --- Nóminas: subir ---
@@ -2356,10 +2357,10 @@ function pRrhh(c) {
           (j.revisar && j.revisar.length ? '<div class="aviso" style="margin:.6rem 0"><strong>Fichajes por revisar (' + j.revisar.length + ')</strong><br>' +
             j.revisar.map(function (x) { return esc(x.fecha) + ' · ' + esc(x.nombre) + ' · ' + (esc(x.entrada) || '—') + ' → ' + (esc(x.salida) || '—') + ': ' + esc(x.motivo); }).join('<br>') +
             '<br><span class="muted">Si algo no es real, añade la corrección abajo con su motivo (por ejemplo, la hora real de entrada o la pausa).</span></div>' : '') +
-          (j.totales.length ? '<p class="muted">Horas que cuentan (la jornada, más las extra que el Edson ha aprobado):</p><p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
+          (j.totales.length ? '<p class="muted">Horas que cuentan (la jornada, más las extra aprobadas):</p><p>' + j.totales.map(function (t) { return esc(t.nombre) + ': <strong>' + String(t.horas).replace('.', ',') + ' h</strong>'; }).join(' · ') + '</p>' : '') +
           (j.dias.length ? '<div class="tabla-scroll"><table><thead><tr><th>Día</th><th>Persona</th><th>Entrada</th><th>Pausa</th><th>Salida</th><th class="num">Horas</th></tr></thead><tbody>' +
             j.dias.map(function (x) { return '<tr><td>' + esc(x.fecha) + '</td><td>' + esc(x.nombre) + '</td><td>' + (esc(x.entrada) || '—') + '</td><td class="muted">' + (esc(x.pausas) || '—') + '</td><td class="' + (x.salida ? '' : 'txt-rojo') + '">' + (esc(x.salida) || 'sin salida') + '</td><td class="num">' + (x.horas === null ? '—' : String(x.horas).replace('.', ',')) + (x.corregido ? ' <span class="muted">(corregido)</span>' : '') +
-              (x.extra ? '<br><span class="' + (x.extraDecision === 'Aprobada' ? 'muted' : 'txt-rojo') + '">+' + String(x.extra).replace('.', ',') + ' h extra: ' + (x.extraDecision === 'Aprobada' ? 'aprobadas' : x.extraDecision === 'Rechazada' ? 'no aprobadas' : 'pendientes del Edson') + '</span>' : '') + '</td></tr>'; }).join('') +
+              (x.extra ? '<br><span class="' + (x.extraDecision === 'Aprobada' ? 'muted' : 'txt-rojo') + '">+' + String(x.extra).replace('.', ',') + ' h extra: ' + (x.extraDecision === 'Aprobada' ? 'aprobadas' : x.extraDecision === 'Rechazada' ? 'no aprobadas' : 'pendientes de aprobar') + '</span>' : '') + '</td></tr>'; }).join('') +
             '</tbody></table></div>' : '<p class="muted">No hay fichajes este mes.</p>') +
           '<details style="margin-top:.8rem"><summary>Añadir una corrección (olvido o error)</summary><form id="f-corr" class="tarjeta" style="background:var(--gris-claro)">' +
             '<div class="dos"><div><label class="campo">Persona</label><select name="usuario">' + j.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
@@ -2378,6 +2379,7 @@ function pRrhh(c) {
       }).catch(function (e) { $('j-tabla').innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'Error') + '</p>'; });
     };
     $('j-mes').onchange = function () { cargarJornada(this.value); };
+    pintaExtras($('extras-val'));   // 0.9.65: la Isa aprueba las horas extra aquí
     cargarJornada('');
   }).catch(function (e) { errorEn(c, e); });
 }
@@ -2842,7 +2844,7 @@ function pCompra(c) {
     var n = 0, t = setInterval(function () {
       var v = $('rev-vacio'); if (!v) { clearInterval(t); return; }
       var lleno = ['paradas-val', 'cierres-val', 'avances-val', 'extras-val'].some(function (id) { var e = $(id); return e && e.innerHTML.trim(); });
-      if (lleno) { v.textContent = 'Revisa lo que sale debajo: partes con avances, cierres, gente parada y horas extra.'; clearInterval(t); }
+      if (lleno) { v.textContent = 'Revisa lo que sale debajo: partes con avances, cierres y gente parada.'; clearInterval(t); }
       else if (++n > 30) { v.textContent = '✓ No tienes nada pendiente de revisar ahora mismo.'; clearInterval(t); }
     }, 200);
     return;
