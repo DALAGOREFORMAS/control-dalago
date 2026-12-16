@@ -94,6 +94,13 @@ ok('la Isa ve las horas de más y, si las aprueba, cuentan (ni el Edson ni el op
 assert.ok(!gas.llamar(siX, 'horasExtra', {}).datos.dias.some((x) => x.usuario === 'U04'), 'la Isa no debe ver las suyas');
 assert.strictEqual(gas.llamar(siX, 'decidirExtra', { usuario: 'U04', iso: ayerX, decision: 'Aprobada' }).codigo, 'SIN_PERMISO');
 ok('las horas extra de la Isa solo las aprueba Fernando');
+estado.email = FERNANDO;
+r = gas.llamar({}, 'panel', { forzar: true });
+estado.email = '';
+assert.ok(r.ok, JSON.stringify(r));
+assert.ok(JSON.stringify(r.datos).includes('Isa: 3 h extra'), 'Fernando debe ver las horas extra sin aprobar en Hoy necesita acción');
+assert.ok(!JSON.stringify(r.datos).includes('Daverson: 2,5 h extra'), 'las ya aprobadas no salen');
+ok('las horas extra sin aprobar salen a Fernando en «Hoy necesita acción»');
 // 0.9.54: las horas extra de la responsable técnica (U02) solo las ve y aprueba Fernando
 ['Entrada', 'Salida'].forEach((tipo, i) => gas.anadir_('admin', 'Jornada', { id: 'JR-TT' + tipo, usuario: 'U02', nombre: 'Fabíola', fecha: gas.parseISO_(ayerX), tipo,
   hora: gas.Utilities.parseDate(ayerX + ' ' + (i ? '19:00' : '08:00'), 'Europe/Madrid', 'yyyy-MM-dd HH:mm'), registradoPor: 'U02', momento: new Date() }));

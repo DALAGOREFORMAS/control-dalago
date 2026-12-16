@@ -32,7 +32,7 @@ const enlE = gas.llamar({}, 'crearEnlace', { id: 'U03' }).datos;
 const SHIM = `(function(){function runner(ok,mal){return new Proxy({},{get:function(_,n){if(n==='withSuccessHandler')return function(f){return runner(f,mal)};if(n==='withFailureHandler')return function(f){return runner(ok,f)};return function(){var a=Array.prototype.slice.call(arguments);window.__gas(n,JSON.stringify(a)).then(function(r){setTimeout(function(){ok&&ok(JSON.parse(r))},100)},function(e){mal&&mal(e)})}}})}window.google={script:{}};Object.defineProperty(window.google.script,'run',{get:function(){return runner(null,null)}})})();`;
 (async () => {
   const nav = await chromium.launch();
-  const ctx = await nav.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 795 }, deviceScaleFactor: 3 });
+  const ctx = await nav.newContext({ ...devices['iPhone 13'], locale: 'es-ES', viewport: { width: 390, height: 795 }, deviceScaleFactor: 3 });
   const pg = await ctx.newPage();
   await pg.exposeFunction('__gas', (n, a) => { estado.email = ''; return JSON.stringify(gas[n].apply(null, JSON.parse(a))); });
   const t = gas.HtmlService.createTemplateFromFile('Index'); t.enlace = enlE.url.split('?u=')[1];
