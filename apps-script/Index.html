@@ -1389,7 +1389,7 @@ function pParte(c) {
       '<label class="campo">2. Fecha</label><input name="fecha" type="date" value="' + esc(d.hoy) + '" max="' + esc(d.hoy) + '">' +
       '<p class="muted" id="p-horas-aviso">Las horas se cuentan solas con tu fichaje de entrada y salida.</p>' +
       '<label class="campo">3. ¿Qué has hecho?</label><textarea name="trabajo" maxlength="600" placeholder="Ej.: Alicatado de la pared de la ducha y colocación del plato"></textarea>' +
-      '<label class="campo">4. Fotos del trabajo <span class="muted">(máximo 6)</span></label>' +
+      '<label class="campo">4. Fotos del trabajo <span class="muted">(máximo 12)</span></label>' +
       '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
       '<div id="p-fotos" class="fotos"></div>' +
       '<div id="p-partidas"></div>' +
@@ -1406,7 +1406,7 @@ function pParte(c) {
   $('p-foto').onchange = function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = '';
     files.forEach(function (f) {
-      if (estado.fotosParte.length >= 6) return toast('Máximo 6 fotos por parte.');
+      if (estado.fotosParte.length >= 12) return toast('Máximo 12 fotos por parte.');
       comprimir(f).then(function (u) { estado.fotosParte.push(u); pintar(); }).catch(function () { toast('Esa foto no se ha podido leer.'); });
     });
   };
