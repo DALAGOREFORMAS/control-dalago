@@ -642,6 +642,9 @@ function pCobros(c) {
       kpi('Por cobrar', eur0(r.porCobrar), r.vencido > 0 ? '<span class="txt-rojo">Vencido: ' + eur0(r.vencido) + '</span>' : '<span class="txt-verde">Nada vencido</span>') +
       kpi('Pagos próximos 7 días', eur0(r.pagos7), 'Incluye los ya vencidos') +
       kpi('Compras por revisar', String(r.porRevisar), r.porRevisar ? 'Pestaña "Importes de compras"' : '<span class="txt-verde">Todo revisado</span>') +
+      // 0.9.91: próximas nóminas y paga extra (los detalles, abajo en «Nóminas y pagas extra»)
+      kpi('Próximas nóminas', r.proxNomina ? eur0(r.proxNomina.total) : '—', r.proxNomina ? '<span class="' + (r.proxNomina.vencido ? 'txt-rojo' : '') + '">' + r.proxNomina.n + ' · ' + esc(r.proxNomina.fecha) + (r.proxNomina.prevision ? ' (previsión)' : '') + '</span>' : '<span class="txt-verde">Nada pendiente</span>') +
+      kpi('Próxima paga extra', r.proxPagaExtra ? eur0(r.proxPagaExtra.total) : '—', r.proxPagaExtra ? '<span class="' + (r.proxPagaExtra.vencido ? 'txt-rojo' : '') + '">' + r.proxPagaExtra.n + ' · ' + esc(r.proxPagaExtra.fecha) + ' · falta por pagar</span>' : '<span class="txt-verde">Nada pendiente</span>') +
       '</div>';
 
     // Listo para facturar (cierre validado por el Edson)
@@ -692,9 +695,10 @@ function pCobros(c) {
         botonesCorregir('pago', soyAdmin)) + '</div>';
     };
     // 0.9.90: las nóminas y pagas extra solo salen en su tarjeta, donde se pagan, corrigen o anulan (siguen contando en la caja y el panel)
-    var grupos = ['Proveedores y materiales', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'];
-    var pagosVer = f.pagos.filter(function (x) { return !x.sueldo; });
-    html += '<div class="tarjeta"><div class="fila"><h2>Pagos</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
+    // 0.9.91: en «Pagos» solo las facturas de proveedores (lo que se marca aquí); impuestos, cuotas fijas y nóminas, en su tarjeta (siguen contando en caja y panel)
+    var grupos = ['Proveedores y materiales'];
+    var pagosVer = f.pagos.filter(function (x) { return !x.sueldo && !x.impuesto && !x.fijo; });
+    html += '<div class="tarjeta"><div class="fila"><h2>Pagos a proveedores</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
       '<div id="f-nuevo-pago" class="oculto"></div>' +
       (pagosVer.length ? grupos.map(function (g) {
         var l = pagosVer.filter(function (x) { return (x.grupo || 'Proveedores y materiales') === g; });
