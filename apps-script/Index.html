@@ -310,20 +310,29 @@ function api(accion, datos) {
 function arrancar() {
   if (ENLACE && !leerSesion()) return mostrarPin();
   ver('v-cargando');
-  api('inicio').then(function (d) {
+  api('inicio', { conJornada: true }).then(function (d) {   // 0.9.80: el fichaje llega con el inicio (una llamada menos)
     estado.inicio = d;
+    estado.jornadaPrimera = d.jornada || null;
     pintarApp();
-    barraJornada();
+    barraJornada(d.jornada);
+    if (d.pantallas.indexOf('revisarPartes') !== -1) api('pendRevisar').then(function (y) {   // contador rojo, sin esperar
+      estado.inicio.pendRevisar = y.n;
+      if (!y.n) return;
+      var t = document.querySelector('#pestanas [data-p="revisarPartes"]');
+      if (t && !t.querySelector('.contador-rojo')) t.insertAdjacentHTML('beforeend', ' <span class="contador-rojo">' + y.n + '</span>');
+      var bi = $('bi-revisar');
+      if (bi && !bi.querySelector('.contador-rojo')) { var st = bi.querySelector('.tit') || bi; st.insertAdjacentHTML('beforeend', ' <span class="contador-rojo">' + y.n + '</span>'); }
+    }).catch(function () {});
   }).catch(function (e) {
     if (e.codigo !== 'SESION' && e.codigo !== 'SIN_ACCESO') mostrarSinAcceso(e.mensaje);
   });
 }
 
 /* Registro de jornada: barra para fichar entrada y salida (todos menos Fernando) */
-function barraJornada() {
+function barraJornada(ya) {
   var b = $('jornada');
   if (!b || estado.inicio.usuario.rol === 'ADMIN') return Promise.resolve();
-  return api('miJornada').then(function (r) {
+  return (ya ? Promise.resolve(ya) : api('miJornada')).then(function (r) {
     var h = r.hoy;
     var texto, boton;
     var bt = function (t, txt, sec) { return '<button class="btn peq' + (sec ? ' sec' : '') + '" type="button" data-t="' + t + '">' + txt + '</button>'; };
@@ -2777,7 +2786,8 @@ function pInicio(c) {
   on('bi-dias', function () { abrir('personal'); });
   if (u.rol === 'OPERARIO') misCorrecciones($('mis-correcciones'));   // 0.9.77
   // El botón de fichar: entrada, pausa/vuelta o salida según el momento
-  api('miJornada').then(function (r) {
+  var jp = estado.jornadaPrimera; estado.jornadaPrimera = null;   // 0.9.80: la primera vez, el fichaje que trajo el inicio
+  (jp ? Promise.resolve(jp) : api('miJornada')).then(function (r) {
     var h = r.hoy, hueco = $('bi-fichar-hueco');
     if (!hueco) return;
     var tipo, color, tit, sub, extra = '';

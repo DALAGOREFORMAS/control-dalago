@@ -187,7 +187,7 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.ok(gas.llamar({}, 'revisarParte', { id: pt.id, ok: true }).ok);
   const pt2 = gas.leer_('produccion', 'Partes').find((x) => x.id === pt.id);
   assert.ok(pt2.revisado && !pt2.notaRevision);
-  assert.ok(typeof gas.llamar({}, 'inicio', {}).datos.pendRevisar === 'number');
+  assert.ok(typeof gas.llamar({}, 'pendRevisar', {}).datos.n === 'number');
   assert.strictEqual(gas.llamar(op, 'revisarParte', { id: pt.id, ok: true }).codigo, 'SIN_PERMISO');
   ok('el Edson valida el parte o dice qué no cuadra (nota obligatoria); contador en Inicio; el operario no puede');
 }
