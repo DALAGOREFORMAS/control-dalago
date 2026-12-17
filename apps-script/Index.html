@@ -2755,6 +2755,7 @@ function pInicio(c) {
   var lista = esEdson ? [
     tiene('compra') ? boton('bi-compra', 'c-azul', '🧾', 'Nueva compra', 'Foto del ticket, obra e importe') : '',
     tiene('compra') ? boton('bi-revisar', 'c-naranja', '✅', 'Revisar partes' + (d.pendRevisar ? ' <span class="contador-rojo">' + d.pendRevisar + '</span>' : ''), d.pendRevisar ? 'Tienes ' + d.pendRevisar + ' cosa(s) por revisar' : 'Partes, avances, cierres y gente parada') : '',
+    tiene('compra') ? boton('bi-visita', 'c-azul', '🔍', 'Visita de obra', 'Dicta lo que ves de cada operario') : '',
     tiene('agenda') ? boton('bi-agenda', 'c-negro', '📅', 'Agenda del equipo', 'Quién va a qué obra y qué hace') : ''
   ] : [
     tiene('parte') ? boton('bi-parte', 'c-azul', '📝', 'Parte de hoy', 'Lo que has hecho y fotos') : '',
@@ -2768,6 +2769,7 @@ function pInicio(c) {
   var on = function (id, fn) { var b = $(id); if (b) b.onclick = fn; };
   on('bi-compra', function () { abrir('compra'); });
   on('bi-revisar', function () { abrir('revisarPartes'); });
+  on('bi-visita', function () { estado.abrirVisita = true; abrir('revisarPartes'); });   // 0.9.78
   on('bi-agenda', function () { abrir('agenda'); });
   on('bi-parte', function () { irA('parte', 'f-parte'); });
   on('bi-semana', function () { irA('parte', 'mi-agenda'); });
@@ -2820,6 +2822,29 @@ function pPronto(c) {
 }
 
 /* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
+/* 0.9.78: «Visita de obra»: el Edson dicta (micrófono del teclado) lo que ve de cada operario */
+function pintaVisitaForm(cont, r) {
+  if (!cont) return;
+  var ahora = new Date(), hh = ('0' + ahora.getHours()).slice(-2) + ':' + ('0' + ahora.getMinutes()).slice(-2);
+  cont.innerHTML = '<details class="tarjeta" id="visita-det"' + (estado.abrirVisita ? ' open' : '') + '><summary><strong>🔍 Visita de obra</strong> <span class="muted">· dicta lo que ves de cada operario</span></summary>' +
+    '<form autocomplete="off" style="margin-top:.5rem"><div class="dos"><div><label class="campo">Obra</label><select name="dr"><option value="">— Elige —</option>' +
+    (r.obras || []).map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="campo">Llegué a las</label><input name="hora" value="' + hh + '" maxlength="5"></div></div>' +
+    '<p class="muted">Pulsa el 🎤 del teclado y habla. Escribe solo en los operarios que has visto.</p>' +
+    (r.operarios || []).map(function (o) { return '<label class="campo">' + esc(o.nombre) + '</label><textarea rows="2" maxlength="1500" data-u="' + esc(o.id) + '" placeholder="Ej.: 15:40 aún en el descanso sin avisar (tenía que volver a las 13:30). Con EPIs y casco, poniendo lámparas del pasillo."></textarea>'; }).join('') +
+    '<label class="campo">Resumen general de la obra <span class="muted">(opcional)</span></label><textarea name="general" rows="2" maxlength="1500"></textarea>' +
+    '<button class="btn" type="submit" style="margin-top:.6rem">Guardar visita</button></form></details>';
+  estado.abrirVisita = false;
+  var f = cont.querySelector('form');
+  f.onsubmit = function (ev) {
+    ev.preventDefault(); var b = f.querySelector('button[type=submit]'); b.disabled = true;
+    var notas = Array.prototype.map.call(f.querySelectorAll('textarea[data-u]'), function (t) { return { usuario: t.dataset.u, texto: t.value }; }).filter(function (n) { return n.texto.trim(); });
+    api('guardarVisita', { dr: f.dr.value, hora: f.hora.value, notas: notas, general: f.general.value })
+      .then(function (y) { toast('Visita guardada (' + y.n + ')'); abrir('revisarPartes'); })
+      .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+  };
+}
+
 /* 0.9.77: correcciones pedidas por el Edson y la respuesta de cada operario */
 function pintaCorrecciones(cont) {
   if (!cont) return;
@@ -3056,10 +3081,12 @@ function pCompra(c) {
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
       var box = $('recientes-val'); if (!box) return;
+      pintaVisitaForm($('visita-form'), r);   // 0.9.78
       box.innerHTML = '<div class="tarjeta"><h2>Partes de los últimos días</h2><p class="muted">Cada mañana, mira los partes de ayer (texto y fotos) y pulsa «✓ Validado» o «Algo no cuadra».</p>' + (r.partes.length ? r.partes.map(function (p) {
         return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.nombre) + ' · ' + esc(p.dr) + '</strong><span>' + String(p.horas).replace('.', ',') + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
           '<div>' + esc(p.trabajo) + '</div>' + (p.falta ? '<div class="txt-rojo">Falta: ' + esc(p.falta) + '</div>' : '') +
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '<div class="muted">Sin fotos</div>') +
+          ((p.visitas || []).length ? '<div style="margin-top:.3rem;padding:.3rem .5rem;background:var(--gris-claro);border-radius:6px">🔍 <strong>Lo que viste en la visita:</strong> ' + p.visitas.map(esc).join(' · ') + '</div>' : '') +
           // 0.9.73: el Edson valida cada parte
           '<div class="rev-parte" data-id="' + esc(p.id) + '" style="margin-top:.4rem">' + (p.revisado
             ? '<span class="' + (p.notaRevision ? 'txt-rojo' : 'txt-verde') + '">' + (p.notaRevision ? '⚠️ ' + esc(p.notaRevision) : '✓ Validado') + '</span> <span class="muted">(' + esc(p.revisado) + ')</span> <button class="btn peq sec b-rev-cambiar" type="button">Cambiar</button>'
@@ -3343,6 +3370,7 @@ function pPanel(c) {
             '<span>' + (f.pct !== null ? '<strong>' + f.pct + ' %</strong> · ' : '') + esc(et) + '</span></div>' +
             '<div>' + esc(f.observacion) + '</div>' +
             (f.partidas.length ? '<div class="muted">Avanzó: ' + esc(f.partidas.join(' · ')) + '</div>' : '') +
+            ((f.visitas || []).length ? '<div>🔍 <strong>Visita del Edson:</strong> ' + f.visitas.map(esc).join(' · ') + '</div>' : '') +
             (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') +
             (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' + (f.notaRevision ? ': ' + esc(f.notaRevision) : '') : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div>';
         }).join('') : '<p class="muted">Ningún operario trabajó ese día.</p>') + '</div>';

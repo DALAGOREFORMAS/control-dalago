@@ -264,3 +264,17 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(gas.llamar(op, 'misCorrecciones', {}).datos.correcciones.length, 0);
   ok('correcciones: «algo no cuadra» le llega al operario, responde y se cierra al validar');
 }
+
+// 0.9.78: visita de obra
+{
+  estado.email = F;
+  assert.strictEqual(gas.llamar({}, 'guardarVisita', { dr, notas: [] }).codigo, 'DATOS');
+  const gv = gas.llamar({}, 'guardarVisita', { dr, hora: '15:40', notas: [{ usuario: 'U05', texto: 'Aún en el descanso sin avisar; luego con EPIs poniendo lámparas' }], general: 'Obra limpia' });
+  assert.ok(gv.ok && gv.datos.n === 2, JSON.stringify(gv));
+  const pr = gas.llamar({}, 'partesRecientes', {}).datos;
+  const pa = pr.partes.find((p) => p.nombre === 'Antonio' && p.iso === gas.iso_(new Date()));
+  assert.ok(!pa || pa.visitas.length >= 1, 'la visita sale junto al parte de hoy');
+  estado.email = '';
+  assert.strictEqual(gas.llamar(op, 'guardarVisita', { dr, notas: [{ usuario: 'U05', texto: 'xxx' }] }).codigo, 'SIN_PERMISO');
+  ok('visita de obra: el Edson dicta lo que ve y sale junto al parte del operario');
+}
