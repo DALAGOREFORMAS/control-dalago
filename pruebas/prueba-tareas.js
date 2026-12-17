@@ -148,3 +148,24 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
   ok('la misma partida se asigna a dos operarios el mismo día y cada uno ve con quién la comparte');
 }
 
+
+// 0.9.71: revisión del día anterior (para Fernando)
+{
+  const pb = gas.leer_('produccion', 'Partidas').find((x) => x.dr === dr && x.codigo === b);
+  gas.anadir_('produccion', 'Avances', { id: 'AV-T71', fecha: gas.parseISO_(hoy), parte: 'PT-X', dr, codigo: b, usuario: 'U06', nombre: 'Daverson',
+    porcentaje: 50, anterior: 0, estado: 'Pendiente' });
+  gas.anadir_('produccion', 'Partes', { id: 'PT-T71', registro: new Date(), fecha: gas.parseISO_(hoy), dr, usuario: 'U06', nombre: 'Daverson', trabajo: 'x', numFotos: 0, cierre: 'No', archivado: 'No' });
+  const rv = gas.revisionDia_(manana);
+  assert.ok(rv && rv.dia === hoy, JSON.stringify(rv && rv.dia));
+  const dv = rv.filas.find((f) => f.nombre === 'Daverson');
+  const esperado = Math.round(gas.num_(pb.importe) * 0.5);
+  assert.ok(dv && dv.valor === esperado, JSON.stringify(dv));
+  assert.strictEqual(dv.paga, esperado >= 350 ? 'sí' : 'no');
+  assert.ok(/falta que el Edson valide/.test(dv.observacion));
+  const an = rv.filas.find((f) => f.nombre === 'Antonio');
+  assert.ok(an && an.totalTareas >= 1, JSON.stringify(an));
+  const pn = gas.llamar({}, 'panel', { fresco: true });
+  assert.ok(pn.ok && 'revisionDia' in pn.datos, JSON.stringify(pn).slice(0, 200));
+  ok('revisión del día anterior: tareas cumplidas y mano de obra producida frente al mínimo (¿se pagó el día?)');
+}
+console.log('TODO CORRECTO (revisión): ' + n);

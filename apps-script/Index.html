@@ -3109,6 +3109,21 @@ function pPanel(c) {
     var esLunes = new Date().getDay() === 1;
     html += '<div class="tarjeta" id="informe-semana"><div class="fila"><h2>Informe de la semana de las obras</h2>' +
       '<button class="btn peq sec" type="button" id="b-informe">' + (esLunes ? 'Ocultar' : 'Ver informe') + '</button></div><div id="informe-cuerpo"></div></div>';
+    // 0.9.71: revisión del día anterior de cada operario (tareas y si se pagó el día)
+    if (p.revisionDia) {
+      var rv = p.revisionDia, colR = { verde: 'var(--verde, #2E7D32)', ambar: 'var(--ambar, #E8A317)', rojo: 'var(--rojo)' };
+      html += '<div class="tarjeta"><h2>Revisión del ' + esc(rv.diaTexto) + ' · operarios</h2>' +
+        '<p class="muted">Se pagaron el día: <strong>' + rv.resumen.sePagaron + '</strong> · no se pagaron: <strong>' + rv.resumen.noSePagaron + '</strong>' + (rv.resumen.sinDatos ? ' · sin datos: <strong>' + rv.resumen.sinDatos + '</strong>' : '') +
+        ' · mano de obra producida: <strong>' + eur0(rv.resumen.valor) + '</strong> (mínimo por persona y día: ' + eur0(rv.minimo) + ')</p>' +
+        (rv.filas.length ? rv.filas.map(function (f) {
+          var et = f.paga === 'sí' ? '✓ Se pagó el día' : f.paga === 'no' ? '✗ No se pagó el día' : 'Sin datos para saberlo';
+          return '<div class="item" style="border-left:4px solid ' + colR[f.nivel] + ';padding-left:.6rem"><div class="fila"><strong>' + esc(f.nombre) + (f.obras.length ? ' · ' + esc(f.obras.join(', ')) : '') + '</strong>' +
+            '<span>' + (f.pct !== null ? '<strong>' + f.pct + ' %</strong> · ' : '') + esc(et) + '</span></div>' +
+            '<div>' + esc(f.observacion) + '</div>' +
+            (f.partidas.length ? '<div class="muted">Avanzó: ' + esc(f.partidas.join(' · ')) + '</div>' : '') +
+            (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') + '</div>';
+        }).join('') : '<p class="muted">Ningún operario trabajó ese día.</p>') + '</div>';
+    }
     // 0.9.51: cierres del día del equipo de oficina y obra
     if (p.cierres) {
       var ci = p.cierres;
