@@ -1344,7 +1344,7 @@ function pintarEncargos(lista, paraFabiola) {
   }).join('');
 }
 
-function formEncargo(l) {
+function formEncargo(l, volver) {
   var box = $('f-encargo');
   box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)"><h2>Pedir a la Fabíola · ' + esc(l.dr) + ' · ' + esc(l.nombre) + '</h2>' +
     '<p class="muted">Ella verá solo esto: nombre, teléfono, zona, servicio y lo que le escribas.</p>' +
@@ -1357,7 +1357,7 @@ function formEncargo(l) {
     ev.preventDefault(); var fm = ev.target, bg = fm.querySelector('button[type=submit]');
     if (bg.disabled) return; bg.disabled = true;
     api('encargar', { dr: l.dr, pedido: fm.pedido.value, para: fm.para.value })
-      .then(function (r) { toast('Encargo ' + r.id + ' enviado a la Fabíola'); abrir('ventas'); })
+      .then(function (r) { toast('Encargo ' + r.id + ' enviado a la Fabíola'); abrir(volver || 'ventas'); })
       .catch(function (e) { bg.disabled = false; toast(e.mensaje || 'No se ha podido enviar.'); });
   };
 }
@@ -1393,7 +1393,7 @@ function pObras(c) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
     var esAdmin = estado.inicio.usuario.rol === 'ADMIN';
     var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
-      '<div id="ficha" class="oculto"></div>' +
+      '<div id="ficha" class="oculto"></div><div id="f-encargo"></div>' +
       (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th>' + (esAdmin ? '<th class="num">Coste real</th><th class="num">Margen previsto</th>' : '') + '<th></th></tr></thead><tbody>' +
         r.obras.map(function (o) {
           return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
@@ -1404,7 +1404,8 @@ function pObras(c) {
               (o.margen.margenPrevisto === null ? '—' : eur0(o.margen.margenPrevisto) + '<br><span class="muted">' + String(o.margen.pctMargen).replace('.', ',') + ' %</span>') + '</td>' : '') +
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
               '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button>' +
-              (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' : '') + '</td></tr>';
+              (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' +
+                ' <button class="btn peq sec" data-enc="' + esc(o.dr) + '">Pedir a la Fabíola</button>' : '') + '</td></tr>';   // 0.9.89
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
     if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
@@ -1415,6 +1416,9 @@ function pObras(c) {
     });
     Array.prototype.forEach.call(c.querySelectorAll('button[data-part]'), function (b) {
       b.onclick = function () { partidasUI(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.part; })[0]); };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-enc]'), function (b) {   // 0.9.89: encargo a la Fabíola desde la obra
+      b.onclick = function () { var o = estado.obrasFichas.filter(function (x) { return x.dr === b.dataset.enc; })[0]; formEncargo({ dr: o.dr, nombre: o.cliente }, 'obras'); };
     });
     Array.prototype.forEach.call(c.querySelectorAll('button[data-proy]'), function (b) {
       b.onclick = function () { proyectoObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.proy; })[0]); };
