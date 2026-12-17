@@ -169,3 +169,25 @@ console.log('TODO CORRECTO: tareas del día (' + n + ' comprobaciones).');
   ok('revisión del día anterior: tareas cumplidas y mano de obra producida frente al mínimo (¿se pagó el día?)');
 }
 console.log('TODO CORRECTO (revisión): ' + n);
+
+// 0.9.73: % obligatorio en el parte y el Edson valida cada parte
+{
+  estado.email = '';
+  let r2 = gas.llamar(op, 'guardarParte', { dr, fecha: hoy, trabajo: 'Limpieza general', fotos: [] });
+  assert.strictEqual(r2.codigo, 'DATOS', 'sin % ni motivo no deja enviar');
+  r2 = gas.llamar(op, 'guardarParte', { dr, fecha: hoy, trabajo: 'Limpieza general', fotos: [], sinPartida: 'Llevar material a otra obra' });
+  assert.ok(r2.ok, JSON.stringify(r2));
+  const pt = gas.leer_('produccion', 'Partes').find((x) => x.id === r2.datos.id);
+  assert.ok(/Sin partidas: Llevar material/.test(pt.trabajo));
+  ok('el parte pide el % de al menos una partida o decir por qué no se ha tocado ninguna');
+  estado.email = F;
+  assert.strictEqual(gas.llamar({}, 'revisarParte', { id: pt.id, ok: false, nota: '' }).codigo, 'DATOS');
+  assert.ok(gas.llamar({}, 'revisarParte', { id: pt.id, ok: false, nota: 'Trabajó en otra obra' }).ok);
+  assert.ok(/^Algo no cuadra: Trabajó/.test(gas.leer_('produccion', 'Partes').find((x) => x.id === pt.id).notaRevision));
+  assert.ok(gas.llamar({}, 'revisarParte', { id: pt.id, ok: true }).ok);
+  const pt2 = gas.leer_('produccion', 'Partes').find((x) => x.id === pt.id);
+  assert.ok(pt2.revisado && !pt2.notaRevision);
+  assert.ok(typeof gas.llamar({}, 'inicio', {}).datos.pendRevisar === 'number');
+  assert.strictEqual(gas.llamar(op, 'revisarParte', { id: pt.id, ok: true }).codigo, 'SIN_PERMISO');
+  ok('el Edson valida el parte o dice qué no cuadra (nota obligatoria); contador en Inicio; el operario no puede');
+}

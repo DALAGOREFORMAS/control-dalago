@@ -201,6 +201,7 @@
 #video-ayuda { position: fixed; right: 14px; bottom: 14px; z-index: 50; background: #114EAE; color: #fff; border-radius: 999px; padding: .6rem 1rem; font-weight: 600; font-size: .9rem; text-decoration: none; box-shadow: 0 6px 18px rgba(17,17,17,.25); }
   .aviso-extra { background: #FFF6DB; border-bottom: 1px solid #F2D27A; padding: .45rem .9rem; font-size: .85rem; }
   .barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
+.contador-rojo{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:1em;background:#c62828;color:#fff;font-size:.85em;font-weight:700;text-align:center;line-height:1.4em;margin-left:.3em}
 </style>
 </head>
 <body>
@@ -538,6 +539,7 @@ function pintarApp() {
     d.pantallas.forEach(function (p) {
       var b = document.createElement('button');
       b.textContent = (p === 'obras' && estado.inicio.usuario.rol === 'ADMIN') ? 'Ventas aprobadas' : (p === 'obras' && estado.inicio.usuario.rol === 'PRODUCCION') ? 'Mis obras' : (NOMBRES[p] || p);
+      if (p === 'revisarPartes' && estado.inicio.pendRevisar) b.innerHTML = esc(b.textContent) + ' <span class="contador-rojo">' + estado.inicio.pendRevisar + '</span>';   // 0.9.73
       b.dataset.p = p;
       b.onclick = function () { abrir(p); };
       nav.appendChild(b);
@@ -1487,8 +1489,15 @@ function pParte(c) {
         return a;
       });
     if (falta100) { b.disabled = false; b.textContent = 'Enviar parte'; return toast('Para dar ' + falta100 + ' por terminada, marca toda la lista de calidad.'); }
+    // 0.9.73: el % de las partidas es obligatorio (o decir por qué hoy no se ha tocado ninguna)
+    var sinP = $('p-sinpartida'), sinPTxt = sinP && sinP.checked ? $('p-sinpartida-txt').value.trim() : '';
+    if (!f.cierre.checked && sinP && !avances.length && sinPTxt.length < 5) {
+      b.disabled = false; b.textContent = 'Enviar parte';
+      var pp = $('p-partidas'); if (pp) pp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return toast(sinP.checked ? 'Escribe por qué hoy no has trabajado en ninguna partida.' : 'Marca el % de las partidas en las que has trabajado hoy (punto 5). Si no has tocado ninguna, marca «Hoy no he trabajado en ninguna partida».');
+    }
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
-      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances,
+      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances, sinPartida: sinPTxt,
       tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('input').checked ? 'Hecho' : 'No lo he hecho' }; }) })
       .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
@@ -1538,7 +1547,11 @@ function partidasEnParte(cont, dr) {
               '</select>' +
               '<div class="check-calidad oculto"><strong>Antes de darla por terminada, revisa:</strong>' + (p.checklist || []).map(function (q) { return '<label class="opcion"><input type="checkbox"> ' + esc(q) + '</label>'; }).join('') + '</div></div>';
           }).join('') + '</details>';
-      }).join('') : '<p class="muted">Todas las partidas de esta obra están terminadas.</p>');
+      }).join('') : '<p class="muted">Todas las partidas de esta obra están terminadas.</p>') +
+      // 0.9.73: obligatorio marcar el % de al menos una partida, o decir por qué hoy no
+      (abiertas.length ? '<div class="sin-partida" style="margin-top:.6rem"><label class="opcion"><input type="checkbox" id="p-sinpartida"> <span>Hoy no he trabajado en ninguna partida</span></label>' +
+        '<input id="p-sinpartida-txt" class="oculto" maxlength="200" placeholder="¿Por qué? Ej.: llevar material, limpieza, ayudar en otra obra…"></div>' : '');
+    if ($('p-sinpartida')) $('p-sinpartida').onchange = function () { $('p-sinpartida-txt').classList.toggle('oculto', !this.checked); if (this.checked) $('p-sinpartida-txt').focus(); };
     Array.prototype.forEach.call(cont.querySelectorAll('.partida select'), function (sel) {
       sel.onchange = function () {
         sel.closest('.partida').querySelector('.check-calidad').classList.toggle('oculto', sel.value !== '100');
@@ -2720,7 +2733,7 @@ function pInicio(c) {
   };
   var lista = esEdson ? [
     tiene('compra') ? boton('bi-compra', 'c-azul', '🧾', 'Nueva compra', 'Foto del ticket, obra e importe') : '',
-    tiene('compra') ? boton('bi-revisar', 'c-naranja', '✅', 'Revisar partes', 'Avances, cierres y gente parada') : '',
+    tiene('compra') ? boton('bi-revisar', 'c-naranja', '✅', 'Revisar partes' + (d.pendRevisar ? ' <span class="contador-rojo">' + d.pendRevisar + '</span>' : ''), d.pendRevisar ? 'Tienes ' + d.pendRevisar + ' cosa(s) por revisar' : 'Partes, avances, cierres y gente parada') : '',
     tiene('agenda') ? boton('bi-agenda', 'c-negro', '📅', 'Agenda del equipo', 'Quién va a qué obra y qué hace') : ''
   ] : [
     tiene('parte') ? boton('bi-parte', 'c-azul', '📝', 'Parte de hoy', 'Lo que has hecho y fotos') : '',
@@ -2886,11 +2899,29 @@ function pCompra(c) {
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
       var box = $('recientes-val'); if (!box) return;
-      box.innerHTML = '<div class="tarjeta"><h2>Partes de los últimos días</h2>' + (r.partes.length ? r.partes.map(function (p) {
+      box.innerHTML = '<div class="tarjeta"><h2>Partes de los últimos días</h2><p class="muted">Cada mañana, mira los partes de ayer (texto y fotos) y pulsa «✓ Validado» o «Algo no cuadra».</p>' + (r.partes.length ? r.partes.map(function (p) {
         return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.nombre) + ' · ' + esc(p.dr) + '</strong><span>' + String(p.horas).replace('.', ',') + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
           '<div>' + esc(p.trabajo) + '</div>' + (p.falta ? '<div class="txt-rojo">Falta: ' + esc(p.falta) + '</div>' : '') +
-          (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '<div class="muted">Sin fotos</div>') + '</div>';
+          (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '<div class="muted">Sin fotos</div>') +
+          // 0.9.73: el Edson valida cada parte
+          '<div class="rev-parte" data-id="' + esc(p.id) + '" style="margin-top:.4rem">' + (p.revisado
+            ? '<span class="' + (p.notaRevision ? 'txt-rojo' : 'txt-verde') + '">' + (p.notaRevision ? '⚠️ ' + esc(p.notaRevision) : '✓ Validado') + '</span> <span class="muted">(' + esc(p.revisado) + ')</span> <button class="btn peq sec b-rev-cambiar" type="button">Cambiar</button>'
+            : '<button class="btn peq b-rev-ok" type="button">✓ Validado</button> <button class="btn peq sec b-rev-no" type="button">Algo no cuadra</button>') + '</div></div>';
       }).join('') : '<p class="muted">No hay partes en los últimos días.</p>') + '</div>';
+      var recargar = function () { refrescarInicio(); abrir('revisarPartes'); };
+      Array.prototype.forEach.call(box.querySelectorAll('.b-rev-ok'), function (b) {
+        b.onclick = function () { b.disabled = true; api('revisarParte', { id: b.closest('.rev-parte').dataset.id, ok: true }).then(function () { toast('Parte validado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('.b-rev-no, .b-rev-cambiar'), function (b) {
+        b.onclick = function () {
+          var r0 = b.closest('.rev-parte');
+          r0.innerHTML = '<textarea rows="2" maxlength="300" placeholder="¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos, no se ve el trabajo…"></textarea>' +
+            '<button class="btn peq" type="button">Guardar: algo no cuadra</button> <button class="btn peq sec" type="button">✓ Validado</button>';
+          var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); ta.focus();
+          bs[0].onclick = function () { bs[0].disabled = true; api('revisarParte', { id: r0.dataset.id, ok: false, nota: ta.value }).then(function () { toast('Apuntado'); recargar(); }).catch(function (e) { bs[0].disabled = false; toast(e.mensaje || 'Error'); }); };
+          bs[1].onclick = function () { bs[1].disabled = true; api('revisarParte', { id: r0.dataset.id, ok: true }).then(function () { toast('Parte validado'); recargar(); }).catch(function (e) { bs[1].disabled = false; toast(e.mensaje || 'Error'); }); };
+        };
+      });
     }).catch(function (e) { var box = $('recientes-val'); if (box) box.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'No se han podido cargar los partes.') + '</p>'; });
     var n = 0, t = setInterval(function () {
       var v = $('rev-vacio'); if (!v) { clearInterval(t); return; }
@@ -3130,7 +3161,8 @@ function pPanel(c) {
             '<span>' + (f.pct !== null ? '<strong>' + f.pct + ' %</strong> · ' : '') + esc(et) + '</span></div>' +
             '<div>' + esc(f.observacion) + '</div>' +
             (f.partidas.length ? '<div class="muted">Avanzó: ' + esc(f.partidas.join(' · ')) + '</div>' : '') +
-            (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') + '</div>';
+            (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') +
+            (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div>';
         }).join('') : '<p class="muted">Ningún operario trabajó ese día.</p>') + '</div>';
     }
     // 0.9.51: cierres del día del equipo de oficina y obra
