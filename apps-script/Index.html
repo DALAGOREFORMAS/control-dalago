@@ -2833,7 +2833,7 @@ function pPronto(c) {
 
 /* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
 /* 0.9.78: «Visita de obra»: el Edson dicta (micrófono del teclado) lo que ve de cada operario */
-function pintaVisitaForm(cont, r) {
+function pintaVisitaForm(cont, r, sola) {
   if (!cont) return;
   var ahora = new Date(), hh = ('0' + ahora.getHours()).slice(-2) + ':' + ('0' + ahora.getMinutes()).slice(-2);
   cont.innerHTML = '<details class="tarjeta" id="visita-det"' + (estado.abrirVisita ? ' open' : '') + '><summary><strong>🔍 Visita de obra</strong> <span class="muted">· dicta lo que ves de cada operario</span></summary>' +
@@ -2844,13 +2844,14 @@ function pintaVisitaForm(cont, r) {
     (r.operarios || []).map(function (o) { return '<label class="campo">' + esc(o.nombre) + '</label><textarea rows="2" maxlength="1500" data-u="' + esc(o.id) + '" placeholder="Ej.: 15:40 aún en el descanso sin avisar (tenía que volver a las 13:30). Con EPIs y casco, poniendo lámparas del pasillo."></textarea>'; }).join('') +
     '<label class="campo">Resumen general de la obra <span class="muted">(opcional)</span></label><textarea name="general" rows="2" maxlength="1500"></textarea>' +
     '<button class="btn" type="submit" style="margin-top:.6rem">Guardar visita</button></form></details>';
+  if (estado.abrirVisita) setTimeout(function () { cont.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   estado.abrirVisita = false;
   var f = cont.querySelector('form');
   f.onsubmit = function (ev) {
     ev.preventDefault(); var b = f.querySelector('button[type=submit]'); b.disabled = true;
     var notas = Array.prototype.map.call(f.querySelectorAll('textarea[data-u]'), function (t) { return { usuario: t.dataset.u, texto: t.value }; }).filter(function (n) { return n.texto.trim(); });
     api('guardarVisita', { dr: f.dr.value, hora: f.hora.value, notas: notas, general: f.general.value })
-      .then(function (y) { toast('Visita guardada (' + y.n + ')'); abrir('revisarPartes'); })
+      .then(function (y) { toast('Visita guardada (' + y.n + ')'); abrir(sola ? 'inicio' : 'revisarPartes'); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
 }
@@ -3100,7 +3101,14 @@ function pCompra(c) {
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
+      '<div id="visita-form"></div>' +   // 0.9.80: faltaba el hueco del formulario de la visita de obra
       '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="correcciones-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
+  }
+  if (soloRevisar && estado.abrirVisita) {
+    // 0.9.81: «Visita de obra» abre SOLO la visita (sin partes ni nada más)
+    c.innerHTML = '<div id="visita-form"><div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando obras…</span></div></div>';
+    api('partesRecientes').then(function (r) { pintaVisitaForm($('visita-form'), r, true); }).catch(function (e) { errorEn(c, e); });
+    return;
   }
   c.innerHTML = html;
   if (soloRevisar) {
