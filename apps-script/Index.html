@@ -605,6 +605,19 @@ function marcarCambios(c, cambios, soyAdmin) {
     };
   });
 }
+/* 0.9.69: «Hoy necesita acción» de la Isa (lo mismo que ve Fernando de ella) */
+function pintaMisAcciones(cont) {
+  if (!cont) return;
+  api('misAcciones').then(function (r) {
+    var col = { rojo: 'var(--rojo)', ambar: 'var(--ambar, #E8A317)', verde: 'var(--verde, #2E7D32)' };
+    cont.innerHTML = '<div class="tarjeta" style="border-left:4px solid ' + (r.acciones.length ? col.ambar : col.verde) + '"><h2>Hoy necesita acción</h2>' +
+      (r.acciones.length ? r.acciones.map(function (a) {
+        return '<div class="item" style="border-left:3px solid ' + (col[a.nivel] || col.ambar) + ';padding-left:.5rem">' + esc(a.texto) + (a.importe ? ' · <strong>' + eur(a.importe) + '</strong>' : '') + '</div>';
+      }).join('') : '<p class="txt-verde">✓ No tienes nada pendiente.</p>') +
+      '<p class="muted" style="margin-top:.4rem">Es lo mismo que ve Fernando de ti en su panel.</p></div>';
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
 function pCobros(c) {
   var soyAdmin = estado.inicio.usuario.rol === 'ADMIN';
   api('finanzas').then(function (f) {
@@ -713,7 +726,8 @@ function pCobros(c) {
         '</tbody></table></div>' : '<p class="muted">Todavía nada.</p>') + '</div>';
     if (soyAdmin && f.cambios && f.cambios.length) html = '<div class="tarjeta" style="border-left:4px solid var(--ambar)"><h2>Cambios de la Isa por aprobar (' + f.cambios.length + ')</h2>' +
       '<p class="muted">Pulsa "Aprobar cambio" y vuelve al color normal. También lo ves en ámbar en su sitio, más abajo.</p><div id="cambios-sueltos"></div></div>' + html;
-    c.innerHTML = html;
+    c.innerHTML = (soyAdmin ? '' : '<div id="mis-acciones"></div>') + html;
+    if (!soyAdmin) pintaMisAcciones($('mis-acciones'));   // 0.9.69
     marcarCambios(c, f.cambios, soyAdmin);
 
     Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {

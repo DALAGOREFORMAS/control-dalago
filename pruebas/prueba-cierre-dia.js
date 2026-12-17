@@ -99,4 +99,13 @@ assert.ok(llamar(isa, 'miJornada', {}).datos.pendienteAnterior.items[0].hecho);
 assert.strictEqual(llamar(ed, 'miJornada', {}).datos.pendienteAnterior, null);
 assert.strictEqual(llamar(ed, 'marcarPendiente', { iso: pa.iso, i: 0, hecho: true }).codigo, 'SIN_PERMISO');
 ok('la Isa ve lo que dejó pendiente en su último cierre como lista con casillas que se quedan marcadas (solo la Isa)');
+// 0.9.69: la Isa ve lo suyo de «Hoy necesita acción»
+r = llamar(isa, 'misAcciones', {});
+assert.ok(r.ok, JSON.stringify(r));
+estado.email = F;
+const todas = gas.llamar({}, 'panel', { fresco: true }).datos.accion.filter((a) => a.persona === 'Isa');
+estado.email = '';
+assert.strictEqual(llamar(isa, 'misAcciones', {}).datos.acciones.length, todas.length);
+assert.strictEqual(llamar(ed, 'misAcciones', {}).codigo, 'SIN_PERMISO');
+ok('la Isa ve sus líneas de «Hoy necesita acción» (las mismas que Fernando); el Edson no');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
