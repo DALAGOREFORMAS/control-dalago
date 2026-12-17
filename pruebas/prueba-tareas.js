@@ -317,3 +317,15 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(gas.llamar(op, 'quitarPartePresupuesto', { dr, grupo: 'Obra' }).ok, false);
   ok('quitar una parte del presupuesto archiva sus PDF (solo Fernando)');
 }
+
+// 0.9.85: «Pa», bonificaciones negativas, opcionales fuera y lista con «■»
+{
+  const F2 = '01 MEDIOS\n\n01.01 Protección\n\nPa 1 424,28 424,28\n\n13.01 Gestión de gremios\n\nUd 1 3.485,60 3.485,60\n\n13.02 Bonificación\n\nUd 1 -3.485,60 -3.485,60\n\n19.01 Opcional tarima\n\nm² 21,65 61,69 1.335,54\n';
+  const E2 = '01 MEDIOS AUXILIARES, PROTECCIONES Y SEGURIDAD\n\n■ 01.01 Protección\n\nPa 1\n\n13 GESTIÓN Y COORDINACIÓN\n\n■ 13.01 Gestión de gremios\n';
+  const r = gas.unirPartidas_(gas.partidasDePresupuesto_(F2), gas.partidasDeEjecucion_(E2));
+  assert.strictEqual(r.partidas.length, 2, JSON.stringify(r));
+  assert.strictEqual(r.partidas[0].importe, 424.28);
+  assert.strictEqual(r.partidas[1].importe, 0);
+  assert.ok(/MEDIOS/.test(r.partidas[0].fase));
+  ok('partidas: «Pa», bonificación restada, opcionales fuera y lista con «■»');
+}
