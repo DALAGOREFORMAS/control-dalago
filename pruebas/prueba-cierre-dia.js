@@ -88,4 +88,9 @@ assert.ok(r.ok, JSON.stringify(r));
 assert.ok(!llamar(isa, "miJornada", {}).datos.cierrePendiente.includes(ayer));
 assert.strictEqual(llamar(isa, 'miCierre', { dia: gas.sumarDias_(hoy, -10) }).codigo, 'DATOS');
 ok('el cierre de un día que faltó se puede hacer después (hasta 3 días) y deja de salir el aviso');
+// 0.9.68: al día siguiente ve lo que dejó pendiente
+const pa = llamar(isa, 'miJornada', {}).datos.pendienteAnterior;
+assert.ok(pa && pa.pendiente === 'Seguir con facturas', JSON.stringify(pa));
+assert.ok(llamar(isa, 'miCierre', {}).datos.anterior.pendiente === 'Seguir con facturas');
+ok('la Isa ve lo que dejó pendiente en su último cierre (en la barra y en el cierre de hoy)');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
