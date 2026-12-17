@@ -278,3 +278,29 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(gas.llamar(op, 'guardarVisita', { dr, notas: [{ usuario: 'U05', texto: 'xxx' }] }).codigo, 'SIN_PERMISO');
   ok('visita de obra: el Edson dicta lo que ve y sale junto al parte del operario');
 }
+
+// 0.9.79: correcciones visibles para el resto (sin nombre)
+{
+  estado.email = F;
+  const pc2 = gas.leer_('produccion', 'Partes').filter((x) => x.usuario === 'U05' && !gas.siNo_(x.archivado)).slice(-1)[0];
+  assert.ok(gas.llamar({}, 'revisarParte', { id: pc2.id, ok: false, nota: 'Falta masillar el techo' }).ok);
+  // otro operario (Daverson, U06)
+  const enl2 = gas.llamar({}, 'crearEnlace', { id: 'U06' });
+  const op2 = { s: gas.entrar(enl2.datos.url.split('?u=')[1], enl2.datos.pin).datos.s };
+  estado.email = '';
+  const r2 = gas.llamar(op2, 'misCorrecciones', {}).datos;
+  assert.ok(r2.correcciones.length === 0 && r2.otras.length === 1, JSON.stringify(r2));
+  assert.ok(!JSON.stringify(r2.otras).includes('Antonio'), 'sin nombre');
+  assert.strictEqual(gas.llamar(op2, 'responderCorreccion', { id: r2.otras[0].id, accion: 'Entendido' }).codigo, 'DATOS');
+  ok('los demás ven lo pendiente de arreglar sin el nombre de quién lo hizo');
+}
+
+// 0.9.79: pasar a reproceso
+{
+  estado.email = F;
+  const ab = gas.llamar({}, 'correcciones', {}).datos.correcciones.find((c) => c.estado !== 'Cerrado');
+  const rr = gas.llamar({}, 'correccionAReproceso', { id: ab.id, confirmado: true });
+  assert.ok(rr.ok && /^DR-/.test(rr.datos.dr), JSON.stringify(rr));
+  assert.ok(gas.llamar({}, 'correcciones', {}).datos.correcciones.find((c) => c.id === ab.id).estado === 'Cerrado');
+  ok('una corrección sin arreglar pasa a reproceso (con responsable) y se cierra');
+}

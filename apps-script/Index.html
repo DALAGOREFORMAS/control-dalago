@@ -2851,14 +2851,27 @@ function pintaCorrecciones(cont) {
   api('correcciones').then(function (r) {
     var abiertas = r.correcciones.filter(function (c) { return c.estado !== 'Cerrado'; });
     if (!abiertas.length) { cont.innerHTML = ''; return; }
+    var viernes = new Date().getDay() === 5 || new Date().getDay() === 6;   // 0.9.79
     var etq = { Pendiente: '⏳ Aún no lo ha visto', Entendido: '👀 Visto, sin corregir', Corregido: '✅ Dice que ya está corregido' };
     var foto = function (u, t) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : ''; };
     cont.innerHTML = '<div class="tarjeta" style="border-left:4px solid var(--ambar, #E8A317)"><h2>Correcciones pedidas</h2>' + abiertas.map(function (c) {
       return '<div class="item" data-id="' + esc(c.id) + '"><div class="fila"><strong>' + esc(c.dr + ' · ' + c.nombre) + '</strong><span>' + esc(etq[c.estado] || c.estado) + '</span></div>' +
         '<div>' + esc(c.nota) + ' <span class="muted">(parte del ' + esc(c.fechaParte) + ')</span></div>' +
         '<div class="muted">' + [foto(c.fotoEdson, 'Foto del Edson'), foto(c.fotoOperario, 'Foto del operario (corregido)')].filter(String).join(' · ') + (c.respuesta ? ' · «' + esc(c.respuesta) + '»' : '') + '</div>' +
-        (c.estado === 'Corregido' ? '<div style="margin-top:.3rem"><button class="btn peq c-ok" type="button">✓ Está bien, cerrar</button> <button class="btn peq sec c-mal" type="button">Sigue mal</button></div>' : '') + '</div>';
+        (c.estado === 'Corregido' ? '<div style="margin-top:.3rem"><button class="btn peq c-ok" type="button">✓ Está bien, cerrar</button> <button class="btn peq sec c-mal" type="button">Sigue mal</button></div>'
+          : '<div style="margin-top:.3rem"><button class="btn peq sec c-rep" type="button">➜ Pasar a reproceso y agendar</button></div>') + '</div>';
     }).join('') + '</div>';
+    if (viernes) cont.firstChild.insertAdjacentHTML('afterbegin', '<div class="aviso" style="border-color:var(--rojo)"><strong class="txt-rojo">Es viernes:</strong> lo que siga sin arreglar, pásalo a reproceso y agéndalo para la semana que viene.</div>');
+    Array.prototype.forEach.call(cont.querySelectorAll('.c-rep'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item');
+        var conf = confirm('¿El fallo fue de quien hizo el parte? (Aceptar = sí, se le descuenta el reproceso · Cancelar = no se le cuenta a nadie)');
+        b.disabled = true;
+        api('correccionAReproceso', { id: it.dataset.id, confirmado: conf }).then(function (y) {
+          toast('Reproceso ' + y.dr + ' creado. Ahora asígnalo en la Agenda.'); abrir('agenda');
+        }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+    });
     Array.prototype.forEach.call(cont.querySelectorAll('.c-ok'), function (b) {
       b.onclick = function () { b.disabled = true; api('cerrarCorreccion', { id: b.closest('.item').dataset.id, ok: true }).then(function () { toast('Corrección cerrada'); refrescarInicio(); pintaCorrecciones(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
     });
@@ -2882,18 +2895,24 @@ function misCorrecciones(cont) {
   if (!cont) return;
   api('misCorrecciones').then(function (r) {
     cont.innerHTML = r.correcciones.map(function (c) {
-      return '<div class="tarjeta" style="border-left:5px solid var(--ambar, #E8A317)" data-id="' + esc(c.id) + '"><strong>⚠️ El Edson dice sobre tu parte del ' + esc(c.fechaParte) + ' (' + esc(c.dr) + '):</strong>' +
+      return '<div class="tarjeta" style="border-left:6px solid var(--rojo);background:#fdecea" data-id="' + esc(c.id) + '"><strong class="txt-rojo">⚠️ El Edson dice sobre tu parte del ' + esc(c.fechaParte) + ' (' + esc(c.dr) + '):</strong>' +
         '<div style="margin:.3rem 0">' + esc(c.nota) + '</div>' + (c.fotoEdson ? '<a href="' + esc(c.fotoEdson) + '" target="_blank" rel="noopener">Ver foto del Edson</a>' : '') +
+        '<div class="muted" style="margin-top:.3rem">Esto es un <strong>reproceso</strong>: arréglalo antes del viernes. Si no, pasa a reproceso y se descuenta de tus 100 €.</div>' +
         '<div style="margin-top:.5rem">' + (c.estado === 'Pendiente' ? '<button class="btn peq sec mc-ok" type="button">👀 Entendido</button> ' : '<span class="muted">Visto. </span>') +
         '<label class="btn peq" style="cursor:pointer">📷 Ya está corregido<input type="file" accept="image/*" class="oculto mc-foto"></label></div></div>';
-    }).join('');
+    }).join('') +
+      // 0.9.79: lo pendiente de arreglar en las obras (de otros compañeros, sin nombres); si lo arreglas tú, suma una ayuda
+      ((r.otras || []).length ? '<div class="tarjeta"><strong>🛠 Pendiente de arreglar en las obras</strong><p class="muted">Si pasas por allí y lo arreglas, haz una foto: te cuenta como ayuda.</p>' + r.otras.map(function (c) {
+        return '<div class="item" data-id="' + esc(c.id) + '"><strong>' + esc(c.obra) + '</strong>: ' + esc(c.nota) + (c.fotoEdson ? ' · <a href="' + esc(c.fotoEdson) + '" target="_blank" rel="noopener">Ver foto</a>' : '') +
+          '<div><label class="btn peq sec" style="cursor:pointer;margin-top:.3rem">📷 Lo he arreglado yo<input type="file" accept="image/*" class="oculto mc-foto"></label></div></div>';
+      }).join('') + '</div>' : '');
     Array.prototype.forEach.call(cont.querySelectorAll('.mc-ok'), function (b) {
       b.onclick = function () { b.disabled = true; api('responderCorreccion', { id: b.closest('.tarjeta').dataset.id, accion: 'Entendido' }).then(function () { toast('Visto'); misCorrecciones(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
     });
     Array.prototype.forEach.call(cont.querySelectorAll('.mc-foto'), function (fi) {
       fi.onchange = function () {
         if (!fi.files[0]) return; toast('Enviando la foto…');
-        comprimir(fi.files[0]).then(function (u) { return api('responderCorreccion', { id: fi.closest('.tarjeta').dataset.id, accion: 'Corregido', foto: u.split(',')[1] }); })
+        comprimir(fi.files[0]).then(function (u) { return api('responderCorreccion', { id: (fi.closest('.item') || fi.closest('.tarjeta')).dataset.id, accion: 'Corregido', foto: u.split(',')[1] }); })
           .then(function () { toast('¡Gracias! El Edson lo revisará.'); misCorrecciones(cont); }).catch(function (e) { toast(e.mensaje || 'No se ha podido enviar.'); });
       };
     });
@@ -2914,7 +2933,7 @@ function pintaValoracion(cont, mes) {
       r.filas.map(function (f) {
         return '<tr><td><strong>' + esc(f.nombre) + '</strong>' + (f.detalle.length ? '<div class="muted">Falló: ' + esc(f.detalle.join(', ')) + '</div>' : '') +
           (f.reprocesos.length ? '<div class="muted">Reprocesos: ' + f.reprocesos.map(function (x) { return esc(x.dr + ' · ' + x.que) + (r.verEuros ? ' (' + eur(x.coste) + ')' : ''); }).join('; ') + '</div>' : '') + '</td>' +
-          '<td class="num">' + f.dias + '</td><td class="num">' + (f.pct === null ? '<span class="muted">sin validar</span>' : f.pct + ' %') + '</td>' +
+          '<td class="num">' + f.dias + '</td><td class="num">' + (f.pct === null ? '<span class="muted">sin validar</span>' : f.pct + ' %') + (f.ayudas ? '<div class="txt-verde">+' + f.ayudas + ' ayuda(s)</div>' : '') + '</td>' +
           '<td>' + (f.retrasos.length ? f.retrasos.length + ' retraso(s) <span class="muted">(' + esc(f.retrasos.join(', ')) + ')</span>' : '—') +
             f.faltas.map(function (x) { return '<div class="txt-rojo">Falta injustificada ' + esc(x.fecha) + ' <button class="btn peq sec v-quitar" type="button" data-id="' + esc(x.id) + '">Quitar</button></div>'; }).join('') + '</td>' +
           (r.verEuros ? '<td class="num">' + (f.ficha === null ? '—' : eur(f.ficha)) + '</td><td class="num">' + eur(f.quedaReprocesos) + (f.descuento ? '<div class="muted">−' + eur(f.descuento) + '</div>' : '') + '</td><td class="num"><strong>' + eur(f.total) + '</strong></td>' : '') + '</tr>';

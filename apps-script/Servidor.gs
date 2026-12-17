@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.78 · Visita de obra del Edson y valoración desde el 17/12 · 0.9.77 · Correcciones: el operario ve lo que no cuadra y responde con foto · 0.9.76 · La nota del Edson sale en la revisión del día anterior · 0.9.75 · Valoración mensual de los operarios (ficha y reprocesos) · 0.9.74 · Trabajos extra: los apunta el operario y el Edson decide si se cobran · 0.9.73 · El Edson valida cada parte y el % de partidas es obligatorio · 0.9.72 · «Revisar partes» enseña los partes de los últimos días · 0.9.71 · Revisión del día anterior: tareas cumplidas y si se pagó el día · 0.9.70 · Corregir una pausa o una jornada entera de una vez · 0.9.69 · La Isa ve lo suyo de «Hoy necesita acción» · 0.9.68 · Lista de pendientes de la Isa con casillas · 0.9.67 · Adelantos también en la nómina de cada mes · 0.9.66 · Horas extra sin aprobar en «Hoy necesita acción» · 0.9.65 · Horas extra: las aprueban la Isa y Fernando · 0.9.64 · Hasta 12 fotos por parte · 0.9.63 · La salida se ficha sin esperar al cierre del día · 0.9.62 · El Edson puede cambiar, añadir y quitar partidas · 0.9.61 · Cierre del día de la técnica: solo los proyectos trabajados hoy · 0.9.60 · Hoja de material para el Edson y la Fabíola · 0.9.59 · Abajo solo sale el número de la versión · 0.9.58 · Paga extra con adelantos y previsión de junio y diciembre · 0.9.57 · Botón «Inicio» siempre visible arriba · 0.9.56 · Casillas para dar por hechas las tareas del día · 0.9.55 · «Falta algo» en el parte de cierre pide qué falta · 0.9.54 · Horas extra del área técnica: solo las aprueba Fernando · 0.9.53 · Arreglo: el cierre del día se ve también desde Inicio · 0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.79 · Correcciones en rojo y pendientes de la obra para todo el equipo · 0.9.78 · Visita de obra del Edson y valoración desde el 17/12 · 0.9.77 · Correcciones: el operario ve lo que no cuadra y responde con foto · 0.9.76 · La nota del Edson sale en la revisión del día anterior · 0.9.75 · Valoración mensual de los operarios (ficha y reprocesos) · 0.9.74 · Trabajos extra: los apunta el operario y el Edson decide si se cobran · 0.9.73 · El Edson valida cada parte y el % de partidas es obligatorio · 0.9.72 · «Revisar partes» enseña los partes de los últimos días · 0.9.71 · Revisión del día anterior: tareas cumplidas y si se pagó el día · 0.9.70 · Corregir una pausa o una jornada entera de una vez · 0.9.69 · La Isa ve lo suyo de «Hoy necesita acción» · 0.9.68 · Lista de pendientes de la Isa con casillas · 0.9.67 · Adelantos también en la nómina de cada mes · 0.9.66 · Horas extra sin aprobar en «Hoy necesita acción» · 0.9.65 · Horas extra: las aprueban la Isa y Fernando · 0.9.64 · Hasta 12 fotos por parte · 0.9.63 · La salida se ficha sin esperar al cierre del día · 0.9.62 · El Edson puede cambiar, añadir y quitar partidas · 0.9.61 · Cierre del día de la técnica: solo los proyectos trabajados hoy · 0.9.60 · Hoja de material para el Edson y la Fabíola · 0.9.59 · Abajo solo sale el número de la versión · 0.9.58 · Paga extra con adelantos y previsión de junio y diciembre · 0.9.57 · Botón «Inicio» siempre visible arriba · 0.9.56 · Casillas para dar por hechas las tareas del día · 0.9.55 · «Falta algo» en el parte de cierre pide qué falta · 0.9.54 · Horas extra del área técnica: solo las aprueba Fernando · 0.9.53 · Arreglo: el cierre del día se ve también desde Inicio · 0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -331,7 +331,8 @@ var ACCIONES = {
   responderCorreccion: { roles: ['OPERARIO'] },
   correcciones:  { roles: ['PRODUCCION'] },
   guardarVisita: { roles: ['PRODUCCION'] },   // 0.9.78
-  cerrarCorreccion: { roles: ['PRODUCCION'] },   // 0.9.74: trabajos extra
+  cerrarCorreccion: { roles: ['PRODUCCION'] },
+  correccionAReproceso: { roles: ['PRODUCCION'] },   // 0.9.79   // 0.9.74: trabajos extra
   decidirExtraObra: { roles: ['PRODUCCION'] },   // 0.9.73: «✓ Validado» / «Algo no cuadra»   // 0.9.72: partes de los últimos días en «Revisar partes»
   decidirVacaciones: { roles: ['PRODUCCION'] },
   rrhh:          { roles: ['FINANCIERO'] },
@@ -465,7 +466,7 @@ function llamar(ctx, accion, datos) {
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, anularImpuesto: accAnularImpuesto_, sueldos: accSueldos_, guardarSueldo: accGuardarSueldo_, pagarSueldo: accPagarSueldo_, preverSueldos: accPreverSueldos_, anularSueldo: accAnularSueldo_, adelantoSueldo: accAdelantoSueldo_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, partesRecientes: accPartesRecientes_, revisarParte: accRevisarParte_, extras: accExtras_, valoracionMes: accValoracionMes_, faltaInjustificada: accFaltaInjustificada_, quitarValoracion: accQuitarValoracion_, responsablesReproceso: accResponsablesReproceso_, miValoracion: accMiValoracion_, misCorrecciones: accMisCorrecciones_, responderCorreccion: accResponderCorreccion_, correcciones: accCorrecciones_, guardarVisita: accGuardarVisita_, cerrarCorreccion: accCerrarCorreccion_, decidirExtraObra: accDecidirExtraObra_, guardarProyecto: accGuardarProyecto_,
+      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, partesRecientes: accPartesRecientes_, revisarParte: accRevisarParte_, extras: accExtras_, valoracionMes: accValoracionMes_, faltaInjustificada: accFaltaInjustificada_, quitarValoracion: accQuitarValoracion_, responsablesReproceso: accResponsablesReproceso_, miValoracion: accMiValoracion_, misCorrecciones: accMisCorrecciones_, responderCorreccion: accResponderCorreccion_, correcciones: accCorrecciones_, guardarVisita: accGuardarVisita_, cerrarCorreccion: accCerrarCorreccion_, correccionAReproceso: accCorreccionAReproceso_, decidirExtraObra: accDecidirExtraObra_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_, marcarTarea: accMarcarTarea_, marcarPendiente: accMarcarPendiente_, misAcciones: accMisAcciones_,
       fichar: accFichar_, miJornada: accMiJornada_, miCierre: accMiCierre_, guardarCierre: accGuardarCierre_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_, olvideFichar: accOlvideFichar_, horasExtra: accHorasExtra_, decidirExtra: accDecidirExtra_,
@@ -2101,7 +2102,8 @@ function accVerFoto_(u, d) {
   var enCorreccion = function (soloDe) {   // 0.9.77
     return leer_('produccion', 'Correcciones').some(function (x) { return (!soloDe || x.usuario === soloDe) && (String(x.fotoEdson) + ' ' + String(x.fotoOperario)).indexOf(id) !== -1; });
   };
-  if (u.rol === 'OPERARIO') { if (!enCorreccion(u.id)) throw errorUsuario_('SIN_PERMISO', 'No puedes abrir esa foto.'); }
+  var enAbierta = function () { return leer_('produccion', 'Correcciones').some(function (x) { return x.estado !== 'Cerrado' && !siNo_(x.archivado) && String(x.fotoEdson).indexOf(id) !== -1; }); };
+  if (u.rol === 'OPERARIO') { if (!enCorreccion(u.id) && !enAbierta()) throw errorUsuario_('SIN_PERMISO', 'No puedes abrir esa foto.'); }
   else if (!apuntada('produccion', 'Partes') && !apuntada('produccion', 'Compras') && !enCorreccion('')) throw errorUsuario_('NO_EXISTE', 'Esa foto no está en ningún parte ni compra.');
   var blob;
   try { blob = DriveApp.getFileById(id).getBlob(); } catch (e) { throw errorUsuario_('NO_EXISTE', 'No se ha encontrado la foto en Drive.'); }
@@ -3980,7 +3982,13 @@ function correccionVista_(c) {
     respuesta: c.respuesta || '', fotoOperario: c.fotoOperario || '' };
 }
 function accMisCorrecciones_(u) {
-  return { correcciones: leer_('produccion', 'Correcciones').filter(function (c) { return c.id && c.usuario === u.id && !siNo_(c.archivado) && (c.estado === 'Pendiente' || c.estado === 'Entendido'); }).map(correccionVista_) };
+  var abiertas = leer_('produccion', 'Correcciones').filter(function (c) { return c.id && !siNo_(c.archivado) && (c.estado === 'Pendiente' || c.estado === 'Entendido'); });
+  var obras = {}; obrasActivas_().forEach(function (o) { obras[o.dr] = nombreCortoObra_(o); });
+  return { correcciones: abiertas.filter(function (c) { return c.usuario === u.id; }).map(correccionVista_),
+    // 0.9.79: lo pendiente de arreglar de los demás, SIN el nombre de quién lo hizo; quien lo arregle suma una ayuda
+    otras: abiertas.filter(function (c) { return c.usuario !== u.id; }).map(function (c) {
+      return { id: c.id, dr: c.dr, obra: obras[c.dr] || c.dr, nota: String(c.nota || '').replace(/\s*\|\s*Sigue mal \([^)]*\):\s*/g, ' · '), fotoEdson: c.fotoEdson || '' };
+    }) };
 }
 function accResponderCorreccion_(u, d) {
   var accion = d.accion === 'Corregido' ? 'Corregido' : d.accion === 'Entendido' ? 'Entendido' : '';
@@ -3989,11 +3997,15 @@ function accResponderCorreccion_(u, d) {
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var c = buscarPorId_('produccion', 'Correcciones', texto_(d.id, 20));
-    if (c.usuario !== u.id || siNo_(c.archivado) || c.estado === 'Cerrado') throw errorUsuario_('NO_EXISTE', 'Esa corrección ya no está.');
-    var cambios = { estado: accion, respondido: new Date(), respuesta: texto_(d.texto || '', 300) || c.respuesta || '' };
+    var ayuda = c.usuario !== u.id;   // 0.9.79: otro operario lo arregla
+    if (siNo_(c.archivado) || c.estado === 'Cerrado' || c.estado === 'Corregido') throw errorUsuario_('NO_EXISTE', 'Esa corrección ya no está pendiente.');
+    if (ayuda && accion !== 'Corregido') throw errorUsuario_('DATOS', 'Solo puedes decir que lo has arreglado tú, con una foto.');
+    var cambios = { estado: accion, respondido: new Date(), respuesta: ayuda ? 'Arreglado por ' + u.nombre : (texto_(d.texto || '', 300) || c.respuesta || '') };
     if (accion === 'Corregido') cambios.fotoOperario = guardarFotoCorreccion_(c.dr, d.foto, c.parte + '_' + nombreArchivo_(u.nombre));
     actualizarFila_('produccion', 'Correcciones', c._fila, cambios);
-    registrar_(u.id, 'Corrección: ' + accion, c.id);
+    if (ayuda) anadir_('produccion', 'Valoracion', { id: 'VA-' + ('0000' + hoja_('produccion', 'Valoracion').getLastRow()).slice(-5), fecha: parseISO_(iso_(new Date())), tipo: 'Ayuda',
+      usuario: u.id, nombre: u.nombre, parte: c.parte, dr: c.dr, nota: 'Arregló una corrección de otro (' + c.id + ')', registradoPor: u.nombre, registrado: new Date(), archivado: 'No' });
+    registrar_(u.id, ayuda ? 'Corrección arreglada (ayuda)' : 'Corrección: ' + accion, c.id);
     return { id: c.id, estado: accion };
   } finally { lock.releaseLock(); }
 }
@@ -4016,6 +4028,22 @@ function accCerrarCorreccion_(u, d) {
     registrar_(u.id, ok ? 'Corrección cerrada' : 'Corrección: sigue mal', c.id);
     return { id: c.id, ok: ok };
   } finally { lock.releaseLock(); }
+}
+
+/** 0.9.79: lo que no se ha arreglado durante la semana pasa a reproceso (obra REPROCESO con el que lo hizo como responsable)
+ *  y el Edson lo agenda. La corrección se cierra con la referencia al reproceso. */
+function accCorreccionAReproceso_(u, d) {
+  var c = leer_('produccion', 'Correcciones').filter(function (x) { return x.id === String(d.id || ''); })[0];
+  if (!c || siNo_(c.archivado) || c.estado === 'Cerrado') throw errorUsuario_('NO_EXISTE', 'Esa corrección ya no está abierta.');
+  var r = accObraRapida_(u, { clase: 'Reproceso', original: c.dr, que: texto_('Corrección ' + c.id + ': ' + c.nota, 160),
+    responsables: d.confirmado === true ? [c.usuario] : [] });
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var c2 = buscarPorId_('produccion', 'Correcciones', c.id);
+    actualizarFila_('produccion', 'Correcciones', c2._fila, { estado: 'Cerrado', cerradoPor: u.nombre, cerrado: new Date(),
+      respuesta: texto_((c2.respuesta ? c2.respuesta + ' | ' : '') + 'Pasado a reproceso ' + r.dr, 300) });
+  } finally { lock.releaseLock(); }
+  return { dr: r.dr };
 }
 
 /* ---- 0.9.75: VALORACIÓN de los operarios (ficha VALORIZAÇÃO, decisión de Fernando del 17/12/2026) ----
@@ -4108,7 +4136,8 @@ function valoracionMes_(mes, soloId) {
       return { dr: v.dr, que: String(obras[v.dr].tipo || '').replace(/^REPROCESO de /, ''), coste: Math.round(c * 100) / 100, compartido: nDe[v.dr] > 1 };
     });
     var descuento = Math.min(VAL_REPROCESOS, Math.round(misReps.reduce(function (t, r) { return t + r.coste; }, 0) * 100) / 100);
-    return { id: op.id, nombre: op.nombre, dias: dias, partesValidados: validados.length, fallos: totalFallos,
+    var ayudas = vals.filter(function (v) { return v.tipo === 'Ayuda' && v.usuario === op.id && enMes(v.fecha); }).length;   // 0.9.79
+    return { id: op.id, nombre: op.nombre, dias: dias, partesValidados: validados.length, fallos: totalFallos, ayudas: ayudas,
       detalle: Object.keys(cuenta).map(function (c) { return nombreItem[c] + ' (' + cuenta[c] + ')'; }),
       pct: pct === null ? null : Math.round(pct * 1000) / 10, retrasos: retrasos, faltas: faltas, factorPuntualidad: factorP,
       ficha: ficha, reprocesos: misReps, descuento: descuento, quedaReprocesos: Math.round((VAL_REPROCESOS - descuento) * 100) / 100,
@@ -4119,7 +4148,7 @@ function accValoracionMes_(u, d) {
   var mes = /^\d{4}-\d{2}$/.test(String(d.mes || '')) ? d.mes : iso_(new Date()).slice(0, 7);
   var filas = valoracionMes_(mes);
   if (u.rol === 'PRODUCCION') filas = filas.map(function (f) {   // el Edson no ve euros
-    return { id: f.id, nombre: f.nombre, dias: f.dias, fallos: f.fallos, detalle: f.detalle, pct: f.pct, retrasos: f.retrasos, faltas: f.faltas,
+    return { id: f.id, nombre: f.nombre, dias: f.dias, fallos: f.fallos, ayudas: f.ayudas, detalle: f.detalle, pct: f.pct, retrasos: f.retrasos, faltas: f.faltas,
       reprocesos: f.reprocesos.map(function (r) { return { dr: r.dr, que: r.que, compartido: r.compartido }; }) };
   });
   var obrasRep = leer_('ventas', 'Obras').filter(function (o) { return esReproceso_(o) && String(iso_(o.inicio)).slice(0, 7) === mes && !siNo_(o.archivado); });
@@ -5112,6 +5141,13 @@ function calcularPanel_() {
   var vacPend = leer_('admin', 'Vacaciones').filter(function (v) { return v.estado === 'Pendiente' && !siNo_(v.archivado); }).length;
   if (vacPend) accion.push({ persona: 'Edson', texto: vacPend + ' petición(es) de días por aprobar', nivel: 'ambar' });
   avisosRrhh_(hoy).forEach(function (a) { accion.push(a); });
+  // 0.9.79: los viernes (y después) lo que siga abierto desde antes de esta semana tiene que pasar a reproceso y agendarse
+  (function () {
+    var dow = Number(Utilities.formatDate(new Date(), ZONA, 'u'));   // 1 = lunes … 5 = viernes
+    var lunes = sumarDias_(hoy, 1 - dow);
+    var viejas = leer_('produccion', 'Correcciones').filter(function (c) { return c.id && !siNo_(c.archivado) && (c.estado === 'Pendiente' || c.estado === 'Entendido') && (dow >= 5 || iso_(new Date(c.pedido)) < lunes); });
+    if (viejas.length) accion.push({ persona: 'Edson', texto: viejas.length + ' corrección(es) sin arreglar' + (dow >= 5 ? ' este viernes' : ' de la semana pasada') + ': el Edson tiene que pasarlas a reproceso y agendarlas', nivel: 'rojo' });
+  })();
   // 0.9.77: correcciones abiertas (lo que el Edson ha pedido arreglar y cómo va)
   leer_('produccion', 'Correcciones').filter(function (c) { return c.id && !siNo_(c.archivado) && c.estado !== 'Cerrado'; }).forEach(function (c) {
     var est = c.estado === 'Pendiente' ? 'el operario aún no lo ha visto' : c.estado === 'Entendido' ? 'visto, sin corregir todavía' : 'corregido, falta que el Edson lo cierre';
