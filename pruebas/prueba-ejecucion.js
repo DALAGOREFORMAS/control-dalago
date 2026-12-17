@@ -1,0 +1,70 @@
+/* Pruebas 0.9.93: panel de ejecución de la obra (cronograma por fases, poner gente, cambiar persona de un día). */
+const assert = require('assert');
+const fs = require('fs');
+const { crearEntorno } = require('./simulador-gas');
+const F = 'fernando@dalagoreformas.net';
+const { gas, estado } = crearEntorno();
+estado.emailDueno = F; estado.email = F; gas.instalar(); gas.OCULTAR_EJEMPLOS = true;
+let n = 0; const ok = (t) => { n++; console.log('  ✓ ' + t); };
+const FIRM = fs.readFileSync(__dirname + '/datos/presupuesto-firmado.txt', 'utf8');
+const EJEC = fs.readFileSync(__dirname + '/datos/lista-ejecucion.txt', 'utf8');
+const hoy = gas.iso_(new Date());
+const lunesSig = gas.sumarDias_(gas.lunesDe_(hoy), 7);
+const dr = gas.llamar({}, 'guardarObra', { cliente: 'Prueba', direccion: 'x', barrio: 'Santa Pola', tipo: 'Reforma', estado: 'En curso',
+  inicio: lunesSig, fin: gas.sumarDias_(lunesSig, 60), horasPrev: 600 }).datos.dr;
+const prop = gas.llamar({}, 'leerPartidas', { dr, textoFirmado: FIRM, textoEjecucion: EJEC }).datos.partidas;
+assert.ok(gas.llamar({}, 'guardarPartidas', { dr, partidas: prop }).ok);
+['U05', 'U06', 'U07'].forEach((id) => { const f = gas.leer_('admin', 'Usuarios').find((x) => x.id === id); if (f) gas.actualizarFila_('admin', 'Usuarios', f._fila, { activo: 'Sí' }); });
+gas.CacheService.getScriptCache().remove('USUARIOS');
+
+let r = gas.llamar({}, 'cronograma', { dr });
+assert.ok(r.ok, JSON.stringify(r));
+const c = r.datos;
+assert.ok(c.fases.length >= 2, 'fases');
+assert.ok(c.fases.every((f) => f.desde && f.hasta && f.desde >= lunesSig), 'fechas propuestas dentro de la obra');
+assert.ok(c.fases[0].desde === lunesSig && c.fases[c.fases.length - 1].hasta <= gas.sumarDias_(lunesSig, 60));
+assert.ok(!c.guardado);
+assert.ok(!JSON.stringify(c).match(/importe|"material"/i), 'sin euros');
+const sumaH = c.fases.reduce((t, f) => t + f.horas, 0);
+assert.ok(Math.abs(sumaH - 600) <= c.fases.length, 'horas repartidas: ' + sumaH);
+ok('cronograma propuesto: fases en orden entre inicio y fin, con horas y sin euros');
+
+const f0 = c.fases[0];
+r = gas.llamar({}, 'guardarCronograma', { dr, fases: c.fases.map((f) => ({ fase: f.fase, desde: f.desde, hasta: f.hasta })) });
+assert.ok(r.ok, JSON.stringify(r));
+r = gas.llamar({}, 'guardarCronograma', { dr, fases: [{ fase: f0.fase, desde: f0.hasta, hasta: f0.desde }] });
+assert.ok(!r.ok, 'fechas al revés');
+assert.ok(gas.llamar({}, 'cronograma', { dr }).datos.guardado);
+ok('guardar fechas (y no deja fechas al revés)');
+
+r = gas.llamar({}, 'ponerGenteFase', { dr, fase: f0.fase, usuarios: ['U05', 'U06'], desde: lunesSig, hasta: gas.sumarDias_(lunesSig, 8), codigos: f0.partidas.slice(0, 2).map((p) => p.codigo) });
+assert.ok(r.ok, JSON.stringify(r));
+assert.strictEqual(r.datos.dias, 7); assert.strictEqual(r.datos.tareas, 2 * 7 * 2);
+const ag = gas.leer_('produccion', 'Agenda').filter((a) => a.dr === dr && !gas.siNo_(a.archivado));
+assert.strictEqual(ag.length, 2, 'una asignación por persona (el fin de semana de en medio no corta)');
+// repetir no duplica
+r = gas.llamar({}, 'ponerGenteFase', { dr, fase: f0.fase, usuarios: ['U05'], desde: lunesSig, hasta: gas.sumarDias_(lunesSig, 8), codigos: f0.partidas.slice(0, 2).map((p) => p.codigo) });
+assert.strictEqual(r.datos.tareas, 0); assert.strictEqual(r.datos.diasNuevos, 0);
+const cr = gas.llamar({}, 'cronograma', { dr, semana: lunesSig }).datos;
+assert.strictEqual(cr.fases[0].gente.length, 2);
+assert.ok(cr.semana.dias[0].personas.length === 2);
+ok('poner gente: agenda y tareas de la fase día a día, sin repetir');
+
+const otro = gas.leer_('admin', 'Usuarios').find((x) => x.id === 'U07') ? 'U07' : null;
+if (otro) {
+  r = gas.llamar({}, 'cambiarPersonaDia', { dr, dia: lunesSig, de: 'U06', a: otro });
+  assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.datos.tareas, 2);
+  const dia0 = gas.llamar({}, 'cronograma', { dr, semana: lunesSig }).datos.semana.dias[0].personas.map((p) => p.id).sort();
+  assert.strictEqual(JSON.stringify(dia0), JSON.stringify(['U05', otro].sort()));
+  const dia1 = gas.llamar({}, 'cronograma', { dr, semana: lunesSig }).datos.semana.dias[1].personas.map((p) => p.id);
+  assert.ok(dia1.indexOf('U06') >= 0, 'el resto de días sigue igual');
+  assert.ok(gas.leer_('produccion', 'Tareas').filter((t) => t.usuario === 'U06' && gas.iso_(t.dia) === lunesSig && !gas.siNo_(t.archivado)).length === 0);
+  ok('cambiar a una persona un día: va otro, con sus tareas; el resto de días no cambia');
+}
+// un operario no puede
+const enl = gas.llamar({}, 'crearEnlace', { id: 'U05' }).datos;
+estado.email = '';
+const op = { s: gas.entrar(enl.url.split('?u=')[1], enl.pin).datos.s };
+assert.ok(!gas.llamar(op, 'cronograma', { dr }).ok);
+ok('un operario no ve el panel de ejecución');
+console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

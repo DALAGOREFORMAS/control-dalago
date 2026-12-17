@@ -72,8 +72,8 @@ async function preparar(pagina, enlace) {
   await pe.fill('#pin', pinEdson);
   await pe.click('#b-pin');
   await pe.waitForSelector('#bi-fichar');
-  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,compra,revisarPartes,agenda,personal', 'Edson (etapa 1) tiene Inicio, Nueva compra, Revisar partes, Agenda del equipo y Mis días y nóminas');
-  comprobar((await pe.$$eval('.bt-inicio', (b) => b.map((x) => x.id))).join() === 'bi-fichar,bi-compra,bi-revisar,bi-visita,bi-agenda', 'Inicio del Edson: Fichar, Nueva compra, Revisar partes, Visita de obra y Agenda, en botones grandes');
+  comprobar((await pe.$$eval('#pestanas button', (b) => b.map((x) => x.dataset.p))).join() === 'inicio,compra,revisarPartes,agenda,ejecucion,personal', 'Edson (etapa 1) tiene Inicio, Nueva compra, Revisar partes, Agenda del equipo y Mis días y nóminas');
+  comprobar((await pe.$$eval('.bt-inicio', (b) => b.map((x) => x.id))).join() === 'bi-fichar,bi-compra,bi-revisar,bi-visita,bi-agenda,bi-ejecucion', 'Inicio del Edson: Fichar, Nueva compra, Revisar partes, Visita de obra y Agenda, en botones grandes');
   await pe.screenshot({ path: path.join(SALIDA, '0-edson-inicio.png'), fullPage: true });
   await pe.click('#bi-revisar');
   await pe.waitForSelector('#rev-vacio');
@@ -314,6 +314,16 @@ async function preparar(pagina, enlace) {
   await pi.click('nav button[data-p=rrhh]');
   await pi.waitForFunction(() => /vista/.test(document.querySelector('#contenido').textContent));
   comprobar(true, 'la Isa ve "✓ vista" (acuse de recibo)');
+
+  // ---------- 0.9.93 Ejecución de obras ----------
+  await pf.click('nav button[data-p=ejecucion]');
+  await pf.waitForSelector('#ej-obra');
+  const opts = await pf.$$eval('#ej-obra option', (l) => l.map((o) => o.value).filter(Boolean));
+  comprobar(opts.length > 0, 'Fernando abre «Ejecución de obras» y elige obra');
+  await pf.selectOption('#ej-obra', opts[0]);
+  await pf.waitForFunction(() => /Quién está en la obra|aún no tiene partidas/.test(document.querySelector('#contenido').textContent));
+  comprobar(true, 'el panel de la obra se abre (fases o aviso de partidas)');
+  await pf.screenshot({ path: path.join(SALIDA, '16-ejecucion.png'), fullPage: true });
 
   // ---------- FERNANDO activa a un operario desde Accesos ----------
   console.log('Fernando activa a Antonio');
