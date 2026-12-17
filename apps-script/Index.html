@@ -1752,15 +1752,21 @@ function partidasUI(o, leerSolo) {   // 0.9.86: leerSolo = leer las partidas sol
       $('b-prop-mat').onclick = function () {   // 0.9.88: rellena las casillas vacías; no guarda hasta «Guardar material»
         var b = this; b.disabled = true; b.textContent = 'Leyendo la hoja de costes…';
         api('proponerMaterial', { dr: o.dr }).then(function (x) {
-          var n = 0;
+          var n = 0, nMo = 0, nRev = 0;
           Array.prototype.forEach.call(box.querySelectorAll('.in-mat'), function (i) {
-            var v = x.propuesta[i.dataset.codigo];
-            if (v === undefined || (i.value && Number(String(i.value).replace(/\./g, '').replace(',', '.')) > 0)) return;
-            i.value = String(Math.min(v, Number(i.dataset.importe) || v)).replace('.', ','); i.oninput(); i.style.background = '#fff7e0'; n++;
+            var pr = x.propuesta[i.dataset.codigo];
+            if (!pr || (i.value && Number(String(i.value).replace(/\./g, '').replace(',', '.')) > 0)) return;
+            var celda = i.parentNode, nota = celda.querySelector('.nota-mat'); if (nota) nota.remove();
+            var maxTxt = eur(pr.max);
+            if (pr.tipo === 'material') { i.value = String(Math.min(pr.max, Number(i.dataset.importe) || pr.max)).replace('.', ','); i.style.background = '#fff7e0'; n++;
+              celda.insertAdjacentHTML('beforeend', '<div class="nota-mat muted" style="font-size:.75rem">material (proveedor)</div>'); }
+            else if (pr.tipo === 'mo') { i.value = '0'; nMo++; celda.insertAdjacentHTML('beforeend', '<div class="nota-mat muted" style="font-size:.75rem">solo mano de obra</div>'); }
+            else { i.placeholder = 'máx. ' + maxTxt; i.style.background = '#fdecea'; nRev++;
+              celda.insertAdjacentHTML('beforeend', '<div class="nota-mat txt-rojo" style="font-size:.75rem">⚠ Revisar: material + mano de obra (máx. a pagar ' + maxTxt + ')</div>'); }
+            i.oninput();
           });
           b.disabled = false; b.textContent = '📄 Proponer el material desde la hoja de costes';
-          toast(n ? n + ' partidas rellenadas (en amarillo). Revisa y pulsa «Guardar material».' : 'No he encontrado importes nuevos en la hoja de costes.');
-          if (n) alert('He puesto en amarillo el «Máximo a pagar» de la hoja de costes. Ojo: en las partidas que hacen tus operarios, ese máximo incluye también la mano de obra: déjale solo el material. Nada se guarda hasta que pulses «Guardar material».');
+          toast(n + ' de material, ' + nMo + ' solo mano de obra y ' + nRev + ' para revisar (en rojo). Nada se guarda hasta «Guardar material».');
         }).catch(function (e) { b.disabled = false; b.textContent = '📄 Proponer el material desde la hoja de costes'; toast(e.mensaje || 'No se ha podido leer.'); });
       };
       $('b-guardar-mat').onclick = function () {
