@@ -206,6 +206,13 @@ const antes = gas.leer_('admin', 'Jornada').length;
 r = gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: ayer, tipo: 'Salida', hora: '17:00', motivo: 'Error al corregir: salió a las 17:00' });
 assert.ok(r.ok);
 assert.strictEqual(gas.leer_('admin', 'Jornada').length, antes + 1, 'la corrección se añade, no se borra nada');
+// 0.9.70: pausa no fichada en una sola corrección (salida y vuelta)
+assert.strictEqual(gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: gas.sumarDias_(hoy, -3), tipo: 'PausaCompleta', hora: '15:00', horaFin: '14:00', motivo: 'Pausa no fichada' }).codigo, 'DATOS');
+const antesP = gas.leer_('admin', 'Jornada').length;
+r = gas.llamar(si, 'corregirJornada', { usuario: 'U06', fecha: gas.sumarDias_(hoy, -3), tipo: 'PausaCompleta', hora: '14:00', horaFin: '15:00', motivo: 'Pausa no fichada; confirmado con el Edson' });
+assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.datos.ids.length, 2);
+assert.strictEqual(gas.leer_('admin', 'Jornada').length, antesP + 2);
+ok('la Isa corrige una pausa no fichada en una sola vez (salida y vuelta, un motivo)');
 const je = gas.llamar(si, 'jornadaEquipo', { mes: ayer.slice(0, 7) }).datos;
 const diaAyer = je.dias.find((x) => x.iso === ayer && x.nombre === 'Daverson');
 assert.strictEqual(diaAyer.entrada, '08:00'); assert.strictEqual(diaAyer.salida, '17:00'); assert.strictEqual(diaAyer.horas, 9); assert.ok(diaAyer.corregido);

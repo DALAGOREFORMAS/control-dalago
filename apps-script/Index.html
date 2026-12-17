@@ -2398,14 +2398,23 @@ function pRrhh(c) {
           '<details style="margin-top:.8rem"><summary>Añadir una corrección (olvido o error)</summary><form id="f-corr" class="tarjeta" style="background:var(--gris-claro)">' +
             '<div class="dos"><div><label class="campo">Persona</label><select name="usuario">' + j.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></div>' +
             '<div><label class="campo">Día</label><input name="fecha" type="date"></div></div>' +
-            '<div class="dos"><div><label class="campo">Qué corriges</label><select name="tipo"><option>Entrada</option><option>Salida</option><option value="Pausa">Inicio de pausa (comida)</option><option value="Vuelta">Vuelta de la pausa</option></select></div>' +
-            '<div><label class="campo">Hora real</label><input name="hora" placeholder="08:00" maxlength="5"></div></div>' +
+            '<div class="dos"><div><label class="campo">Qué corriges</label><select name="tipo"><option value="PausaCompleta">Pausa no fichada (salida y vuelta)</option><option value="JornadaCompleta">Jornada completa (entrada y salida)</option><option>Entrada</option><option>Salida</option><option value="Pausa">Solo inicio de pausa</option><option value="Vuelta">Solo vuelta de la pausa</option></select></div>' +
+            '<div class="dos"><div><label class="campo" id="corr-l1">Desde (hora real)</label><input name="hora" placeholder="14:00" maxlength="5"></div>' +
+            '<div id="corr-fin"><label class="campo" id="corr-l2">Hasta (hora real)</label><input name="horaFin" placeholder="15:30" maxlength="5"></div></div></div>' +
             '<label class="campo">Motivo (obligatorio)</label><input name="motivo" maxlength="200" placeholder="Ej.: se olvidó de fichar la salida; confirmado con el Edson">' +
             '<button class="btn" style="margin-top:.6rem" type="submit">Guardar corrección</button>' +
             '<p class="muted">El registro original no se borra: queda en la hoja junto a la corrección, con quién la hizo y cuándo.</p></form></details>';
+        // 0.9.70: pausa o jornada completa en una sola corrección (dos horas)
+        var fc = $('f-corr'), ponCampos = function () {
+          var t = fc.tipo.value, doble = t === 'PausaCompleta' || t === 'JornadaCompleta';
+          $('corr-fin').style.display = doble ? '' : 'none';
+          $('corr-l1').textContent = t === 'PausaCompleta' ? 'Salió a la pausa a las' : t === 'JornadaCompleta' ? 'Entrada (hora real)' : 'Hora real';
+          $('corr-l2').textContent = t === 'PausaCompleta' ? 'Volvió de la pausa a las' : 'Salida (hora real)';
+        };
+        fc.tipo.onchange = ponCampos; ponCampos();
         $('f-corr').onsubmit = function (ev) {
           ev.preventDefault(); var f = ev.target;
-          api('corregirJornada', { usuario: f.usuario.value, fecha: f.fecha.value, tipo: f.tipo.value, hora: f.hora.value.trim(), motivo: f.motivo.value })
+          api('corregirJornada', { usuario: f.usuario.value, fecha: f.fecha.value, tipo: f.tipo.value, hora: f.hora.value.trim(), horaFin: f.horaFin.value.trim(), motivo: f.motivo.value })
             .then(function () { toast('Corrección guardada'); cargarJornada(j.mes); })
             .catch(function (e) { toast(e.mensaje || 'No se ha podido guardar.'); });
         };
