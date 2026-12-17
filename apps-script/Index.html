@@ -3142,9 +3142,10 @@ function pCompra(c) {
               }).join('') + '</div>';
             }).join('') + '</div>' : '') +
           '<textarea rows="2" maxlength="300" style="margin-top:.4rem" placeholder="' + (empezarNoCuadra ? '¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos…' : 'Nota (opcional). Si algo no cuadra, escríbelo aquí.') + '"></textarea>' +
-          (p.operario ? '<label class="campo" style="margin-top:.3rem">📷 Foto de lo que está mal <span class="muted">(opcional; le llega al operario con tu nota)</span></label><input type="file" accept="image/*" class="rev-foto">' : '') +
+          (p.operario ? '<div style="margin:.4rem 0"><label class="btn peq sec" style="cursor:pointer">📷 Añadir foto de lo que está mal<input type="file" accept="image/*" class="oculto rev-foto"></label> <span class="muted rev-foto-ok">(opcional; le llega al operario con tu nota)</span></div>' : '') +   // 0.9.82: botón visible
           '<button class="btn peq" type="button">✓ Validado</button> <button class="btn peq sec" type="button">Guardar: algo no cuadra</button>';
         var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); if (empezarNoCuadra) ta.focus();
+        var fiv = r0.querySelector('.rev-foto'); if (fiv) fiv.onchange = function () { if (fiv.files[0]) r0.querySelector('.rev-foto-ok').innerHTML = '<span class="txt-verde">✓ Foto lista</span>'; };
         var fallos = function () { return Array.prototype.filter.call(r0.querySelectorAll('.val-it'), function (x) { return !x.checked; }).map(function (x) { return x.value; }); };
         var enviar = function (ok, b) {
           b.disabled = true;
