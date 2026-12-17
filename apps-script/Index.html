@@ -686,7 +686,7 @@ function pCobros(c) {
         (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
         '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
         (x.impuesto ? '<p class="muted">Se marca como pagado en la tarjeta «Impuestos», más abajo.</p>' :
-         x.sueldo ? '<p class="muted">Se marca como pagada en la tarjeta «Nóminas y pagas extra», más abajo.</p>' :
+         x.sueldo ? '<p class="muted">Se marca como pagada en la tarjeta «Nóminas y pagas extra», más abajo. <button class="btn peq sec b-ir-sue" type="button">↓ Ir a Nóminas y pagas extra</button></p>' :   // 0.9.90
          x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
         '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
         botonesCorregir('pago', soyAdmin)) + '</div>';
@@ -935,6 +935,7 @@ function pCobros(c) {
         toast(x.creadas + ' previsión(es) creadas' + (x.yaEstaban ? ' · ' + x.yaEstaban + ' ya estaban' : '')); cargarSue();
       }).catch(function (e) { toast(e.mensaje || 'Error'); });
     };
+    Array.prototype.forEach.call(c.querySelectorAll('.b-ir-sue'), function (b) { b.onclick = function () { $('t-sueldos').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });   // 0.9.90
     cargarSue();
     function formFijo(x, dondeItem) {
       x = x || { tipo: 'Deuda', cadaMeses: 1 };
