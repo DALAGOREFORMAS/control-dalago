@@ -350,12 +350,23 @@ function barraJornada() {
         pend.map(function (iso) { return '<button class="btn peq b-cierre-pend" type="button" data-dia="' + iso + '">Hacer el del ' + iso.slice(8, 10) + '/' + iso.slice(5, 7) + '</button>'; }).join(' ') + '</div>');
       Array.prototype.forEach.call(b.querySelectorAll('.b-cierre-pend'), function (x) { x.onclick = function () { formCierre(false, x.dataset.dia); }; });
     }
-    // 0.9.68: lo que dejó pendiente en su último cierre, para resolverlo hoy
+    // 0.9.68: la Isa ve lo que dejó pendiente en su último cierre como lista con casillas
     var pa = r.pendienteAnterior;
-    if (pa) {
-      b.insertAdjacentHTML('afterbegin', '<details class="aviso" open style="margin-bottom:.4rem"><summary>📌 <strong>Lo que dejaste pendiente</strong> <span class="muted">(cierre del ' + esc(pa.fecha) + ')</span></summary>' +
-        (pa.pendiente ? '<div style="white-space:pre-wrap;margin-top:.3rem">' + esc(pa.pendiente) + '</div>' : '') +
+    if (pa && (pa.items.length || pa.bloqueo)) {
+      var hechas = pa.items.filter(function (x) { return x.hecho; }).length;
+      b.insertAdjacentHTML('afterbegin', '<details class="aviso" open style="margin-bottom:.4rem"><summary>📌 <strong>Lo que dejaste pendiente</strong> <span class="muted">(cierre del ' + esc(pa.fecha) + ' · ' + hechas + ' de ' + pa.items.length + ' hechas)</span></summary>' +
+        '<div class="lista-hecho" style="margin-top:.3rem">' + pa.items.map(function (x) {
+          return '<label class="opcion" style="margin:.15rem 0"><input type="checkbox" class="pa-chk" data-i="' + x.i + '"' + (x.hecho ? ' checked' : '') + '> <span' + (x.hecho ? ' style="text-decoration:line-through;color:#888"' : '') + '>' + esc(x.texto) + '</span></label>';
+        }).join('') + '</div>' +
         (pa.bloqueo ? '<div style="margin-top:.3rem"><strong>Bloqueado / necesitabas de Fernando:</strong> ' + esc(pa.bloqueo) + '</div>' : '') + '</details>');
+      Array.prototype.forEach.call(b.querySelectorAll('.pa-chk'), function (x) {
+        x.onchange = function () {
+          var sp = x.nextElementSibling; x.disabled = true;
+          api('marcarPendiente', { iso: pa.iso, i: x.dataset.i, hecho: x.checked }).then(function () {
+            x.disabled = false; sp.style.textDecoration = x.checked ? 'line-through' : ''; sp.style.color = x.checked ? '#888' : '';
+          }).catch(function (e) { x.disabled = false; x.checked = !x.checked; toast(e.mensaje || 'No se ha podido guardar.'); });
+        };
+      });
     }
     b.classList.remove('oculto');
     Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
@@ -387,8 +398,8 @@ function formCierre(yFichar, dia) {
     var html = '<form class="tarjeta" autocomplete="off"><h2>📝 Cierre del día' + (r.esHoy === false ? ' del ' + esc(r.diaTexto) : '') + '</h2>' +
       (yFichar ? '<p class="aviso">Antes de fichar la salida, deja tu cierre del día. Al guardar, se ficha la salida.</p>' : '<p class="muted">Solo lo ve Fernando. Si ahora no puedes, déjalo para luego: te quedará el aviso arriba hasta que lo hagas.</p>') +
       '<label class="campo">Qué he hecho hoy</label><textarea name="hecho" rows="3" maxlength="1500" placeholder="Ej.: revisé la obra DR-2026-005, compré el material de la de Santa Pola…">' + esc(h.hecho || '') + '</textarea>' +
-      (r.anterior && r.anterior.pendiente ? '<p class="muted" style="margin:.6rem 0 0">📌 Lo que dejaste pendiente el ' + esc(r.anterior.fecha) + ': <em>' + esc(r.anterior.pendiente) + '</em></p>' : '') +
-      '<label class="campo">Qué queda pendiente / qué haré mañana</label><textarea name="pendiente" rows="2" maxlength="1000">' + esc(h.pendiente || '') + '</textarea>' +
+      (r.anterior && r.anterior.items.length ? '<p class="muted" style="margin:.6rem 0 0">📌 De lo que dejaste pendiente el ' + esc(r.anterior.fecha) + ', sin hacer: ' + (r.anterior.items.filter(function (x) { return !x.hecho; }).map(function (x) { return '<em>' + esc(x.texto) + '</em>'; }).join(' · ') || 'nada ✓') + '</p>' : '') +
+      '<label class="campo">Qué queda pendiente / qué haré mañana' + (r.anterior !== undefined && estado.inicio.usuario.rol === 'FINANCIERO' ? ' <span class="muted">(una cosa por línea: mañana te sale como lista para marcar)</span>' : '') + '</label><textarea name="pendiente" rows="' + (estado.inicio.usuario.rol === 'FINANCIERO' ? 4 : 2) + '" maxlength="1000">' + esc(h.pendiente || '') + '</textarea>' +
       '<label class="campo">¿Algo bloqueado o que necesites de Fernando? <span class="muted">(opcional)</span></label><input name="bloqueo" maxlength="600" value="' + esc(h.bloqueo || '') + '">' +
       (r.proyectos ? '' : '<div class="dos"><div><label class="campo">Obra principal de hoy <span class="muted">(opcional, ej.: DR-2026-005)</span></label><input name="dr" maxlength="30" value="' + esc(h.dr || '') + '"></div>' +
       '<div><label class="campo">Enlace a lo entregado <span class="muted">(opcional)</span></label><input name="enlace" maxlength="400" placeholder="https://drive.google.com/…" value="' + esc(h.enlace || '') + '"></div></div>');   // 0.9.61: la técnica no los rellena (ya marca sus proyectos)

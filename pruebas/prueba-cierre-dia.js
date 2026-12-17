@@ -92,5 +92,11 @@ ok('el cierre de un día que faltó se puede hacer después (hasta 3 días) y de
 const pa = llamar(isa, 'miJornada', {}).datos.pendienteAnterior;
 assert.ok(pa && pa.pendiente === 'Seguir con facturas', JSON.stringify(pa));
 assert.ok(llamar(isa, 'miCierre', {}).datos.anterior.pendiente === 'Seguir con facturas');
-ok('la Isa ve lo que dejó pendiente en su último cierre (en la barra y en el cierre de hoy)');
+// casillas
+assert.strictEqual(pa.items.length, 1);
+assert.ok(llamar(isa, 'marcarPendiente', { iso: pa.iso, i: 0, hecho: true }).ok);
+assert.ok(llamar(isa, 'miJornada', {}).datos.pendienteAnterior.items[0].hecho);
+assert.strictEqual(llamar(ed, 'miJornada', {}).datos.pendienteAnterior, null);
+assert.strictEqual(llamar(ed, 'marcarPendiente', { iso: pa.iso, i: 0, hecho: true }).codigo, 'SIN_PERMISO');
+ok('la Isa ve lo que dejó pendiente en su último cierre como lista con casillas que se quedan marcadas (solo la Isa)');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
