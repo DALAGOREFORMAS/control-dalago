@@ -75,6 +75,10 @@ assert.ok(r.ok, JSON.stringify(r));
 assert.ok(r.datos.operarios.find((o) => o.nombre === 'Daverson').hoy);
 assert.strictEqual(r.datos.obras.find((o) => o.dr === dr).horasReal, 8);
 ok('las horas del parte salen del fichaje: 10,5 h fichadas cuentan 8 (jornada) sin aprobar las extra');
+r = gas.llamar(se, 'partesRecientes', {});
+assert.ok(r.ok && r.datos.partes.some((p) => p.nombre === 'Daverson'), JSON.stringify(r).slice(0, 300));
+assert.strictEqual(gas.llamar(sd, 'partesRecientes', {}).codigo, 'SIN_PERMISO');
+ok('el Edson ve en «Revisar partes» los partes de los últimos días; el operario no');
 // 0.9.65: las horas extra las aprueban la Isa y Fernando; el Edson ya no
 const siX = entrar('U04');
 assert.strictEqual(gas.llamar(se, 'horasExtra', {}).codigo, 'SIN_PERMISO');
