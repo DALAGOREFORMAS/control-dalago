@@ -1428,6 +1428,7 @@ function pParte(c) {
       '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
       '<div id="p-fotos" class="fotos"></div>' +
       '<div id="p-partidas"></div>' +
+      '<label class="campo" style="margin-top:.8rem">6. ¿Has hecho algo que NO está en las partidas? <span class="muted">(trabajo extra; opcional)</span></label><textarea name="extra" rows="2" maxlength="400" placeholder="Ej.: el cliente pidió mover un enchufe; tapar un agujero que no estaba previsto"></textarea>' +
       '<label class="opcion" style="margin-top:.8rem"><input type="checkbox" name="cierre"> <strong>Parte de cierre</strong>: TODA la obra está terminada y se puede entregar al cliente (mínimo 2 fotos). <span class="muted">No lo marques para cerrar tu día: tu parte de hoy ya se guarda solo.</span></label>' +
       '<button class="btn grande" style="margin-top:1.2rem" type="submit">Enviar parte</button>' +
     '</form></div>' +
@@ -1491,15 +1492,15 @@ function pParte(c) {
     if (falta100) { b.disabled = false; b.textContent = 'Enviar parte'; return toast('Para dar ' + falta100 + ' por terminada, marca toda la lista de calidad.'); }
     // 0.9.73: el % de las partidas es obligatorio (o decir por qué hoy no se ha tocado ninguna)
     var sinP = $('p-sinpartida'), sinPTxt = sinP && sinP.checked ? $('p-sinpartida-txt').value.trim() : '';
-    if (!f.cierre.checked && sinP && !avances.length && sinPTxt.length < 5) {
+    if (!f.cierre.checked && sinP && !avances.length && sinPTxt.length < 5 && f.extra.value.trim().length < 5) {
       b.disabled = false; b.textContent = 'Enviar parte';
       var pp = $('p-partidas'); if (pp) pp.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return toast(sinP.checked ? 'Escribe por qué hoy no has trabajado en ninguna partida.' : 'Marca el % de las partidas en las que has trabajado hoy (punto 5). Si no has tocado ninguna, marca «Hoy no he trabajado en ninguna partida».');
     }
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
-      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances, sinPartida: sinPTxt,
+      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances, sinPartida: sinPTxt, extra: f.extra.value,
       tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('input').checked ? 'Hecho' : 'No lo he hecho' }; }) })
-      .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + '. ¡Gracias!'); abrir('parte'); })
+      .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + (r.extra ? ' · trabajo extra apuntado' : '') + '. ¡Gracias!'); abrir('parte'); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
   };
   api('misPartes').then(function (r) {
@@ -2798,6 +2799,39 @@ function pPronto(c) {
 }
 
 /* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
+/* 0.9.74: trabajos extra que apuntan los operarios; el Edson decide si se cobran al cliente */
+function pintaExtrasObra(cont) {
+  if (!cont) return;
+  api('extras').then(function (r) {
+    var soyF = estado.inicio.usuario.rol === 'ADMIN';
+    var pend = r.extras.filter(function (x) { return x.estado === 'Pendiente'; }), hechas = r.extras.filter(function (x) { return x.estado !== 'Pendiente'; }).slice(0, 10);
+    var cobrar = r.extras.filter(function (x) { return x.estado === 'Cobrar al cliente'; });
+    if (!r.extras.length) { cont.innerHTML = ''; return; }
+    cont.innerHTML = '<div class="tarjeta"' + (pend.length ? ' style="border-left:4px solid var(--ambar, #E8A317)"' : '') + '><h2>Trabajos extra</h2><p class="muted">Cosas que los operarios han hecho y no están en las partidas. Decide si se cobran al cliente.</p>' +
+      (pend.length ? pend.map(function (x) {
+        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.dr) + ' · ' + esc(x.nombre) + '</strong><span>' + esc(x.fecha) + '</span></div><div>' + esc(x.descripcion) + '</div>' +
+          '<input class="x-nota" maxlength="300" placeholder="Nota (opcional): por qué, cuánto tiempo, material…" style="margin-top:.3rem">' +
+          '<div style="margin-top:.3rem"><button class="btn peq x-cobrar" type="button">💶 Cobrar al cliente</button> <button class="btn peq sec x-nocobrar" type="button">No se cobra</button></div></div>';
+      }).join('') : '<p class="muted">No hay ninguno pendiente.</p>') +
+      (soyF && cobrar.length ? '<h3 style="margin:.8rem 0 .2rem">Para cobrar al cliente</h3>' + cobrar.map(function (x) {
+        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.dr) + ' · ' + esc(x.nombre) + '</strong><span>' + esc(x.fecha) + '</span></div><div>' + esc(x.descripcion) + (x.nota ? ' <span class="muted">(' + esc(x.nota) + ')</span>' : '') + '</div>' +
+          '<div style="margin-top:.3rem"><button class="btn peq x-pasado" type="button">✓ Ya está con el cliente</button></div></div>';
+      }).join('') : '') +
+      (hechas.length ? '<details><summary class="muted">Ya decididos</summary>' + hechas.map(function (x) { return '<div class="muted">' + esc(x.fecha) + ' · ' + esc(x.dr) + ' · ' + esc(x.descripcion) + ' → <strong>' + esc(x.estado) + '</strong>' + (x.nota ? ' (' + esc(x.nota) + ')' : '') + '</div>'; }).join('') + '</details>' : '') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.x-pasado'), function (b) {
+      b.onclick = function () { b.disabled = true; api('decidirExtraObra', { id: b.closest('.item').dataset.id, estado: 'Ya está con el cliente' }).then(function () { toast('Hecho'); pintaExtrasObra(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('.x-cobrar, .x-nocobrar'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'); b.disabled = true;
+        api('decidirExtraObra', { id: it.dataset.id, estado: b.classList.contains('x-cobrar') ? 'Cobrar al cliente' : 'No se cobra', nota: it.querySelector('.x-nota').value })
+          .then(function (y) { toast('Trabajo extra: ' + y.estado.toLowerCase()); refrescarInicio(); pintaExtrasObra(cont); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
 function cierresPorValidar(cont) {
   api('cierres').then(function (r) {
     if (!r.cierres.length) { cont.innerHTML = ''; return; }
@@ -2891,11 +2925,12 @@ function pCompra(c) {
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
-      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="recientes-val"></div>';
+      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div>';
   }
   c.innerHTML = html;
   if (soloRevisar) {
     paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val'));
+    pintaExtrasObra($('extraobra-val'));   // 0.9.74
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
       var box = $('recientes-val'); if (!box) return;
@@ -2925,12 +2960,13 @@ function pCompra(c) {
     }).catch(function (e) { var box = $('recientes-val'); if (box) box.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'No se han podido cargar los partes.') + '</p>'; });
     var n = 0, t = setInterval(function () {
       var v = $('rev-vacio'); if (!v) { clearInterval(t); return; }
-      var lleno = ['paradas-val', 'cierres-val', 'avances-val', 'extras-val'].some(function (id) { var e = $(id); return e && e.innerHTML.trim(); });
+      var lleno = ['paradas-val', 'cierres-val', 'avances-val', 'extras-val', 'extraobra-val'].some(function (id) { var e = $(id); return e && e.innerHTML.trim(); });
       if (lleno) { v.textContent = 'Revisa lo que sale debajo: partes con avances, cierres y gente parada.'; clearInterval(t); }
       else if (++n > 30) { v.textContent = '✓ No tienes nada pendiente de aprobar. Debajo tienes los partes de los últimos días para mirarlos.'; clearInterval(t); }
     }, 200);
     return;
   }
+  if (d.usuario.rol === 'ADMIN' && $('sinpartida-val')) { $('sinpartida-val').insertAdjacentHTML('beforebegin', '<div id="extraobra-val"></div>'); pintaExtrasObra($('extraobra-val')); }   // 0.9.74
   if (d.usuario.rol === 'PRODUCCION' || d.usuario.rol === 'ADMIN') { paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val')); comprasSinPartida($('sinpartida-val')); }
   $('c-obra').addEventListener('change', function () {
     var caja = $('c-part-caja'), sel = $('c-part'); caja.classList.add('oculto'); sel.innerHTML = '';
@@ -3226,7 +3262,8 @@ function pPanel(c) {
           '<td class="num ' + (s.saldo < 0 ? 'txt-rojo' : '') + '"><strong>' + eur0(s.saldo) + '</strong></td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="muted">Parte del saldo de los bancos de hoy. Suma los cobros pendientes y resta los pagos pendientes de cada semana. Lo vencido cuenta en la primera semana.</p></div>';
-    c.innerHTML = html;
+    c.innerHTML = html + '<div id="extraobra-panel"></div>';
+    pintaExtrasObra($('extraobra-panel'));   // 0.9.74: trabajos extra (para cobrar al cliente)
     var abrirInforme = function () {
       var cuerpo = $('informe-cuerpo');
       cuerpo.innerHTML = '<p class="muted"><span class="girando oscuro"></span> Preparando el informe…</p>';

@@ -191,3 +191,21 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(gas.llamar(op, 'revisarParte', { id: pt.id, ok: true }).codigo, 'SIN_PERMISO');
   ok('el Edson valida el parte o dice qué no cuadra (nota obligatoria); contador en Inicio; el operario no puede');
 }
+
+// 0.9.74: trabajos extra
+{
+  estado.email = '';
+  let r3 = gas.llamar(op, 'guardarParte', { dr, fecha: hoy, trabajo: 'Remates varios', fotos: [], extra: 'El cliente pidió mover un enchufe' });
+  assert.ok(r3.ok && r3.datos.extra, JSON.stringify(r3));
+  estado.email = F;
+  const ex = gas.llamar({}, 'extras', {}).datos.extras.find((x) => /mover un enchufe/.test(x.descripcion));
+  assert.ok(ex && ex.estado === 'Pendiente');
+  assert.strictEqual(gas.llamar(op, 'decidirExtraObra', { id: ex.id, estado: 'No se cobra' }).codigo, 'SIN_PERMISO');
+  assert.ok(gas.llamar({}, 'decidirExtraObra', { id: ex.id, estado: 'Cobrar al cliente', nota: '1 h' }).ok);
+  let pn2 = gas.llamar({}, 'panel', { fresco: true }).datos;
+  assert.ok(pn2.accion.some((a) => /trabajo extra para cobrar/.test(a.texto)));
+  assert.ok(gas.llamar({}, 'decidirExtraObra', { id: ex.id, estado: 'Ya está con el cliente' }).ok);
+  pn2 = gas.llamar({}, 'panel', { fresco: true }).datos;
+  assert.ok(!pn2.accion.some((a) => /trabajo extra para cobrar/.test(a.texto)));
+  ok('trabajo extra: lo apunta el operario, el Edson decide si se cobra y a Fernando le sale hasta que lo pasa al cliente');
+}
