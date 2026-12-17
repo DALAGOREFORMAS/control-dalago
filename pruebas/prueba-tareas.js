@@ -348,3 +348,4 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(r2['02.01'], 250.51);
   ok('material propuesto desde la hoja de costes (también con los números juntos)');
 }
+

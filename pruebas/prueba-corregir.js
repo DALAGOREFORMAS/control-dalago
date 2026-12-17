@@ -87,4 +87,17 @@ assert.strictEqual(f.cambios.length, 1); assert.strictEqual(f.cambios[0].ref, i2
 estado.email = F;
 assert.ok(gas.llamar({}, 'panel', {}).datos.accion.some((a) => /La Isa ha cambiado 1/.test(a.texto)));
 ok('la Isa anula un impuesto con motivo y a Fernando le sale para aprobar, con el motivo');
+estado.email = F;
+r = gas.llamar({}, 'nuevosCobros', { dr, lineas: [
+  { concepto: '1º pago firma 10 %', importe: 7991.98, fecha: hoy },
+  { concepto: '2º pago 30 %', importe: '23.975,95', fecha: gas.sumarDias_(hoy, 30) },
+  { concepto: '', importe: '', fecha: '' }] });
+assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.datos.n, 2);
+const pend = gas.llamar({}, 'finanzas', {}).datos.pendientes.filter((x) => r.datos.ids.indexOf(x.id) >= 0);
+assert.strictEqual(pend.length, 2); assert.strictEqual(pend.find((x) => /2º/.test(x.concepto)).previsto, 23975.95);
+const antes = gas.leer_('financiero', 'Cobros').length;
+r = gas.llamar({}, 'nuevosCobros', { dr, lineas: [{ concepto: 'Bien', importe: 100, fecha: hoy }, { concepto: 'Sin fecha', importe: 100, fecha: '' }] });
+assert.ok(!r.ok && /Línea 2/.test(r.error ? r.error.mensaje || r.error : JSON.stringify(r)));
+assert.strictEqual(gas.leer_('financiero', 'Cobros').length, antes);
+ok('plan de cobros: varios cobros de una vez; si una línea está mal no se guarda ninguno');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

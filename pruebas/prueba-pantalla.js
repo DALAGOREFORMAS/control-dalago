@@ -186,6 +186,13 @@ async function preparar(pagina, enlace) {
   await pi.waitForSelector('form.cobrar');
   comprobar(/Cobros pendientes/.test(await pi.textContent('#contenido')) && /Pagos/.test(await pi.textContent('#contenido')), 'la Isa ve su pantalla de cobros y pagos');
   await pi.screenshot({ path: path.join(SALIDA, '8-isa-cobros.png'), fullPage: true });
+  await pi.click('#b-plan-cobros');
+  await pi.waitForSelector('#pc-lineas .pc-fila');
+  await pi.fill('#f-nuevo-cobro input[name=total]', '10.000');
+  await pi.fill('#pc-lineas .pc-fila:nth-child(1) .pc-pc', '30');
+  comprobar((await pi.inputValue('#pc-lineas .pc-fila:nth-child(1) .pc-imp')) === '3000,00', 'plan de cobros: el 30 % de 10.000 calcula 3.000');
+  await pi.click('#pc-mas');
+  comprobar((await pi.$$('#pc-lineas .pc-fila')).length === 5, 'plan de cobros: «+ Añadir línea» añade una línea');
   await pi.selectOption('form.cobrar >> nth=0 >> select', { index: 1 });
   await pi.click('form.cobrar >> nth=0 >> button');
   await pi.waitForSelector('text=Cobrado en los últimos 30 días');
