@@ -3284,7 +3284,7 @@ function pPanel(c) {
             '<div>' + esc(f.observacion) + '</div>' +
             (f.partidas.length ? '<div class="muted">Avanzó: ' + esc(f.partidas.join(' · ')) + '</div>' : '') +
             (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') +
-            (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div>';
+            (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' + (f.notaRevision ? ': ' + esc(f.notaRevision) : '') : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div>';
         }).join('') : '<p class="muted">Ningún operario trabajó ese día.</p>') + '</div>';
     }
     // 0.9.51: cierres del día del equipo de oficina y obra
