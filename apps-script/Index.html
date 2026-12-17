@@ -2761,7 +2761,7 @@ function pInicio(c) {
     tiene('parte') ? boton('bi-semana', 'c-negro', '📅', 'Mi semana', 'Dónde trabajas cada día y qué te toca') : '',
     tiene('parte') ? boton('bi-parado', 'c-rojo', '✋', 'Estoy parado', 'Falta material o esperas a otro oficio') : ''
   ];
-  c.innerHTML = '<div class="inicio-hola">Hola, ' + esc(u.nombre) + '</div>' +
+  c.innerHTML = '<div class="inicio-hola">Hola, ' + esc(u.nombre) + '</div>' + (u.rol === 'OPERARIO' ? '<div id="mis-correcciones"></div>' : '') +
     '<div id="bi-fichar-hueco"><button class="bt-inicio c-gris" type="button" disabled><span class="ico">⏱</span><span><span class="tit">Fichar</span><span class="sub">Cargando…</span></span></button></div>' +
     lista.join('') +
     (tiene('personal') ? '<div class="inicio-mas"><button class="btn sec" type="button" id="bi-dias">Mis días, vacaciones y nóminas</button></div>' : '');
@@ -2773,6 +2773,7 @@ function pInicio(c) {
   on('bi-semana', function () { irA('parte', 'mi-agenda'); });
   on('bi-parado', function () { irA('parte', 'b-parado', true); });
   on('bi-dias', function () { abrir('personal'); });
+  if (u.rol === 'OPERARIO') misCorrecciones($('mis-correcciones'));   // 0.9.77
   // El botón de fichar: entrada, pausa/vuelta o salida según el momento
   api('miJornada').then(function (r) {
     var h = r.hoy, hueco = $('bi-fichar-hueco');
@@ -2819,6 +2820,61 @@ function pPronto(c) {
 }
 
 /* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
+/* 0.9.77: correcciones pedidas por el Edson y la respuesta de cada operario */
+function pintaCorrecciones(cont) {
+  if (!cont) return;
+  api('correcciones').then(function (r) {
+    var abiertas = r.correcciones.filter(function (c) { return c.estado !== 'Cerrado'; });
+    if (!abiertas.length) { cont.innerHTML = ''; return; }
+    var etq = { Pendiente: '⏳ Aún no lo ha visto', Entendido: '👀 Visto, sin corregir', Corregido: '✅ Dice que ya está corregido' };
+    var foto = function (u, t) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : ''; };
+    cont.innerHTML = '<div class="tarjeta" style="border-left:4px solid var(--ambar, #E8A317)"><h2>Correcciones pedidas</h2>' + abiertas.map(function (c) {
+      return '<div class="item" data-id="' + esc(c.id) + '"><div class="fila"><strong>' + esc(c.dr + ' · ' + c.nombre) + '</strong><span>' + esc(etq[c.estado] || c.estado) + '</span></div>' +
+        '<div>' + esc(c.nota) + ' <span class="muted">(parte del ' + esc(c.fechaParte) + ')</span></div>' +
+        '<div class="muted">' + [foto(c.fotoEdson, 'Foto del Edson'), foto(c.fotoOperario, 'Foto del operario (corregido)')].filter(String).join(' · ') + (c.respuesta ? ' · «' + esc(c.respuesta) + '»' : '') + '</div>' +
+        (c.estado === 'Corregido' ? '<div style="margin-top:.3rem"><button class="btn peq c-ok" type="button">✓ Está bien, cerrar</button> <button class="btn peq sec c-mal" type="button">Sigue mal</button></div>' : '') + '</div>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('.c-ok'), function (b) {
+      b.onclick = function () { b.disabled = true; api('cerrarCorreccion', { id: b.closest('.item').dataset.id, ok: true }).then(function () { toast('Corrección cerrada'); refrescarInicio(); pintaCorrecciones(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('.c-mal'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'), box = b.parentNode;
+        box.innerHTML = '<textarea rows="2" maxlength="300" placeholder="¿Qué sigue mal?"></textarea><input type="file" accept="image/*"><button class="btn peq" type="button">Devolver al operario</button>';
+        box.querySelector('button').onclick = function () {
+          var bb = this, fi = box.querySelector('input'); bb.disabled = true;
+          (fi.files[0] ? comprimir(fi.files[0]).then(function (u) { return u.split(',')[1]; }) : Promise.resolve(''))
+            .then(function (f) { return api('cerrarCorreccion', { id: it.dataset.id, ok: false, nota: box.querySelector('textarea').value, foto: f || undefined }); })
+            .then(function () { toast('Devuelto al operario'); pintaCorrecciones(cont); }).catch(function (e) { bb.disabled = false; toast(e.mensaje || 'Error'); });
+        };
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
+/* 0.9.77: el operario ve en Inicio lo que el Edson le pide corregir y responde */
+function misCorrecciones(cont) {
+  if (!cont) return;
+  api('misCorrecciones').then(function (r) {
+    cont.innerHTML = r.correcciones.map(function (c) {
+      return '<div class="tarjeta" style="border-left:5px solid var(--ambar, #E8A317)" data-id="' + esc(c.id) + '"><strong>⚠️ El Edson dice sobre tu parte del ' + esc(c.fechaParte) + ' (' + esc(c.dr) + '):</strong>' +
+        '<div style="margin:.3rem 0">' + esc(c.nota) + '</div>' + (c.fotoEdson ? '<a href="' + esc(c.fotoEdson) + '" target="_blank" rel="noopener">Ver foto del Edson</a>' : '') +
+        '<div style="margin-top:.5rem">' + (c.estado === 'Pendiente' ? '<button class="btn peq sec mc-ok" type="button">👀 Entendido</button> ' : '<span class="muted">Visto. </span>') +
+        '<label class="btn peq" style="cursor:pointer">📷 Ya está corregido<input type="file" accept="image/*" class="oculto mc-foto"></label></div></div>';
+    }).join('');
+    Array.prototype.forEach.call(cont.querySelectorAll('.mc-ok'), function (b) {
+      b.onclick = function () { b.disabled = true; api('responderCorreccion', { id: b.closest('.tarjeta').dataset.id, accion: 'Entendido' }).then(function () { toast('Visto'); misCorrecciones(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('.mc-foto'), function (fi) {
+      fi.onchange = function () {
+        if (!fi.files[0]) return; toast('Enviando la foto…');
+        comprimir(fi.files[0]).then(function (u) { return api('responderCorreccion', { id: fi.closest('.tarjeta').dataset.id, accion: 'Corregido', foto: u.split(',')[1] }); })
+          .then(function () { toast('¡Gracias! El Edson lo revisará.'); misCorrecciones(cont); }).catch(function (e) { toast(e.mensaje || 'No se ha podido enviar.'); });
+      };
+    });
+  }).catch(function () { cont.innerHTML = ''; });
+}
+
 /* 0.9.75: valoración del mes de los operarios (Fernando e Isa ven euros; el Edson solo %) */
 function pintaValoracion(cont, mes) {
   if (!cont) return;
@@ -2990,12 +3046,13 @@ function pCompra(c) {
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
-      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
+      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="correcciones-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
   }
   c.innerHTML = html;
   if (soloRevisar) {
     paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val'));
     pintaExtrasObra($('extraobra-val'));   // 0.9.74
+    pintaCorrecciones($('correcciones-val'));   // 0.9.77
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
       var box = $('recientes-val'); if (!box) return;
@@ -3021,12 +3078,15 @@ function pCompra(c) {
               }).join('') + '</div>';
             }).join('') + '</div>' : '') +
           '<textarea rows="2" maxlength="300" style="margin-top:.4rem" placeholder="' + (empezarNoCuadra ? '¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos…' : 'Nota (opcional). Si algo no cuadra, escríbelo aquí.') + '"></textarea>' +
+          (p.operario ? '<label class="campo" style="margin-top:.3rem">📷 Foto de lo que está mal <span class="muted">(opcional; le llega al operario con tu nota)</span></label><input type="file" accept="image/*" class="rev-foto">' : '') +
           '<button class="btn peq" type="button">✓ Validado</button> <button class="btn peq sec" type="button">Guardar: algo no cuadra</button>';
         var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); if (empezarNoCuadra) ta.focus();
         var fallos = function () { return Array.prototype.filter.call(r0.querySelectorAll('.val-it'), function (x) { return !x.checked; }).map(function (x) { return x.value; }); };
         var enviar = function (ok, b) {
           b.disabled = true;
-          api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, fallos: p.operario ? fallos() : undefined })
+          var fi = r0.querySelector('.rev-foto'), archivo = !ok && fi && fi.files[0];
+          (archivo ? comprimir(archivo).then(function (u) { return u.split(',')[1]; }) : Promise.resolve(''))
+          .then(function (foto) { return api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, fallos: p.operario ? fallos() : undefined, foto: foto || undefined }); })
             .then(function () { toast(ok ? 'Parte validado' : 'Apuntado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
         };
         bs[0].onclick = function () { enviar(true, bs[0]); };
@@ -3046,7 +3106,7 @@ function pCompra(c) {
     }).catch(function (e) { var box = $('recientes-val'); if (box) box.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'No se han podido cargar los partes.') + '</p>'; });
     var n = 0, t = setInterval(function () {
       var v = $('rev-vacio'); if (!v) { clearInterval(t); return; }
-      var lleno = ['paradas-val', 'cierres-val', 'avances-val', 'extras-val', 'extraobra-val'].some(function (id) { var e = $(id); return e && e.innerHTML.trim(); });
+      var lleno = ['paradas-val', 'cierres-val', 'avances-val', 'extras-val', 'extraobra-val', 'correcciones-val'].some(function (id) { var e = $(id); return e && e.innerHTML.trim(); });
       if (lleno) { v.textContent = 'Revisa lo que sale debajo: partes con avances, cierres y gente parada.'; clearInterval(t); }
       else if (++n > 30) { v.textContent = '✓ No tienes nada pendiente de aprobar. Debajo tienes los partes de los últimos días para mirarlos.'; clearInterval(t); }
     }, 200);

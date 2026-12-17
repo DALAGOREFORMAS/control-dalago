@@ -241,3 +241,26 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.ok(mv.ok && mv.datos.fila, JSON.stringify(mv).slice(0, 200));
   ok('valoración: fallos del día, falta injustificada a 0, reprocesos con responsable, operario ve lo suyo');
 }
+
+// 0.9.77: correcciones
+{
+  estado.email = F;
+  const pc = gas.leer_('produccion', 'Partes').filter((x) => x.usuario === 'U05' && !gas.siNo_(x.archivado)).slice(-1)[0];
+  assert.ok(gas.llamar({}, 'revisarParte', { id: pc.id, ok: false, nota: 'Rejunte mal hecho en el baño' }).ok);
+  estado.email = '';
+  let mc = gas.llamar(op, 'misCorrecciones', {}).datos.correcciones;
+  assert.ok(mc.length === 1 && /Rejunte/.test(mc[0].nota), JSON.stringify(mc));
+  assert.ok(gas.llamar(op, 'responderCorreccion', { id: mc[0].id, accion: 'Entendido' }).ok);
+  assert.strictEqual(gas.llamar(op, 'responderCorreccion', { id: mc[0].id, accion: 'Corregido' }).codigo, 'DATOS', 'sin foto no');
+  estado.email = F;
+  let cs = gas.llamar({}, 'correcciones', {}).datos.correcciones;
+  assert.ok(cs.some((c) => c.id === mc[0].id && c.estado === 'Entendido'));
+  assert.ok(gas.llamar({}, 'panel', { fresco: true }).datos.accion.some((a) => /corrección del/.test(a.texto)));
+  assert.strictEqual(gas.llamar({}, 'cerrarCorreccion', { id: mc[0].id, ok: false, nota: '' }).codigo, 'DATOS');
+  assert.ok(gas.llamar({}, 'revisarParte', { id: pc.id, ok: true }).ok, 'validar cierra la corrección');
+  cs = gas.llamar({}, 'correcciones', {}).datos.correcciones;
+  assert.ok(cs.find((c) => c.id === mc[0].id).estado === 'Cerrado');
+  estado.email = '';
+  assert.strictEqual(gas.llamar(op, 'misCorrecciones', {}).datos.correcciones.length, 0);
+  ok('correcciones: «algo no cuadra» le llega al operario, responde y se cierra al validar');
+}
