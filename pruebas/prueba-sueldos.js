@@ -81,10 +81,13 @@ let pz = gas.llamar({}, 'sueldos', {}).datos.pendientes.find((x) => x.id === pe)
 assert.strictEqual(pz.adelantado, 300); assert.strictEqual(pz.falta, 700);
 assert.strictEqual(gas.llamar({}, 'guardarSueldo', { id: pe, importe: '200' }).codigo, 'DATOS');
 const nomina = gas.sueldosActivos_().find((x) => x.tipo === 'Nómina' && !x.pagado);
-assert.strictEqual(gas.llamar({}, 'adelantoSueldo', { id: nomina.id, importe: '10' }).codigo, 'DATOS');
+r = gas.llamar({}, 'adelantoSueldo', { id: nomina.id, importe: '100' });
+assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.datos.falta, Math.round((nomina.importe - 100) * 100) / 100);
+assert.ok(/Adelanto de nómina/.test(gas.sueldosActivos_().find((x) => x.id === nomina.id).notas));
+assert.strictEqual(gas.llamar({}, 'adelantoSueldo', { id: nomina.id, importe: String(nomina.importe) }).codigo, 'DATOS');
 r = gas.llamar({}, 'preverSueldos', { meses: 12 });
 assert.ok(r.ok, JSON.stringify(r));
 const pagasPrev = gas.sueldosActivos_().filter((x) => x.tipo === 'Paga extra' && !x.real);
 assert.ok(pagasPrev.length >= 1 && pagasPrev.every((x) => ['06', '12'].includes(x.mes.slice(5, 7)) && x.importe === 1000 && x.adelantado === 0));
-ok('paga extra: adelantos que se suman (sin pasarse) y falta por pagar; la previsión de junio y diciembre es la paga entera');
+ok('paga extra y nómina: adelantos que se suman (sin pasarse) y falta por pagar; la previsión de junio y diciembre es la paga entera');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
