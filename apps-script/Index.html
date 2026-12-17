@@ -1681,7 +1681,7 @@ function avancesPorValidar(cont) {
 }
 
 /** Fernando: PDF del presupuesto firmado y de la lista de ejecución, y las partidas con su peso. */
-function partidasUI(o) {
+function partidasUI(o, leerSolo) {   // 0.9.86: leerSolo = leer las partidas sola al cambiar un PDF
   var box = $('ficha');
   box.classList.remove('oculto');
   box.innerHTML = '<div class="tarjeta" style="background:var(--gris-claro)"><span class="girando oscuro"></span></div>';
@@ -1763,17 +1763,17 @@ function partidasUI(o) {
         if (!inp.files || !inp.files[0]) return;
         b.disabled = true; b.textContent = 'Subiendo…';
         leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: b.dataset.tipo, grupo: b.dataset.grupo, pdf: b64 }); })
-          .then(function () { toast('PDF guardado'); partidasUI(o); })
+          .then(function () { var auto = b.dataset.tipo !== 'costes'; toast(auto ? 'PDF guardado. Leyendo las partidas…' : 'PDF guardado'); partidasUI(o, auto); })
           .catch(function (e) { b.disabled = false; b.textContent = 'Subir PDF'; toast(e.mensaje || 'No se ha podido subir.'); });
       };
     });
     Array.prototype.forEach.call(box.querySelectorAll('.b-quitar-parte'), function (b) {   // 0.9.83
       b.onclick = function () {
         var g = b.dataset.grupo;
-        if (!confirm('¿Quitar la parte «' + g + '»? Sus PDF no se borran: quedan archivados. Después pulsa «Volver a leer las partidas de los PDF» y guárdalas.')) return;
+        if (!confirm('¿Quitar la parte «' + g + '»? Sus PDF no se borran: quedan archivados. Después la app vuelve a leer las partidas: revísalas y guárdalas.')) return;
         if (estado.partesNuevas && estado.partesNuevas[o.dr]) estado.partesNuevas[o.dr] = estado.partesNuevas[o.dr].filter(function (x) { return x !== g; });
         b.disabled = true;
-        api('quitarPartePresupuesto', { dr: o.dr, grupo: g }).then(function () { toast('Parte «' + g + '» quitada. Ahora vuelve a leer y guarda las partidas.'); partidasUI(o); })
+        api('quitarPartePresupuesto', { dr: o.dr, grupo: g }).then(function () { toast('Parte «' + g + '» quitada. Leyendo las partidas…'); partidasUI(o, true); })
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido quitar.'); });
       };
     });
@@ -1791,6 +1791,7 @@ function partidasUI(o) {
     };
     $('b-leer-part').onclick = function () { leer(this, { dr: o.dr }); };
     $('b-leer-texto').onclick = function () { leer(this, { dr: o.dr, textoFirmado: $('t-firm').value, textoEjecucion: $('t-ejec').value }); };
+    if (leerSolo) { var bl = $('b-leer-part'); bl.scrollIntoView({ behavior: 'smooth', block: 'center' }); leer(bl, { dr: o.dr }); }
   }).catch(function (e) { errorEn(box, e); });
 }
 
