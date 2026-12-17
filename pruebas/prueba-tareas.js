@@ -329,3 +329,11 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.ok(/MEDIOS/.test(r.partidas[0].fase));
   ok('partidas: «Pa», bonificación restada, opcionales fuera y lista con «■»');
 }
+
+// 0.9.87: importes juntos al final del bloque (como los deja la conversión de Google)
+{
+  const T = '01.01 Protección\nTexto\n01.02 Seguridad\nTexto\nPa 1 424,28 424,28 Pa 1 599,14 599,14\nSubtotal capítulo 01 — X 1.023,42\n02.01 Retirada\n02.02 Otra\nm² 54,60 7,43 405,68 m² 10,60 17,53 185,82\n';
+  const P = gas.partidasDePresupuesto_(T);
+  assert.deepStrictEqual(P.map((p) => p.importe), [424.28, 599.14, 405.68, 185.82]);
+  ok('importes juntos al final del bloque se reparten en orden');
+}
