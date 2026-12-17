@@ -686,16 +686,18 @@ function pCobros(c) {
         (x.vencido ? '<span class="etiqueta" style="background:#FDECEC;color:var(--rojo)">Vencido ' + esc(x.vence) + '</span>' : '<span class="etiqueta ' + (x.en7 ? 'pend' : '') + '">Vence ' + esc(x.vence) + '</span>') + '</div>' +
         '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
         (x.impuesto ? '<p class="muted">Se marca como pagado en la tarjeta «Impuestos», más abajo.</p>' :
-         x.sueldo ? '<p class="muted">Se marca como pagada en la tarjeta «Nóminas y pagas extra», más abajo. <button class="btn peq sec b-ir-sue" type="button">↓ Ir a Nóminas y pagas extra</button></p>' :   // 0.9.90
+         x.sueldo ? '<p class="muted">Se marca como pagada en la tarjeta «Nóminas y pagas extra», más abajo.</p>' :
          x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
         '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
         botonesCorregir('pago', soyAdmin)) + '</div>';
     };
-    var grupos = ['Proveedores y materiales', 'Nóminas y pagas extra', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'];
+    // 0.9.90: las nóminas y pagas extra solo salen en su tarjeta, donde se pagan, corrigen o anulan (siguen contando en la caja y el panel)
+    var grupos = ['Proveedores y materiales', 'Deudas y pagos fijos', 'Impuestos y Seguridad Social'];
+    var pagosVer = f.pagos.filter(function (x) { return !x.sueldo; });
     html += '<div class="tarjeta"><div class="fila"><h2>Pagos</h2><button class="btn peq sec" id="b-nuevo-pago">+ Factura a pagar</button></div>' +
       '<div id="f-nuevo-pago" class="oculto"></div>' +
-      (f.pagos.length ? grupos.map(function (g) {
-        var l = f.pagos.filter(function (x) { return (x.grupo || 'Proveedores y materiales') === g; });
+      (pagosVer.length ? grupos.map(function (g) {
+        var l = pagosVer.filter(function (x) { return (x.grupo || 'Proveedores y materiales') === g; });
         if (!l.length) return '';
         var tot = l.reduce(function (s2, x) { return s2 + x.importe; }, 0);
         return '<h3 style="margin:1rem 0 .3rem">' + esc(g) + ' <span class="muted" style="font-weight:400">· ' + l.length + ' · ' + eur(tot) + '</span></h3>' + l.map(pintaPago).join('');
@@ -711,7 +713,7 @@ function pCobros(c) {
     if (!soyAdmin) html += '<div id="valoracion-isa"></div>';   // 0.9.75
     html += '<div class="tarjeta" id="t-sueldos"><div class="fila"><h2>Nóminas y pagas extra</h2><span><button class="btn peq sec" id="b-sue-nuevo" type="button">+ Nómina o paga extra</button> ' +
       '<button class="btn peq sec" id="b-sue-rep" type="button">Prever los próximos 6 meses</button></span></div>' +
-      '<p class="muted">Lo que hay que pagar a cada persona. Apunta una vez la nómina de cada uno y pulsa «Prever los próximos 6 meses»: la app la repite mes a mes como <strong>previsión</strong> (sale en la caja). Cuando llegue el PDF de AMS, pulsa «✎ Poner importe real» en cada una. Neto = lo que se le paga; coste para la empresa = bruto + Seguridad Social de la empresa (opcional).</p>' +
+      '<p class="muted"><strong>Las nóminas y pagas extra se pagan, corrigen y anulan aquí</strong> (no salen en «Pagos», pero sí cuentan en la caja). Lo que hay que pagar a cada persona. Apunta una vez la nómina de cada uno y pulsa «Prever los próximos 6 meses»: la app la repite mes a mes como <strong>previsión</strong> (sale en la caja). Cuando llegue el PDF de AMS, pulsa «✎ Poner importe real» en cada una. Neto = lo que se le paga; coste para la empresa = bruto + Seguridad Social de la empresa (opcional).</p>' +
       '<div id="f-sue" class="oculto"></div><div id="lista-sue"><span class="girando oscuro"></span></div></div>';
 
     // Deudas y pagos fijos
@@ -935,7 +937,6 @@ function pCobros(c) {
         toast(x.creadas + ' previsión(es) creadas' + (x.yaEstaban ? ' · ' + x.yaEstaban + ' ya estaban' : '')); cargarSue();
       }).catch(function (e) { toast(e.mensaje || 'Error'); });
     };
-    Array.prototype.forEach.call(c.querySelectorAll('.b-ir-sue'), function (b) { b.onclick = function () { $('t-sueldos').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });   // 0.9.90
     cargarSue();
     function formFijo(x, dondeItem) {
       x = x || { tipo: 'Deuda', cadaMeses: 1 };
