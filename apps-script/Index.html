@@ -1737,6 +1737,7 @@ function partidasUI(o, leerSolo) {   // 0.9.86: leerSolo = leer las partidas sol
           }).join('');
         }).join('') + '<tr><td></td><td><strong>Total sin IVA</strong></td><td></td><td class="num"><strong>' + eur(r.total) + '</strong></td>' +
           '<td class="num">' + eur(r.partidas.reduce(function (t, p) { return t + (p.material || 0); }, 0)) + '</td><td class="num">' + eur(r.partidas.reduce(function (t, p) { return t + Math.max(0, p.importe - (p.material || 0)); }, 0)) + '</td><td class="num">100 %</td><td></td><td></td></tr></tbody></table></div>' +
+        '<p><button class="btn peq sec" type="button" id="b-prop-mat">📄 Proponer el material desde la hoja de costes</button></p>' +
         '<p><button class="btn peq" type="button" id="b-guardar-mat">Guardar material</button> <span class="muted">Pon cuánto material lleva cada partida (sin IVA). La agenda del Edson solo cuenta la mano de obra para saber si el día se paga.</span></p>' +
         (r.comprasSinPartida && r.comprasSinPartida.compras ? '<p class="muted">Compras de esta obra sin partida: ' + r.comprasSinPartida.compras + ' (' + eur(r.comprasSinPartida.importe) + '). Asígnalas en "Nueva compra".</p>' : '') +
         '<p class="muted">En rojo: partidas con más compras que su importe de venta. La lista de calidad de cada oficio se cambia en la hoja Producción, pestaña "Checklist".</p>';
@@ -1748,6 +1749,20 @@ function partidasUI(o, leerSolo) {   // 0.9.86: leerSolo = leer las partidas sol
       Array.prototype.forEach.call(box.querySelectorAll('.in-mat'), function (i) {
         i.oninput = function () { var v = Number(String(i.value).replace(/\./g, '').replace(',', '.')) || 0; i.closest('tr').querySelector('.mo').textContent = eur(Math.max(0, Number(i.dataset.importe) - v)); };
       });
+      $('b-prop-mat').onclick = function () {   // 0.9.88: rellena las casillas vacías; no guarda hasta «Guardar material»
+        var b = this; b.disabled = true; b.textContent = 'Leyendo la hoja de costes…';
+        api('proponerMaterial', { dr: o.dr }).then(function (x) {
+          var n = 0;
+          Array.prototype.forEach.call(box.querySelectorAll('.in-mat'), function (i) {
+            var v = x.propuesta[i.dataset.codigo];
+            if (v === undefined || (i.value && Number(String(i.value).replace(/\./g, '').replace(',', '.')) > 0)) return;
+            i.value = String(Math.min(v, Number(i.dataset.importe) || v)).replace('.', ','); i.oninput(); i.style.background = '#fff7e0'; n++;
+          });
+          b.disabled = false; b.textContent = '📄 Proponer el material desde la hoja de costes';
+          toast(n ? n + ' partidas rellenadas (en amarillo). Revisa y pulsa «Guardar material».' : 'No he encontrado importes nuevos en la hoja de costes.');
+          if (n) alert('He puesto en amarillo el «Máximo a pagar» de la hoja de costes. Ojo: en las partidas que hacen tus operarios, ese máximo incluye también la mano de obra: déjale solo el material. Nada se guarda hasta que pulses «Guardar material».');
+        }).catch(function (e) { b.disabled = false; b.textContent = '📄 Proponer el material desde la hoja de costes'; toast(e.mensaje || 'No se ha podido leer.'); });
+      };
       $('b-guardar-mat').onclick = function () {
         var b = this; b.disabled = true;
         var lista = Array.prototype.map.call(box.querySelectorAll('.in-mat'), function (i) { return { codigo: i.dataset.codigo, material: String(i.value || '0').replace(/\./g, '').replace(',', '.') }; });

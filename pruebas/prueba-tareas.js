@@ -337,3 +337,14 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(JSON.stringify(P.map((p) => p.importe)), '[424.28,599.14,405.68,185.82]');
   ok('importes juntos al final del bloque se reparten en orden');
 }
+
+// 0.9.88: material propuesto desde la hoja de costes (máximo a pagar)
+{
+  const C = '01.01 Protección de zonas 424,28 403,07 261,99\n02.01 Retirada de parquet 405,68 385,40 250,51\n';
+  const r = gas.materialDeCostes_(C);
+  assert.strictEqual(r['01.01'], 261.99); assert.strictEqual(r['02.01'], 250.51);
+  const J = '01.01 Protección de zonas\n02.01 Retirada de parquet\n424,28 403,07 261,99 405,68 385,40 250,51\n';
+  const r2 = gas.materialDeCostes_(J);
+  assert.strictEqual(r2['02.01'], 250.51);
+  ok('material propuesto desde la hoja de costes (también con los números juntos)');
+}
