@@ -699,6 +699,7 @@ function pCobros(c) {
       '<div id="f-imp" class="oculto"></div><div id="lista-imp"><span class="girando oscuro"></span></div></div>';
 
     // 0.9.48: Nóminas y pagas extra
+    if (!soyAdmin) html += '<div id="valoracion-isa"></div>';   // 0.9.75
     html += '<div class="tarjeta" id="t-sueldos"><div class="fila"><h2>Nóminas y pagas extra</h2><span><button class="btn peq sec" id="b-sue-nuevo" type="button">+ Nómina o paga extra</button> ' +
       '<button class="btn peq sec" id="b-sue-rep" type="button">Prever los próximos 6 meses</button></span></div>' +
       '<p class="muted">Lo que hay que pagar a cada persona. Apunta una vez la nómina de cada uno y pulsa «Prever los próximos 6 meses»: la app la repite mes a mes como <strong>previsión</strong> (sale en la caja). Cuando llegue el PDF de AMS, pulsa «✎ Poner importe real» en cada una. Neto = lo que se le paga; coste para la empresa = bruto + Seguridad Social de la empresa (opcional).</p>' +
@@ -730,6 +731,7 @@ function pCobros(c) {
       '<p class="muted">Pulsa "Aprobar cambio" y vuelve al color normal. También lo ves en ámbar en su sitio, más abajo.</p><div id="cambios-sueltos"></div></div>' + html;
     c.innerHTML = (soyAdmin ? '' : '<div id="mis-acciones"></div>') + html;
     if (!soyAdmin) pintaMisAcciones($('mis-acciones'));   // 0.9.69
+    if (!soyAdmin && $('valoracion-isa')) pintaValoracion($('valoracion-isa'));
     marcarCambios(c, f.cambios, soyAdmin);
 
     Array.prototype.forEach.call(c.querySelectorAll('.b-fact'), function (b) {
@@ -2022,7 +2024,9 @@ function formObraRapida(box, alCrear) {
       '<div><label class="campo">Barrio o pueblo</label><input name="barrio" maxlength="60"></div></div>' +
       '<label class="campo">Dirección</label><input name="direccion" maxlength="160"></div>' +
     '<div id="or-rep" class="oculto"><label class="campo">¿Qué obra hay que repasar?</label><select name="original"><option value="">Cargando…</option></select>' +
-      '<p class="muted">El reproceso no se factura: sus horas y compras se apuntan aparte para saber cuánto cuesta repetir trabajos.</p></div>' +
+      '<p class="muted">El reproceso no se factura: sus horas y compras se apuntan aparte para saber cuánto cuesta repetir trabajos.</p>' +
+      '<label class="campo">¿Quién lo provocó? <span class="muted">(opcional; su coste se descuenta de sus 100 € de reprocesos)</span></label><div id="or-resp" class="muted">Cargando…</div>' +
+      '<label class="opcion"><input type="checkbox" name="confirmo"> Confirmo que el fallo fue suyo (lo he visto con las fotos)</label></div>' +
     '<label class="campo">¿Qué hay que hacer?</label><input name="que" maxlength="160" placeholder="Ej.: fuga de agua bajo el fregadero">' +
     '<div style="margin-top:.7rem"><button class="btn" type="submit">Crear obra</button> <button class="btn sec" type="button" id="or-cancel">Cancelar</button></div></form>';
   var f = box.querySelector('form'), cargado = false;
@@ -2033,13 +2037,16 @@ function formObraRapida(box, alCrear) {
       $('or-urg').classList.toggle('oculto', rep); $('or-rep').classList.toggle('oculto', !rep);
       if (rep && !cargado) { cargado = true; api('obrasTodas').then(function (r) {
         f.original.innerHTML = '<option value="">— Elige la obra —</option>' + r.obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('');
+        $('or-resp').innerHTML = (r.operarios || []).map(function (o) { return '<label class="opcion" style="display:inline-flex;margin-right:.4rem"><input type="checkbox" class="or-r" value="' + esc(o.id) + '"> ' + esc(o.nombre) + '</label>'; }).join('');
       }).catch(function () { f.original.innerHTML = '<option value="">No se han podido cargar</option>'; }); }
     };
   });
   f.onsubmit = function (ev) {
     ev.preventDefault(); var b = f.querySelector('button[type=submit]');
     if (b.disabled) return; b.disabled = true;
-    api('obraRapida', { clase: f.clase.value, cliente: f.cliente.value, telefono: f.telefono.value, barrio: f.barrio.value, direccion: f.direccion.value, original: f.original.value, que: f.que.value })
+    var resp = Array.prototype.filter.call(f.querySelectorAll('.or-r'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+    if (f.clase.value === 'Reproceso' && resp.length && !f.confirmo.checked) { b.disabled = false; return toast('Marca «Confirmo que el fallo fue suyo» o quita a la persona.'); }
+    api('obraRapida', { responsables: f.clase.value === 'Reproceso' ? resp : [], clase: f.clase.value, cliente: f.cliente.value, telefono: f.telefono.value, barrio: f.barrio.value, direccion: f.direccion.value, original: f.original.value, que: f.que.value })
       .then(function (r) { toast('Obra ' + r.dr + ' creada. Ya puedes asignarla en la agenda.'); box.innerHTML = ''; if (alCrear) alCrear(); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido crear.'); });
   };
@@ -2142,6 +2149,19 @@ function formPedirDias(box, tipos, hoy, despues) {
 
 function pPersonal(c) {
   var d = estado.inicio;
+  // 0.9.75: el operario ve su valoración del mes
+  if (d.usuario.rol === 'OPERARIO') setTimeout(function () {
+    api('miValoracion').then(function (v) {
+      var f = v.fila; if (!f) return;
+      c.insertAdjacentHTML('afterbegin', '<div class="tarjeta"><h2>Mi valoración de este mes</h2>' +
+        '<table><tbody><tr><td>Ficha (uniforme, EPIs, plazos, cliente…) <span class="muted">' + (f.pct === null ? 'aún sin partes validados' : f.pct + ' % cumplido') + '</span></td><td class="num">' + (f.ficha === null ? '—' : eur(f.ficha)) + ' / ' + eur0(v.maxFicha) + '</td></tr>' +
+        '<tr><td>Reprocesos' + (f.reprocesos.length ? ' <span class="muted">(' + esc(f.reprocesos.map(function (x) { return x.dr + ' · ' + x.que; }).join('; ')) + ')</span>' : ' <span class="muted">(ninguno)</span>') + '</td><td class="num">' + eur(f.quedaReprocesos) + ' / ' + eur0(v.maxReprocesos) + '</td></tr>' +
+        '<tr><td><strong>Total por ahora</strong></td><td class="num"><strong>' + eur(f.total) + '</strong></td></tr></tbody></table>' +
+        (f.detalle.length ? '<p class="muted">A mejorar: ' + esc(f.detalle.join(', ')) + '</p>' : '') +
+        (f.retrasos.length ? '<p class="muted">Retrasos: ' + esc(f.retrasos.join(', ')) + '</p>' : '') +
+        (f.faltas.length ? '<p class="txt-rojo">Falta injustificada: ' + esc(f.faltas.map(function (x) { return x.fecha; }).join(', ')) + '</p>' : '') + '</div>');
+    }).catch(function () {});
+  }, 600);
   api('misDias').then(function (r) {
     var s = r.saldo;
     var html = '<div class="tarjeta"><h2>Mis vacaciones ' + s.anio + '</h2>' +
@@ -2799,6 +2819,51 @@ function pPronto(c) {
 }
 
 /* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
+/* 0.9.75: valoración del mes de los operarios (Fernando e Isa ven euros; el Edson solo %) */
+function pintaValoracion(cont, mes) {
+  if (!cont) return;
+  api('valoracionMes', mes ? { mes: mes } : {}).then(function (r) {
+    var ant = (function () { var t = r.mes.split('-'), y = +t[0], m = +t[1] - 1; if (!m) { y--; m = 12; } return y + '-' + ('0' + m).slice(-2); })();
+    var sig = (function () { var t = r.mes.split('-'), y = +t[0], m = +t[1] + 1; if (m > 12) { y++; m = 1; } return y + '-' + ('0' + m).slice(-2); })();
+    var nom = {}; r.operarios.forEach(function (o) { nom[o.id] = o.nombre; });
+    cont.innerHTML = '<div class="tarjeta"><div class="fila"><h2>Valoración de los operarios · ' + esc(r.mes.split('-').reverse().join('/')) + '</h2><span style="white-space:nowrap">' +
+      '<button class="btn peq sec" type="button" data-mes="' + ant + '">◀</button> <button class="btn peq sec" type="button" data-mes="' + sig + '">▶</button></span></div>' +
+      '<p class="muted">' + (r.verEuros ? 'Hasta ' + eur0(r.maxFicha) + ' por la ficha (proporcional a lo cumplido; puntualidad del fichaje; una falta injustificada la deja en 0) + ' + eur0(r.maxReprocesos) + ' para reprocesos (se descuenta lo que cuestan los que provoca).' : 'Lo que el Edson marca cada día al validar los partes, los retrasos del fichaje y los reprocesos.') + '</p>' +
+      '<table><thead><tr><th>Operario</th><th class="num">Días</th><th class="num">Cumplido</th><th>Retrasos / faltas</th>' + (r.verEuros ? '<th class="num">Ficha</th><th class="num">Reprocesos</th><th class="num">Total</th>' : '') + '</tr></thead><tbody>' +
+      r.filas.map(function (f) {
+        return '<tr><td><strong>' + esc(f.nombre) + '</strong>' + (f.detalle.length ? '<div class="muted">Falló: ' + esc(f.detalle.join(', ')) + '</div>' : '') +
+          (f.reprocesos.length ? '<div class="muted">Reprocesos: ' + f.reprocesos.map(function (x) { return esc(x.dr + ' · ' + x.que) + (r.verEuros ? ' (' + eur(x.coste) + ')' : ''); }).join('; ') + '</div>' : '') + '</td>' +
+          '<td class="num">' + f.dias + '</td><td class="num">' + (f.pct === null ? '<span class="muted">sin validar</span>' : f.pct + ' %') + '</td>' +
+          '<td>' + (f.retrasos.length ? f.retrasos.length + ' retraso(s) <span class="muted">(' + esc(f.retrasos.join(', ')) + ')</span>' : '—') +
+            f.faltas.map(function (x) { return '<div class="txt-rojo">Falta injustificada ' + esc(x.fecha) + ' <button class="btn peq sec v-quitar" type="button" data-id="' + esc(x.id) + '">Quitar</button></div>'; }).join('') + '</td>' +
+          (r.verEuros ? '<td class="num">' + (f.ficha === null ? '—' : eur(f.ficha)) + '</td><td class="num">' + eur(f.quedaReprocesos) + (f.descuento ? '<div class="muted">−' + eur(f.descuento) + '</div>' : '') + '</td><td class="num"><strong>' + eur(f.total) + '</strong></td>' : '') + '</tr>';
+      }).join('') + '</tbody></table>' +
+      (r.reprocesosMes.length ? '<h3 style="margin:.8rem 0 .2rem">Reprocesos del mes · ¿quién lo provocó?</h3>' + r.reprocesosMes.map(function (x) {
+        return '<div class="item" data-dr="' + esc(x.dr) + '"><strong>' + esc(x.dr) + '</strong> · ' + esc(x.que) + ' → ' + (x.responsables.length ? esc(x.responsables.map(function (id) { return nom[id] || id; }).join(', ')) : '<span class="muted">sin responsable</span>') +
+          (estado.inicio.usuario.rol !== 'FINANCIERO' ? ' <button class="btn peq sec v-resp" type="button">✎ Cambiar</button>' : '') + '</div>';
+      }).join('') : '') +
+      '<details style="margin-top:.6rem"><summary class="muted">+ Apuntar una falta injustificada</summary><form class="v-falta" style="margin-top:.4rem"><div class="dos"><div><select name="usuario">' + r.operarios.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></div>' +
+        '<div><input type="date" name="fecha" max="' + esc(estado.inicio.hoy) + '" value="' + esc(estado.inicio.hoy) + '"></div></div><input name="nota" maxlength="200" placeholder="Motivo (obligatorio)"> <button class="btn peq" type="submit">Apuntar falta</button></form></details></div>';
+    Array.prototype.forEach.call(cont.querySelectorAll('button[data-mes]'), function (b) { b.onclick = function () { pintaValoracion(cont, b.dataset.mes); }; });
+    Array.prototype.forEach.call(cont.querySelectorAll('.v-quitar'), function (b) {
+      b.onclick = function () { if (!confirm('¿Quitar esta falta (apuntada por error)? Queda archivada.')) return; api('quitarValoracion', { id: b.dataset.id }).then(function () { toast('Quitada'); pintaValoracion(cont, r.mes); }).catch(function (e) { toast(e.mensaje || 'Error'); }); };
+    });
+    var fF = cont.querySelector('.v-falta');
+    fF.onsubmit = function (ev) { ev.preventDefault(); api('faltaInjustificada', { usuario: fF.usuario.value, fecha: fF.fecha.value, nota: fF.nota.value }).then(function () { toast('Falta apuntada'); pintaValoracion(cont, r.mes); }).catch(function (e) { toast(e.mensaje || 'Error'); }); };
+    Array.prototype.forEach.call(cont.querySelectorAll('.v-resp'), function (b) {
+      b.onclick = function () {
+        var it = b.closest('.item'), x = r.reprocesosMes.filter(function (y) { return y.dr === it.dataset.dr; })[0];
+        it.innerHTML = '<strong>' + esc(x.dr) + '</strong> · ' + esc(x.que) + '<div>' + r.operarios.map(function (o) { return '<label class="opcion" style="display:inline-flex;margin-right:.4rem"><input type="checkbox" value="' + esc(o.id) + '"' + (x.responsables.indexOf(o.id) >= 0 ? ' checked' : '') + '> ' + esc(o.nombre) + '</label>'; }).join('') + '</div>' +
+          '<label class="opcion"><input type="checkbox" class="v-conf"> Confirmo que el fallo fue suyo (lo he visto con las fotos)</label><button class="btn peq" type="button">Guardar</button>';
+        it.querySelector('button').onclick = function () {
+          var ids = Array.prototype.filter.call(it.querySelectorAll('input[type=checkbox]:not(.v-conf)'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+          api('responsablesReproceso', { dr: x.dr, responsables: ids, confirmado: it.querySelector('.v-conf').checked }).then(function () { toast('Guardado'); pintaValoracion(cont, r.mes); }).catch(function (e) { toast(e.mensaje || 'Error'); });
+        };
+      };
+    });
+  }).catch(function (e) { cont.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'No se ha podido cargar la valoración.') + '</p>'; });
+}
+
 /* 0.9.74: trabajos extra que apuntan los operarios; el Edson decide si se cobran al cliente */
 function pintaExtrasObra(cont) {
   if (!cont) return;
@@ -2925,7 +2990,7 @@ function pCompra(c) {
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
-      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div>';
+      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
   }
   c.innerHTML = html;
   if (soloRevisar) {
@@ -2944,19 +3009,40 @@ function pCompra(c) {
             : '<button class="btn peq b-rev-ok" type="button">✓ Validado</button> <button class="btn peq sec b-rev-no" type="button">Algo no cuadra</button>') + '</div></div>';
       }).join('') : '<p class="muted">No hay partes en los últimos días.</p>') + '</div>';
       var recargar = function () { refrescarInicio(); abrir('revisarPartes'); };
+      // 0.9.75: en los partes de operarios, al validar sale la ficha de valoración (todo marcado; se desmarca lo que ha fallado)
+      var porId = {}; r.partes.forEach(function (p) { porId[p.id] = p; });
+      var abrirRevision = function (r0, empezarNoCuadra) {
+        var p = porId[r0.dataset.id] || {}, grupos = {};
+        (r.items || []).forEach(function (it) { (grupos[it.grupo] = grupos[it.grupo] || []).push(it); });
+        r0.innerHTML = (p.operario ? '<div class="val-ficha"><strong>Valoración del día</strong> <span class="muted">(desmarca lo que ha fallado)</span>' +
+            Object.keys(grupos).map(function (g) {
+              return '<div style="margin-top:.3rem"><span class="muted">' + esc(g) + ':</span> ' + grupos[g].map(function (it) {
+                return '<label class="opcion" style="display:inline-flex;margin:.1rem .3rem .1rem 0"><input type="checkbox" class="val-it" value="' + esc(it.codigo) + '"' + ((p.fallos || []).indexOf(it.codigo) >= 0 ? '' : ' checked') + '> ' + esc(it.texto) + '</label>';
+              }).join('') + '</div>';
+            }).join('') + '</div>' : '') +
+          '<textarea rows="2" maxlength="300" style="margin-top:.4rem" placeholder="' + (empezarNoCuadra ? '¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos…' : 'Nota (opcional). Si algo no cuadra, escríbelo aquí.') + '"></textarea>' +
+          '<button class="btn peq" type="button">✓ Validado</button> <button class="btn peq sec" type="button">Guardar: algo no cuadra</button>';
+        var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); if (empezarNoCuadra) ta.focus();
+        var fallos = function () { return Array.prototype.filter.call(r0.querySelectorAll('.val-it'), function (x) { return !x.checked; }).map(function (x) { return x.value; }); };
+        var enviar = function (ok, b) {
+          b.disabled = true;
+          api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, fallos: p.operario ? fallos() : undefined })
+            .then(function () { toast(ok ? 'Parte validado' : 'Apuntado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+        };
+        bs[0].onclick = function () { enviar(true, bs[0]); };
+        bs[1].onclick = function () { enviar(false, bs[1]); };
+      };
       Array.prototype.forEach.call(box.querySelectorAll('.b-rev-ok'), function (b) {
-        b.onclick = function () { b.disabled = true; api('revisarParte', { id: b.closest('.rev-parte').dataset.id, ok: true }).then(function () { toast('Parte validado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
-      });
-      Array.prototype.forEach.call(box.querySelectorAll('.b-rev-no, .b-rev-cambiar'), function (b) {
         b.onclick = function () {
           var r0 = b.closest('.rev-parte');
-          r0.innerHTML = '<textarea rows="2" maxlength="300" placeholder="¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos, no se ve el trabajo…"></textarea>' +
-            '<button class="btn peq" type="button">Guardar: algo no cuadra</button> <button class="btn peq sec" type="button">✓ Validado</button>';
-          var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); ta.focus();
-          bs[0].onclick = function () { bs[0].disabled = true; api('revisarParte', { id: r0.dataset.id, ok: false, nota: ta.value }).then(function () { toast('Apuntado'); recargar(); }).catch(function (e) { bs[0].disabled = false; toast(e.mensaje || 'Error'); }); };
-          bs[1].onclick = function () { bs[1].disabled = true; api('revisarParte', { id: r0.dataset.id, ok: true }).then(function () { toast('Parte validado'); recargar(); }).catch(function (e) { bs[1].disabled = false; toast(e.mensaje || 'Error'); }); };
+          if ((porId[r0.dataset.id] || {}).operario) return abrirRevision(r0, false);
+          b.disabled = true; api('revisarParte', { id: r0.dataset.id, ok: true }).then(function () { toast('Parte validado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
         };
       });
+      Array.prototype.forEach.call(box.querySelectorAll('.b-rev-no, .b-rev-cambiar'), function (b) {
+        b.onclick = function () { abrirRevision(b.closest('.rev-parte'), b.classList.contains('b-rev-no')); };
+      });
+      if ($('valoracion-edson')) pintaValoracion($('valoracion-edson'));
     }).catch(function (e) { var box = $('recientes-val'); if (box) box.innerHTML = '<p class="txt-rojo">' + esc(e.mensaje || 'No se han podido cargar los partes.') + '</p>'; });
     var n = 0, t = setInterval(function () {
       var v = $('rev-vacio'); if (!v) { clearInterval(t); return; }
@@ -3262,8 +3348,8 @@ function pPanel(c) {
           '<td class="num ' + (s.saldo < 0 ? 'txt-rojo' : '') + '"><strong>' + eur0(s.saldo) + '</strong></td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<p class="muted">Parte del saldo de los bancos de hoy. Suma los cobros pendientes y resta los pagos pendientes de cada semana. Lo vencido cuenta en la primera semana.</p></div>';
-    c.innerHTML = html + '<div id="extraobra-panel"></div>';
-    pintaExtrasObra($('extraobra-panel'));   // 0.9.74: trabajos extra (para cobrar al cliente)
+    c.innerHTML = html + '<div id="extraobra-panel"></div><div id="valoracion-panel"></div>';
+    pintaExtrasObra($('extraobra-panel')); pintaValoracion($('valoracion-panel'));   // 0.9.75   // 0.9.74: trabajos extra (para cobrar al cliente)
     var abrirInforme = function () {
       var cuerpo = $('informe-cuerpo');
       cuerpo.innerHTML = '<p class="muted"><span class="girando oscuro"></span> Preparando el informe…</p>';

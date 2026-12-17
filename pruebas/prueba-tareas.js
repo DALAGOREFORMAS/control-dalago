@@ -209,3 +209,35 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.ok(!pn2.accion.some((a) => /trabajo extra para cobrar/.test(a.texto)));
   ok('trabajo extra: lo apunta el operario, el Edson decide si se cobra y a Fernando le sale hasta que lo pasa al cliente');
 }
+
+// 0.9.75: valoración mensual de los operarios
+{
+  estado.email = F;
+  const pv = gas.leer_('produccion', 'Partes').filter((x) => x.usuario === 'U05' && !gas.siNo_(x.archivado)).slice(-1)[0];
+  assert.ok(pv, 'hay un parte de Antonio');
+  let rv = gas.llamar({}, 'revisarParte', { id: pv.id, ok: true, fallos: ['epis', 'basura', 'xx'] });
+  assert.ok(rv.ok, JSON.stringify(rv));
+  const mes = gas.iso_(pv.fecha).slice(0, 7);
+  let vm = gas.llamar({}, 'valoracionMes', { mes }).datos;
+  let an = vm.filas.find((f) => f.id === 'U05');
+  assert.ok(an && an.fallos === 2 && an.pct !== null && an.ficha > 0 && an.ficha < 100, JSON.stringify(an));
+  // falta injustificada: ficha a 0
+  assert.ok(gas.llamar({}, 'faltaInjustificada', { usuario: 'U05', fecha: gas.iso_(pv.fecha), nota: 'No vino sin avisar' }).ok);
+  an = gas.llamar({}, 'valoracionMes', { mes }).datos.filas.find((f) => f.id === 'U05');
+  assert.strictEqual(an.ficha, 0);
+  gas.llamar({}, 'quitarValoracion', { id: an.faltas[0].id });
+  // reproceso con responsable
+  { const ob = gas.leer_('ventas', 'Obras').find((x) => x.dr === dr); gas.actualizarFila_('ventas', 'Obras', ob._fila, { direccion: 'Calle Mayor 1', cliente: ob.cliente || 'Cliente prueba' }); }
+  const rp = gas.llamar({}, 'obraRapida', { clase: 'Reproceso', original: dr, que: 'Repasar el rejunte', responsables: ['U05'] });
+  assert.ok(rp.ok, JSON.stringify(rp));
+  an = gas.llamar({}, 'valoracionMes', { mes: gas.iso_(new Date()).slice(0, 7) }).datos.filas.find((f) => f.id === 'U05');
+  assert.ok(an.reprocesos.some((x) => x.dr === rp.datos.dr), JSON.stringify(an.reprocesos));
+  assert.ok(an.total <= 200);
+  // el Edson no ve euros; el operario ve lo suyo
+  const se2 = { s: null };
+  estado.email = '';
+  assert.strictEqual(gas.llamar(op, 'valoracionMes', {}).codigo, 'SIN_PERMISO');
+  const mv = gas.llamar(op, 'miValoracion', {});
+  assert.ok(mv.ok && mv.datos.fila, JSON.stringify(mv).slice(0, 200));
+  ok('valoración: fallos del día, falta injustificada a 0, reprocesos con responsable, operario ve lo suyo');
+}

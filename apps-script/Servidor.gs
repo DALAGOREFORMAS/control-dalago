@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.74 · Trabajos extra: los apunta el operario y el Edson decide si se cobran · 0.9.73 · El Edson valida cada parte y el % de partidas es obligatorio · 0.9.72 · «Revisar partes» enseña los partes de los últimos días · 0.9.71 · Revisión del día anterior: tareas cumplidas y si se pagó el día · 0.9.70 · Corregir una pausa o una jornada entera de una vez · 0.9.69 · La Isa ve lo suyo de «Hoy necesita acción» · 0.9.68 · Lista de pendientes de la Isa con casillas · 0.9.67 · Adelantos también en la nómina de cada mes · 0.9.66 · Horas extra sin aprobar en «Hoy necesita acción» · 0.9.65 · Horas extra: las aprueban la Isa y Fernando · 0.9.64 · Hasta 12 fotos por parte · 0.9.63 · La salida se ficha sin esperar al cierre del día · 0.9.62 · El Edson puede cambiar, añadir y quitar partidas · 0.9.61 · Cierre del día de la técnica: solo los proyectos trabajados hoy · 0.9.60 · Hoja de material para el Edson y la Fabíola · 0.9.59 · Abajo solo sale el número de la versión · 0.9.58 · Paga extra con adelantos y previsión de junio y diciembre · 0.9.57 · Botón «Inicio» siempre visible arriba · 0.9.56 · Casillas para dar por hechas las tareas del día · 0.9.55 · «Falta algo» en el parte de cierre pide qué falta · 0.9.54 · Horas extra del área técnica: solo las aprueba Fernando · 0.9.53 · Arreglo: el cierre del día se ve también desde Inicio · 0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.75 · Valoración mensual de los operarios (ficha y reprocesos) · 0.9.74 · Trabajos extra: los apunta el operario y el Edson decide si se cobran · 0.9.73 · El Edson valida cada parte y el % de partidas es obligatorio · 0.9.72 · «Revisar partes» enseña los partes de los últimos días · 0.9.71 · Revisión del día anterior: tareas cumplidas y si se pagó el día · 0.9.70 · Corregir una pausa o una jornada entera de una vez · 0.9.69 · La Isa ve lo suyo de «Hoy necesita acción» · 0.9.68 · Lista de pendientes de la Isa con casillas · 0.9.67 · Adelantos también en la nómina de cada mes · 0.9.66 · Horas extra sin aprobar en «Hoy necesita acción» · 0.9.65 · Horas extra: las aprueban la Isa y Fernando · 0.9.64 · Hasta 12 fotos por parte · 0.9.63 · La salida se ficha sin esperar al cierre del día · 0.9.62 · El Edson puede cambiar, añadir y quitar partidas · 0.9.61 · Cierre del día de la técnica: solo los proyectos trabajados hoy · 0.9.60 · Hoja de material para el Edson y la Fabíola · 0.9.59 · Abajo solo sale el número de la versión · 0.9.58 · Paga extra con adelantos y previsión de junio y diciembre · 0.9.57 · Botón «Inicio» siempre visible arriba · 0.9.56 · Casillas para dar por hechas las tareas del día · 0.9.55 · «Falta algo» en el parte de cierre pide qué falta · 0.9.54 · Horas extra del área técnica: solo las aprueba Fernando · 0.9.53 · Arreglo: el cierre del día se ve también desde Inicio · 0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -193,6 +193,12 @@ var ESQUEMA = {
         ['id', 'ID', 't'], ['fecha', 'Fecha', 'fh'], ['avance', 'Avance (ID)', 't'], ['dr', 'Código DR', 't'], ['codigo', 'Código partida', 't'],
         ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'], ['puntos', 'Puntos revisados', 't']
       ],
+      // 0.9.75: valoración mensual de los operarios (ficha VALORIZAÇÃO): fallos del día, faltas injustificadas y responsables de reprocesos
+      Valoracion: [
+        ['id', 'ID', 't'], ['fecha', 'Fecha', 'f'], ['tipo', 'Tipo (Día / Falta / Reproceso)', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'],
+        ['parte', 'Parte', 't'], ['dr', 'Código DR', 't'], ['fallos', 'Lo que ha fallado', 't'], ['nota', 'Nota', 't'],
+        ['registradoPor', 'Apuntado por', 't'], ['registrado', 'Apuntado el', 'fh'], ['archivado', 'Archivado', 's']
+      ],
       // 0.9.74: trabajos extra (lo que no está en las partidas): los apunta el operario en su parte y el Edson decide si se cobra
       Extras: [
         ['id', 'ID', 't'], ['fecha', 'Fecha', 'f'], ['parte', 'Parte', 't'], ['dr', 'Código DR', 't'], ['usuario', 'Persona (ID)', 't'], ['nombre', 'Persona', 't'],
@@ -272,7 +278,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/CierreDia', 'admin/AvanceProyecto', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida', 'produccion/Extras'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/CierreDia', 'admin/AvanceProyecto', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida', 'produccion/Extras', 'produccion/Valoracion'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -303,7 +309,12 @@ var ACCIONES = {
   equipo:        { roles: ['PRODUCCION'] },
   partesRecientes: { roles: ['PRODUCCION'] },
   revisarParte:  { roles: ['PRODUCCION'] },
-  extras:        { roles: ['PRODUCCION'] },   // 0.9.74: trabajos extra
+  extras:        { roles: ['PRODUCCION'] },
+  valoracionMes: { roles: ['PRODUCCION', 'FINANCIERO'] },   // 0.9.75 (el Edson solo ve %, sin euros)
+  faltaInjustificada: { roles: ['PRODUCCION', 'FINANCIERO'] },
+  quitarValoracion: { roles: ['PRODUCCION', 'FINANCIERO'] },
+  responsablesReproceso: { roles: ['PRODUCCION'] },
+  miValoracion:  { roles: ['OPERARIO'] },   // 0.9.74: trabajos extra
   decidirExtraObra: { roles: ['PRODUCCION'] },   // 0.9.73: «✓ Validado» / «Algo no cuadra»   // 0.9.72: partes de los últimos días en «Revisar partes»
   decidirVacaciones: { roles: ['PRODUCCION'] },
   rrhh:          { roles: ['FINANCIERO'] },
@@ -437,7 +448,7 @@ function llamar(ctx, accion, datos) {
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, anularImpuesto: accAnularImpuesto_, sueldos: accSueldos_, guardarSueldo: accGuardarSueldo_, pagarSueldo: accPagarSueldo_, preverSueldos: accPreverSueldos_, anularSueldo: accAnularSueldo_, adelantoSueldo: accAdelantoSueldo_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, partesRecientes: accPartesRecientes_, revisarParte: accRevisarParte_, extras: accExtras_, decidirExtraObra: accDecidirExtraObra_, guardarProyecto: accGuardarProyecto_,
+      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, partesRecientes: accPartesRecientes_, revisarParte: accRevisarParte_, extras: accExtras_, valoracionMes: accValoracionMes_, faltaInjustificada: accFaltaInjustificada_, quitarValoracion: accQuitarValoracion_, responsablesReproceso: accResponsablesReproceso_, miValoracion: accMiValoracion_, decidirExtraObra: accDecidirExtraObra_, guardarProyecto: accGuardarProyecto_,
       guardarMaterial: accGuardarMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_, marcarTarea: accMarcarTarea_, marcarPendiente: accMarcarPendiente_, misAcciones: accMisAcciones_,
       fichar: accFichar_, miJornada: accMiJornada_, miCierre: accMiCierre_, guardarCierre: accGuardarCierre_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_, olvideFichar: accOlvideFichar_, horasExtra: accHorasExtra_, decidirExtra: accDecidirExtra_,
@@ -1978,10 +1989,13 @@ function accResponderEncargo_(u, d) {
 function accPartesRecientes_() {
   var desde = sumarDias_(iso_(new Date()), -3);
   var todos = leer_('produccion', 'Partes'), horasDe = horasDePartesFn_(todos);
-  return { partes: todos.filter(function (p) { return p.id && !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
+  var falloDe = {}; leer_('produccion', 'Valoracion').forEach(function (v) { if (v.tipo === 'Día' && !siNo_(v.archivado)) falloDe[v.parte] = String(v.fallos || '').split(',').filter(String); });
+  var ops = {}; usuarios_().forEach(function (x) { if (x.rol === 'OPERARIO') ops[x.id] = true; });
+  return { items: VAL_ITEMS.map(function (x) { return { codigo: x[0], grupo: x[1], texto: x[2] }; }), partes: todos.filter(function (p) { return p.id && !siNo_(p.archivado) && iso_(p.fecha) >= desde; })
     .map(function (p) {
       return { id: p.id, iso: iso_(p.fecha), fecha: fmtFecha_(p.fecha), dr: p.dr, nombre: p.nombre, horas: horasDe(p), trabajo: p.trabajo,
-        fotos: String(p.fotos || '').split(' ').filter(String), cierre: siNo_(p.cierre), falta: p.falta || '', revisado: p.revisado || '', notaRevision: p.notaRevision || '' };
+        fotos: String(p.fotos || '').split(' ').filter(String), cierre: siNo_(p.cierre), falta: p.falta || '', revisado: p.revisado || '', notaRevision: p.notaRevision || '',
+        operario: !!ops[p.usuario], fallos: falloDe[p.id] || [] };
     }).sort(function (a, b) { return a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : (a.nombre < b.nombre ? -1 : 1); }) };
 }
 
@@ -1996,6 +2010,16 @@ function accRevisarParte_(u, d) {
     if (siNo_(p.archivado)) throw errorUsuario_('NO_EXISTE', 'Ese parte ya no está.');
     var ahora = Utilities.formatDate(new Date(), ZONA, 'dd/MM/yyyy HH:mm');
     actualizarFila_('produccion', 'Partes', p._fila, { revisado: u.nombre + ' · ' + ahora, notaRevision: ok ? '' : 'Algo no cuadra: ' + nota });
+    // 0.9.75: lo que ha fallado de la ficha de valoración (solo partes de operarios)
+    var quien = buscarUsuario_(p.usuario);
+    if (quien && quien.rol === 'OPERARIO' && Array.isArray(d.fallos)) {
+      var codigos = VAL_ITEMS.map(function (x) { return x[0]; });
+      var fallos = d.fallos.map(String).filter(function (c, i, a) { return codigos.indexOf(c) >= 0 && a.indexOf(c) === i; });
+      leer_('produccion', 'Valoracion').filter(function (v) { return v.tipo === 'Día' && v.parte === p.id && !siNo_(v.archivado); })
+        .forEach(function (v) { actualizarFila_('produccion', 'Valoracion', v._fila, { archivado: 'Sí' }); });
+      anadir_('produccion', 'Valoracion', { id: 'VA-' + ('0000' + hoja_('produccion', 'Valoracion').getLastRow()).slice(-5), fecha: p.fecha, tipo: 'Día',
+        usuario: p.usuario, nombre: p.nombre, parte: p.id, dr: p.dr, fallos: fallos.join(','), registradoPor: u.nombre, registrado: new Date(), archivado: 'No' });
+    }
     registrar_(u.id, ok ? 'Parte validado' : 'Parte con algo que no cuadra', p.id);
     return { id: p.id, ok: ok };
   } finally { lock.releaseLock(); }
@@ -2376,6 +2400,7 @@ var CONFIG_RRHH = [
   ['Vídeo de ayuda · Fabíola', '', 'Enlace de Google Drive del vídeo tutorial de la Fabíola.'],
   ['Vídeo de ayuda · Isa', '', 'Enlace de Google Drive del vídeo tutorial de la Isa.'],
   ['Vídeo de ayuda · Fernando', '', 'Enlace de Google Drive del vídeo tutorial de Fernando.']
+  ,['Hora de entrada de los operarios', '08:00', 'Para la valoración mensual: entrar más de 5 minutos tarde cuenta como retraso.']
 ];
 
 /** 0.9.43: enlace del vídeo tutorial de cada persona (Config). Solo enlaces de Google Drive. */
@@ -3865,10 +3890,125 @@ function accMiAgenda_(u, d) {
  *  el reproceso NO se factura: es un trabajo repetido, y su coste se queda apuntado en su propia ficha. */
 function esReproceso_(o) { return /^REPROCESO/i.test(String(o && o.tipo || '')); }
 
+/* ---- 0.9.75: VALORACIÓN de los operarios (ficha VALORIZAÇÃO, decisión de Fernando del 17/12/2026) ----
+ * 200 € al mes por operario: 100 € por la ficha (proporcional a lo cumplido; la puntualidad sale del fichaje;
+ * una falta injustificada la deja en 0) y 100 € para reprocesos (se descuenta el coste de los reprocesos que provoca,
+ * confirmados por el Edson, como mucho hasta 0). Es un plus variable: revisarlo con la gestoría. */
+var VAL_ITEMS = [
+  ['uniforme', 'Obligaciones', 'Uniforme'], ['estado', 'Obligaciones', 'Estado adecuado'], ['epis', 'Obligaciones', 'EPIs'],
+  ['plazos', 'Productividad', 'Cumple plazos'], ['instrucciones', 'Productividad', 'Cumple instrucciones'], ['material', 'Productividad', 'Uso correcto del material'],
+  ['retrabajos', 'Productividad', 'Sin retrabajos'],
+  ['cliente', 'Profesionalismo', 'Respeto al cliente'], ['companeros', 'Profesionalismo', 'Respeto a los compañeros'],
+  ['basura', 'Profesionalismo', 'Basura personal y del local'], ['herramientas', 'Profesionalismo', 'Herramientas guardadas']
+];
+var VAL_FICHA = 100, VAL_REPROCESOS = 100;
+
+function apuntarResponsables_(u, dr, ids) {
+  var ops = {}; usuarios_().forEach(function (x) { if (x.rol === 'OPERARIO') ops[x.id] = x; });
+  var elegidos = ids.map(String).filter(function (id, i, a) { return ops[id] && a.indexOf(id) === i; });
+  leer_('produccion', 'Valoracion').filter(function (v) { return v.tipo === 'Reproceso' && v.dr === dr && !siNo_(v.archivado); })
+    .forEach(function (v) { actualizarFila_('produccion', 'Valoracion', v._fila, { archivado: 'Sí' }); });
+  elegidos.forEach(function (id, k) {
+    anadir_('produccion', 'Valoracion', { id: 'VA-' + ('0000' + (hoja_('produccion', 'Valoracion').getLastRow() + k)).slice(-5), fecha: parseISO_(iso_(new Date())), tipo: 'Reproceso',
+      usuario: id, nombre: ops[id].nombre, dr: dr, nota: 'Fallo confirmado por ' + u.nombre, registradoPor: u.nombre, registrado: new Date(), archivado: 'No' });
+  });
+  return elegidos.length;
+}
+function accResponsablesReproceso_(u, d) {
+  var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === String(d.dr || '') && esReproceso_(x); })[0];
+  if (!o) throw errorUsuario_('DATOS', 'Ese código no es un reproceso.');
+  if (!Array.isArray(d.responsables)) throw errorUsuario_('DATOS', 'Elige quién lo provocó.');
+  if (d.responsables.length && d.confirmado !== true) throw errorUsuario_('DATOS', 'Confirma que el fallo fue suyo.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { return { dr: o.dr, n: apuntarResponsables_(u, o.dr, d.responsables) }; } finally { lock.releaseLock(); }
+}
+function accFaltaInjustificada_(u, d) {
+  var op = usuarios_().filter(function (x) { return x.id === String(d.usuario || '') && x.rol === 'OPERARIO'; })[0];
+  if (!op) throw errorUsuario_('DATOS', 'Elige el operario.');
+  var f = parseISO_(d.fecha); if (!f || iso_(f) > iso_(new Date())) throw errorUsuario_('DATOS', 'La fecha no es correcta.');
+  var nota = texto_(d.nota || '', 200); if (nota.length < 5) throw errorUsuario_('DATOS', 'Escribe el motivo.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var id = 'VA-' + ('0000' + hoja_('produccion', 'Valoracion').getLastRow()).slice(-5);
+    anadir_('produccion', 'Valoracion', { id: id, fecha: f, tipo: 'Falta', usuario: op.id, nombre: op.nombre, nota: nota, registradoPor: u.nombre, registrado: new Date(), archivado: 'No' });
+    registrar_(u.id, 'Falta injustificada', id);
+    return { id: id };
+  } finally { lock.releaseLock(); }
+}
+function accQuitarValoracion_(u, d) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var v = buscarPorId_('produccion', 'Valoracion', texto_(d.id, 20));
+    if (v.tipo !== 'Falta') throw errorUsuario_('DATOS', 'Solo se pueden quitar faltas apuntadas por error.');
+    actualizarFila_('produccion', 'Valoracion', v._fila, { archivado: 'Sí', nota: (v.nota || '') + ' | Quitada por ' + u.nombre });
+    return { id: v.id };
+  } finally { lock.releaseLock(); }
+}
+/** Cálculo de un mes ('aaaa-mm') para todos los operarios (o solo uno). */
+function valoracionMes_(mes, soloId) {
+  var ops = usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO' && (!soloId || x.id === soloId); });
+  var enMes = function (f) { return String(iso_(f)).slice(0, 7) === mes; };
+  var partes = leer_('produccion', 'Partes').filter(function (p) { return p.id && !siNo_(p.archivado) && enMes(p.fecha); });
+  var vals = leer_('produccion', 'Valoracion').filter(function (v) { return v.id && !siNo_(v.archivado); });
+  var hEnt = String(config_()['Hora de entrada de los operarios'] || '08:00').trim();
+  var mEnt = (function () { var t = hEnt.split(':'); return Number(t[0]) * 60 + Number(t[1] || 0); })() || 480;
+  var jornada = jornadaDias_(function (r) { return ops.some(function (o) { return o.id === r.usuario; }); }, mes + '-01').filter(function (x) { return x.iso.slice(0, 7) === mes; });
+  var obras = {}; leer_('ventas', 'Obras').forEach(function (o) { obras[o.dr] = o; });
+  var reps = vals.filter(function (v) { return v.tipo === 'Reproceso' && obras[v.dr] && enMes(obras[v.dr].inicio); });
+  var costes = reps.length ? costesObras_() : {};
+  var nDe = {}; reps.forEach(function (v) { nDe[v.dr] = (nDe[v.dr] || 0) + 1; });
+  var nombreItem = {}; VAL_ITEMS.forEach(function (x) { nombreItem[x[0]] = x[2]; });
+  return ops.map(function (op) {
+    var validados = partes.filter(function (p) { return p.usuario === op.id && p.revisado; });
+    var dias = validados.map(function (p) { return iso_(p.fecha); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).length;
+    var idsVal = {}; validados.forEach(function (p) { idsVal[p.id] = true; });
+    var cuenta = {}, totalFallos = 0;
+    vals.filter(function (v) { return v.tipo === 'Día' && idsVal[v.parte]; }).forEach(function (v) {
+      String(v.fallos || '').split(',').filter(String).forEach(function (c) { cuenta[c] = (cuenta[c] || 0) + 1; totalFallos++; });
+    });
+    var maxPuntos = validados.length * VAL_ITEMS.length;
+    var pct = maxPuntos ? Math.max(0, 1 - totalFallos / maxPuntos) : null;
+    var retrasos = jornada.filter(function (j) { if (j.usuario !== op.id || !j.entrada) return false; var t = j.entrada.split(':'); return Number(t[0]) * 60 + Number(t[1]) > mEnt + 5; })
+      .map(function (j) { return j.fecha.slice(0, 5) + ' ' + j.entrada; });
+    var faltas = vals.filter(function (v) { return v.tipo === 'Falta' && v.usuario === op.id && enMes(v.fecha); })
+      .map(function (v) { return { id: v.id, fecha: fmtFecha_(v.fecha), nota: v.nota || '' }; });
+    var factorP = retrasos.length === 0 ? 1 : retrasos.length === 1 ? 0.9 : 0.75;
+    var ficha = faltas.length ? 0 : pct === null ? null : Math.round(VAL_FICHA * pct * factorP * 100) / 100;
+    var misReps = reps.filter(function (v) { return v.usuario === op.id; }).map(function (v) {
+      var c = (costes[v.dr] || { total: 0 }).total / (nDe[v.dr] || 1);
+      return { dr: v.dr, que: String(obras[v.dr].tipo || '').replace(/^REPROCESO de /, ''), coste: Math.round(c * 100) / 100, compartido: nDe[v.dr] > 1 };
+    });
+    var descuento = Math.min(VAL_REPROCESOS, Math.round(misReps.reduce(function (t, r) { return t + r.coste; }, 0) * 100) / 100);
+    return { id: op.id, nombre: op.nombre, dias: dias, partesValidados: validados.length, fallos: totalFallos,
+      detalle: Object.keys(cuenta).map(function (c) { return nombreItem[c] + ' (' + cuenta[c] + ')'; }),
+      pct: pct === null ? null : Math.round(pct * 1000) / 10, retrasos: retrasos, faltas: faltas, factorPuntualidad: factorP,
+      ficha: ficha, reprocesos: misReps, descuento: descuento, quedaReprocesos: Math.round((VAL_REPROCESOS - descuento) * 100) / 100,
+      total: Math.round(((ficha || 0) + VAL_REPROCESOS - descuento) * 100) / 100 };
+  });
+}
+function accValoracionMes_(u, d) {
+  var mes = /^\d{4}-\d{2}$/.test(String(d.mes || '')) ? d.mes : iso_(new Date()).slice(0, 7);
+  var filas = valoracionMes_(mes);
+  if (u.rol === 'PRODUCCION') filas = filas.map(function (f) {   // el Edson no ve euros
+    return { id: f.id, nombre: f.nombre, dias: f.dias, fallos: f.fallos, detalle: f.detalle, pct: f.pct, retrasos: f.retrasos, faltas: f.faltas,
+      reprocesos: f.reprocesos.map(function (r) { return { dr: r.dr, que: r.que, compartido: r.compartido }; }) };
+  });
+  var obrasRep = leer_('ventas', 'Obras').filter(function (o) { return esReproceso_(o) && String(iso_(o.inicio)).slice(0, 7) === mes && !siNo_(o.archivado); });
+  var resp = {}; leer_('produccion', 'Valoracion').forEach(function (v) { if (v.tipo === 'Reproceso' && !siNo_(v.archivado)) (resp[v.dr] = resp[v.dr] || []).push(v.usuario); });
+  return { mes: mes, verEuros: u.rol !== 'PRODUCCION', maxFicha: VAL_FICHA, maxReprocesos: VAL_REPROCESOS, filas: filas,
+    reprocesosMes: obrasRep.map(function (o) { return { dr: o.dr, que: String(o.tipo || '').replace(/^REPROCESO de /, ''), responsables: resp[o.dr] || [] }; }),
+    operarios: usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO'; }).map(function (x) { return { id: x.id, nombre: x.nombre }; }) };
+}
+function accMiValoracion_(u) {
+  var mes = iso_(new Date()).slice(0, 7);
+  return { mes: mes, maxFicha: VAL_FICHA, maxReprocesos: VAL_REPROCESOS, fila: valoracionMes_(mes, u.id)[0] || null };
+}
+
 /** Para elegir la obra original de un reproceso (también las terminadas). */
 function accObrasTodas_() {
   return { obras: leer_('ventas', 'Obras').filter(function (o) { return /^DR-\d{4}-\d{3}$/.test(String(o.dr)) && !siNo_(o.archivado); })
-    .map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; }).reverse() };
+    .map(function (o) { return { dr: o.dr, nombre: nombreCortoObra_(o) }; }).reverse(),
+    operarios: usuarios_().filter(function (x) { return x.activo && x.rol === 'OPERARIO'; }).map(function (x) { return { id: x.id, nombre: x.nombre }; }) };
 }
 
 function accObraRapida_(u, d) {
@@ -3903,6 +4043,7 @@ function accObraRapida_(u, d) {
       ejemplo: 'No', archivado: 'No' });
     try { var o = leer_('ventas', 'Obras').filter(function (x) { return x.dr === dr; })[0]; if (o) carpetaObra_(o); } catch (e) { console.error('No se pudo crear la carpeta'); }
     registrar_(u.id, clase === 'Urgencia' ? 'Obra urgente' : 'Reproceso', dr);
+    if (clase === 'Reproceso' && Array.isArray(d.responsables) && d.responsables.length) apuntarResponsables_(u, dr, d.responsables);   // 0.9.75
     return { dr: dr };
   } finally { lock.releaseLock(); }
 }
