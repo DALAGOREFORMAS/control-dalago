@@ -1706,7 +1706,8 @@ function partidasUI(o) {
       partes.map(function (k) {
         var pt = porParte[k];
         return '<div class="item"><div class="fila"><strong style="font-size:1.05rem">Parte: ' + esc(pt.nombre) + '</strong>' +
-          (pt.firmado && pt.ejecucion ? '<span class="etiqueta">Completa</span>' : '<span class="etiqueta pend">Falta un PDF</span>') + '</div>' +
+          (pt.firmado && pt.ejecucion ? '<span class="etiqueta">Completa</span>' : '<span class="etiqueta pend">Falta un PDF</span>') +
+            (partes.length > 1 ? ' <button class="btn peq sec b-quitar-parte" type="button" data-grupo="' + esc(pt.nombre) + '">✕ Quitar esta parte</button>' : '') + '</div>' +   // 0.9.83
           '<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem">' +
           hueco(pt, 'firmado', 1, 'Presupuesto firmado', 'El que firmó el cliente, con precios. Solo lo ves tú.') +
           hueco(pt, 'ejecucion', 2, 'Lista de ejecución', 'Las partidas sin precios, para el equipo.') +
@@ -1764,6 +1765,16 @@ function partidasUI(o) {
         leerArchivo(inp.files[0], false).then(function (b64) { return api('subirPresupuesto', { dr: o.dr, tipo: b.dataset.tipo, grupo: b.dataset.grupo, pdf: b64 }); })
           .then(function () { toast('PDF guardado'); partidasUI(o); })
           .catch(function (e) { b.disabled = false; b.textContent = 'Subir PDF'; toast(e.mensaje || 'No se ha podido subir.'); });
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('.b-quitar-parte'), function (b) {   // 0.9.83
+      b.onclick = function () {
+        var g = b.dataset.grupo;
+        if (!confirm('¿Quitar la parte «' + g + '»? Sus PDF no se borran: quedan archivados. Después pulsa «Volver a leer las partidas de los PDF» y guárdalas.')) return;
+        if (estado.partesNuevas && estado.partesNuevas[o.dr]) estado.partesNuevas[o.dr] = estado.partesNuevas[o.dr].filter(function (x) { return x !== g; });
+        b.disabled = true;
+        api('quitarPartePresupuesto', { dr: o.dr, grupo: g }).then(function () { toast('Parte «' + g + '» quitada. Ahora vuelve a leer y guarda las partidas.'); partidasUI(o); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido quitar.'); });
       };
     });
     $('b-otra-parte').onclick = function () {

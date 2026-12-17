@@ -304,3 +304,16 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.ok(gas.llamar({}, 'correcciones', {}).datos.correcciones.find((c) => c.id === ab.id).estado === 'Cerrado');
   ok('una corrección sin arreglar pasa a reproceso (con responsable) y se cierra');
 }
+
+// 0.9.83: quitar una parte del presupuesto (archiva sus PDF)
+{
+  estado.email = F;
+  const dr = gas.leer_('ventas', 'Obras').find((o) => o.dr && !gas.siNo_(o.archivado)).dr;
+  gas.anadir_('ventas', 'Presupuestos', { id: 'PR-T1', dr, tipo: 'firmado|Carpintería', nombre: 'x.pdf', url: 'u', fileId: 'f', subido: new Date(), usuario: 'F', archivado: 'No' });
+  const r = gas.llamar({}, 'quitarPartePresupuesto', { dr, grupo: 'carpinteria' });
+  assert.ok(r.ok && r.datos.n === 1, JSON.stringify(r));
+  assert.ok(gas.siNo_(gas.leer_('ventas', 'Presupuestos').find((x) => x.id === 'PR-T1').archivado));
+  estado.email = '';
+  assert.strictEqual(gas.llamar(op, 'quitarPartePresupuesto', { dr, grupo: 'Obra' }).ok, false);
+  ok('quitar una parte del presupuesto archiva sus PDF (solo Fernando)');
+}
