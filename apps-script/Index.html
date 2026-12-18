@@ -4049,13 +4049,19 @@ function pPanel(c) {
         ' · mano de obra producida: <strong>' + eur0(rv.resumen.valor) + '</strong> (mínimo por persona y día: ' + eur0(rv.minimo) + ')</p>' +
         (rv.filas.length ? rv.filas.map(function (f) {
           var et = f.paga === 'sí' ? '✓ Se pagó el día' : f.paga === 'no' ? '✗ No se pagó el día' : 'Sin datos para saberlo';
-          return '<div class="item" style="border-left:4px solid ' + colR[f.nivel] + ';padding-left:.6rem"><div class="fila"><strong>' + esc(f.nombre) + (f.obras.length ? ' · ' + esc(f.obras.join(', ')) : '') + '</strong>' +
-            '<span>' + (f.pct !== null ? '<strong>' + f.pct + ' %</strong> · ' : '') + esc(et) + '</span></div>' +
-            '<div>' + esc(f.observacion) + '</div>' +
+          // 0.9.106 (decisión de Fernando): una frase corta por operario; el detalle, plegado debajo
+          var edsonTxt = f.revisado === 'si' ? 'validado por el Edson' : f.revisado === 'nocuadra' ? '' : f.revisado ? 'sin validar' : '';
+          var rojoTxt = f.revisado === 'nocuadra' ? ' <span class="etiqueta" style="background:var(--rojo);color:#fff">⚠ El Edson lo ha rechazado: algo no cuadra</span>' : '';
+          var frase = [f.observacion && /no mandó parte/.test(f.observacion) ? 'sin parte' : 'parte enviado',
+            f.totalTareas ? 'tareas ' + f.tareas.hecho + '/' + f.totalTareas : '',
+            f.pct !== null ? (f.paga === 'sí' ? 'pagó el día (' + f.pct + ' %)' : 'no pagó el día (' + f.pct + ' %)') : '',
+            edsonTxt].filter(String).join(' · ');
+          return '<details class="item" style="border-left:4px solid ' + colR[f.nivel] + ';padding-left:.6rem"><summary style="cursor:pointer"><strong>' + esc(f.nombre) + '</strong>' + (f.obras.length ? ' <span class="muted">' + esc(f.obras.join(', ')) + '</span>' : '') + ' — ' + esc(frase) + rojoTxt + '</summary>' +
+            '<div style="margin-top:.3rem"><div><strong>' + esc(et) + '</strong></div>' +             '<div>' + esc(f.observacion) + '</div>' +
             (f.partidas.length ? '<div class="muted">Avanzó: ' + esc(f.partidas.join(' · ')) + '</div>' : '') +
             ((f.visitas || []).length ? '<div>🔍 <strong>Visita del Edson:</strong> ' + f.visitas.map(esc).join(' · ') + '</div>' : '') +
             (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') +
-            (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' + (f.notaRevision ? ': ' + esc(f.notaRevision) : '') : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div>';
+            (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' + (f.notaRevision ? ': ' + esc(f.notaRevision) : '') : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div></details>';
         }).join('') : '<p class="muted">Ningún operario trabajó ese día.</p>') + '</div>';
     }
     // 0.9.51: cierres del día del equipo de oficina y obra
