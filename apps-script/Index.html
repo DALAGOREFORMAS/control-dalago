@@ -3617,7 +3617,6 @@ function pCompra(c) {
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
-      '<div id="visita-form"></div>' +   // 0.9.80: faltaba el hueco del formulario de la visita de obra
       '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="correcciones-val"></div><div id="peticiones-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
   }
   if (soloRevisar && estado.abrirVisita) {
@@ -3635,7 +3634,7 @@ function pCompra(c) {
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
       var box = $('recientes-val'); if (!box) return;
-      pintaVisitaForm($('visita-form'), r);   // 0.9.78
+      // 0.9.103: la visita de obra está solo en Inicio (botón «🔍 Visita de obra»), ya no en «Revisar partes»
       box.innerHTML = '<div class="tarjeta"><h2>Partes de los últimos días</h2><p class="muted">Cada mañana, mira los partes de ayer (texto y fotos) y pulsa «✓ Validado» o «Algo no cuadra».</p>' + (r.partes.length ? r.partes.map(function (p) {
         return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.nombre) + ' · ' + esc(p.dr) + '</strong><span>' + String(p.horas).replace('.', ',') + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
           '<div>' + esc(p.trabajo) + '</div>' + (p.falta ? '<div class="txt-rojo">Falta: ' + esc(p.falta) + '</div>' : '') +
