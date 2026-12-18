@@ -1483,7 +1483,7 @@ function pObras(c) {
         r.obras.map(function (o) {
           return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
             '<td>' + esc(o.estado) + '</td><td class="muted">' + fechaES(o.inicio) + ' → ' + fechaES(o.fin) + '</td>' +
-            '<td class="num">' + (o.avance === '' ? '—' : o.avance + ' %') + '</td>' +
+            '<td class="num">' + (o.avance === '' ? '—' : o.avance + ' %') + (o.pctProyecto !== null && o.pctProyecto !== undefined ? '<br><span class="muted" title="Entregables del proyecto">Proyecto ' + o.pctProyecto + ' %</span>' : '') + '</td>' +
             (esAdmin ? '<td class="num" title="Compras ' + eur(o.costes.compras) + ' · Facturas ' + eur(o.costes.facturas) + ' · ' + o.costes.horas + ' h = ' + eur(o.costes.horasEur) + ' (sin IVA)">' + eur0(o.costes.total) +
               '<br><span class="muted">' + o.costes.horas + ' h</span></td><td class="num ' + (o.margen.pctMargen === null ? '' : o.margen.pctMargen < 0 ? 'txt-rojo' : o.margen.pctMargen < 10 ? '' : 'txt-verde') + '">' +
               (o.margen.margenPrevisto === null ? '—' : eur0(o.margen.margenPrevisto) + '<br><span class="muted">' + String(o.margen.pctMargen).replace('.', ',') + ' %</span>') + '</td>' : '') +
@@ -2757,6 +2757,19 @@ function proyectoObra(o) {
       '<label class="campo">Notas de ejecución para el Edson</label><textarea name="notas" rows="4" maxlength="2000">' + esc(p.notas) + '</textarea>' +
       '<button class="btn" style="margin-top:.6rem" type="submit">Guardar proyecto</button>' +
       (p.actualizado ? ' <span class="muted">Última vez: ' + esc(p.actualizado) + '</span>' : '') + '</form>' +
+      (function (e) {   // 0.9.95: los 15 entregables con casilla y %
+        var opc = function (x) { return [0, 25, 50, 75, 100].map(function (v) { return '<option value="' + v + '"' + (x.pct === v ? ' selected' : '') + '>' + v + ' %</option>'; }).join(''); };
+        return '<div style="margin-top:1.2rem"><div class="fila"><h2>Entregables del proyecto</h2><strong id="ent-total" style="font-size:1.3rem">' + e.total + ' %</strong></div>' +
+          '<div style="height:10px;background:#e3e8f0;border-radius:5px;overflow:hidden;margin:.3rem 0 .6rem"><div id="ent-barra" style="height:100%;width:' + e.total + '%;background:' + (e.total >= 100 ? '#1e8e3e' : '#114EAE') + '"></div></div>' +
+          '<p class="muted">Marca la casilla cuando un punto esté hecho (pone 100 %), o elige el % en el que va. «No aplica» si esa obra no lo necesita (no cuenta en el total).</p>' +
+          '<form id="f-ent">' + e.lista.map(function (x) {
+            return '<div class="ent-fila" data-n="' + x.n + '" style="display:grid;grid-template-columns:auto 1fr auto auto;gap:.5rem;align-items:center;padding:.35rem 0;border-bottom:1px solid #e8ecf2' + (x.noAplica ? ';opacity:.5' : '') + '">' +
+              '<input type="checkbox" class="ent-ok" aria-label="Hecho"' + (x.pct >= 100 ? ' checked' : '') + (x.noAplica ? ' disabled' : '') + ' style="width:22px;height:22px">' +
+              '<span>' + x.n + '. ' + esc(x.entregable) + '<input class="ent-link" maxlength="500" placeholder="Enlace de Drive (opcional)" value="' + esc(x.enlace) + '" style="display:block;width:100%;margin-top:.2rem;font-size:.85rem"></span>' +
+              '<select class="ent-pct" aria-label="% hecho"' + (x.noAplica ? ' disabled' : '') + '>' + opc(x) + '</select>' +
+              '<label class="muted" style="white-space:nowrap"><input type="checkbox" class="ent-na"' + (x.noAplica ? ' checked' : '') + '> No aplica</label></div>';
+          }).join('') + '<button class="btn" style="margin-top:.6rem" type="submit">Guardar entregables</button></form></div>';
+      })(r.entregables) +
       '<div class="fila" style="margin-top:1.2rem"><h2>Materiales elegidos con el cliente</h2><button class="btn peq sec" type="button" id="b-nuevo-mat">+ Material</button></div>' +
       '<div id="f-mat" class="oculto"></div>' +
       (r.materiales.length ? '<div class="tabla-scroll"><table><thead><tr><th>Material</th><th>Proveedor</th><th class="num">Cantidad</th><th class="num">Total</th><th>Cliente</th><th></th></tr></thead><tbody>' +
@@ -2774,6 +2787,26 @@ function proyectoObra(o) {
     box.innerHTML = html;
     box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('b-cerrar-proy').onclick = function () { box.classList.add('oculto'); box.innerHTML = ''; };
+    var entCalc = function () {
+      var filas = box.querySelectorAll('.ent-fila'), suma = 0, n = 0;
+      filas.forEach(function (f) { var na = f.querySelector('.ent-na').checked; f.style.opacity = na ? '.5' : ''; f.querySelector('.ent-ok').disabled = na; f.querySelector('.ent-pct').disabled = na;
+        if (!na) { suma += Number(f.querySelector('.ent-pct').value); n++; } });
+      var t = n ? Math.round(suma / n) : 0;
+      $('ent-total').textContent = t + ' %'; $('ent-barra').style.width = t + '%'; $('ent-barra').style.background = t >= 100 ? '#1e8e3e' : '#114EAE';
+    };
+    box.querySelectorAll('.ent-fila').forEach(function (f) {
+      f.querySelector('.ent-ok').onchange = function () { f.querySelector('.ent-pct').value = this.checked ? '100' : '0'; entCalc(); };
+      f.querySelector('.ent-pct').onchange = function () { f.querySelector('.ent-ok').checked = this.value === '100'; entCalc(); };
+      f.querySelector('.ent-na').onchange = entCalc;
+    });
+    $('f-ent').onsubmit = function (ev) {
+      ev.preventDefault(); var b = ev.target.querySelector('button[type=submit]'); b.disabled = true;
+      var lista = [].map.call(box.querySelectorAll('.ent-fila'), function (f) {
+        return { n: Number(f.dataset.n), pct: Number(f.querySelector('.ent-pct').value), noAplica: f.querySelector('.ent-na').checked, enlace: f.querySelector('.ent-link').value.trim() };
+      });
+      api('guardarEntregables', { dr: o.dr, lista: lista }).then(function (y) { b.disabled = false; toast('Entregables guardados: ' + y.total + ' %'); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
     $('f-proy').onsubmit = function (ev) {
       ev.preventDefault(); var f = ev.target; var b = f.querySelector('button[type=submit]'); b.disabled = true;
       api('guardarProyecto', { dr: o.dr, estado: f.estado.value, entrega: f.entrega.value, planos: f.planos.value.trim(), notas: f.notas.value })

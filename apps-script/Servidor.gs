@@ -13,7 +13,7 @@
  */
 
 var ZONA = 'Europe/Madrid';
-var VERSION = '0.9.94 · La técnica solo ve las obras donde tiene trabajo; «Proyecto terminado» · 0.9.93 · Panel de ejecución de la obra: cronograma por fases y poner gente · 0.9.92 · Plan de cobros: varios cobros de una obra de una vez · 0.9.91 · Recuadros de próximas nóminas y paga extra; «Pagos» solo con facturas de proveedores · 0.9.90 · Las nóminas solo salen en su tarjeta «Nóminas y pagas extra» · 0.9.89 · «Pedir a la Fabíola» también en Ventas aprobadas · 0.9.88 · Proponer el material de las partidas · 0.9.87 · Importes de partidas leídos aunque Google los junte · 0.9.86 · Las partidas se leen solas al cambiar un PDF · 0.9.85 · Arreglo al leer partidas: «Pa», bonificaciones y opcionales · 0.9.84 · Los PDF antiguos de la obra van a «Antiguos (no usar)» · 0.9.83 · Quitar una parte (p. ej. Carpintería) en los PDF de la obra · 0.9.82 · Botón de foto visible al decir «Algo no cuadra» · 0.9.81 · Visita de obra en su propia pantalla; el Edson no revisa su propio parte · 0.9.80 · App más rápida al abrir (fichaje con el inicio, contador aparte) · 0.9.79 · Correcciones en rojo y pendientes de la obra para todo el equipo · 0.9.78 · Visita de obra del Edson y valoración desde el 17/12 · 0.9.77 · Correcciones: el operario ve lo que no cuadra y responde con foto · 0.9.76 · La nota del Edson sale en la revisión del día anterior · 0.9.75 · Valoración mensual de los operarios (ficha y reprocesos) · 0.9.74 · Trabajos extra: los apunta el operario y el Edson decide si se cobran · 0.9.73 · El Edson valida cada parte y el % de partidas es obligatorio · 0.9.72 · «Revisar partes» enseña los partes de los últimos días · 0.9.71 · Revisión del día anterior: tareas cumplidas y si se pagó el día · 0.9.70 · Corregir una pausa o una jornada entera de una vez · 0.9.69 · La Isa ve lo suyo de «Hoy necesita acción» · 0.9.68 · Lista de pendientes de la Isa con casillas · 0.9.67 · Adelantos también en la nómina de cada mes · 0.9.66 · Horas extra sin aprobar en «Hoy necesita acción» · 0.9.65 · Horas extra: las aprueban la Isa y Fernando · 0.9.64 · Hasta 12 fotos por parte · 0.9.63 · La salida se ficha sin esperar al cierre del día · 0.9.62 · El Edson puede cambiar, añadir y quitar partidas · 0.9.61 · Cierre del día de la técnica: solo los proyectos trabajados hoy · 0.9.60 · Hoja de material para el Edson y la Fabíola · 0.9.59 · Abajo solo sale el número de la versión · 0.9.58 · Paga extra con adelantos y previsión de junio y diciembre · 0.9.57 · Botón «Inicio» siempre visible arriba · 0.9.56 · Casillas para dar por hechas las tareas del día · 0.9.55 · «Falta algo» en el parte de cierre pide qué falta · 0.9.54 · Horas extra del área técnica: solo las aprueba Fernando · 0.9.53 · Arreglo: el cierre del día se ve también desde Inicio · 0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
+var VERSION = '0.9.95 · Los 15 entregables de cada proyecto con casilla y % · 0.9.94 · La técnica solo ve las obras donde tiene trabajo; «Proyecto terminado» · 0.9.93 · Panel de ejecución de la obra: cronograma por fases y poner gente · 0.9.92 · Plan de cobros: varios cobros de una obra de una vez · 0.9.91 · Recuadros de próximas nóminas y paga extra; «Pagos» solo con facturas de proveedores · 0.9.90 · Las nóminas solo salen en su tarjeta «Nóminas y pagas extra» · 0.9.89 · «Pedir a la Fabíola» también en Ventas aprobadas · 0.9.88 · Proponer el material de las partidas · 0.9.87 · Importes de partidas leídos aunque Google los junte · 0.9.86 · Las partidas se leen solas al cambiar un PDF · 0.9.85 · Arreglo al leer partidas: «Pa», bonificaciones y opcionales · 0.9.84 · Los PDF antiguos de la obra van a «Antiguos (no usar)» · 0.9.83 · Quitar una parte (p. ej. Carpintería) en los PDF de la obra · 0.9.82 · Botón de foto visible al decir «Algo no cuadra» · 0.9.81 · Visita de obra en su propia pantalla; el Edson no revisa su propio parte · 0.9.80 · App más rápida al abrir (fichaje con el inicio, contador aparte) · 0.9.79 · Correcciones en rojo y pendientes de la obra para todo el equipo · 0.9.78 · Visita de obra del Edson y valoración desde el 17/12 · 0.9.77 · Correcciones: el operario ve lo que no cuadra y responde con foto · 0.9.76 · La nota del Edson sale en la revisión del día anterior · 0.9.75 · Valoración mensual de los operarios (ficha y reprocesos) · 0.9.74 · Trabajos extra: los apunta el operario y el Edson decide si se cobran · 0.9.73 · El Edson valida cada parte y el % de partidas es obligatorio · 0.9.72 · «Revisar partes» enseña los partes de los últimos días · 0.9.71 · Revisión del día anterior: tareas cumplidas y si se pagó el día · 0.9.70 · Corregir una pausa o una jornada entera de una vez · 0.9.69 · La Isa ve lo suyo de «Hoy necesita acción» · 0.9.68 · Lista de pendientes de la Isa con casillas · 0.9.67 · Adelantos también en la nómina de cada mes · 0.9.66 · Horas extra sin aprobar en «Hoy necesita acción» · 0.9.65 · Horas extra: las aprueban la Isa y Fernando · 0.9.64 · Hasta 12 fotos por parte · 0.9.63 · La salida se ficha sin esperar al cierre del día · 0.9.62 · El Edson puede cambiar, añadir y quitar partidas · 0.9.61 · Cierre del día de la técnica: solo los proyectos trabajados hoy · 0.9.60 · Hoja de material para el Edson y la Fabíola · 0.9.59 · Abajo solo sale el número de la versión · 0.9.58 · Paga extra con adelantos y previsión de junio y diciembre · 0.9.57 · Botón «Inicio» siempre visible arriba · 0.9.56 · Casillas para dar por hechas las tareas del día · 0.9.55 · «Falta algo» en el parte de cierre pide qué falta · 0.9.54 · Horas extra del área técnica: solo las aprueba Fernando · 0.9.53 · Arreglo: el cierre del día se ve también desde Inicio · 0.9.52 · Captura o PDF del avance de cada proyecto de la Fabíola · 0.9.51 · Cierre del día del Edson, la Fabíola y la Isa · 0.9.50 · Más rápida: Panel en caché y cada hoja se lee una vez · 0.9.49 · Partidas solo con la lista de ejecución · 0.9.48 · Nóminas y pagas extra, con previsión de los próximos meses · 0.9.47 · Anular impuestos apuntados por error · 0.9.46 · Pestaña «Revisar partes» para el Edson · 0.9.45 · Revisar partes con pantalla propia · 0.9.44 · «Revisar partes» abre solo lo pendiente · 0.9.43 · Botón de vídeo de ayuda · 0.9.42 · La Fabíola ve todas las obras (como antes) · 0.9.40 · Aviso de horas extra en el fichaje · 0.9.39 · Horas del fichaje y horas extra con OK del Edson · 0.9.38 · Corregir compras antes de aprobarlas · 0.9.37 · Pagos separados por tipo · 0.9.36 · Arreglo: impuestos que no salían · 0.9.35 · Fotos sin pedir permiso y partida compartida · 0.9.34 · Parte de cierre más claro · 0.9.33 · Encargo hecho con entrega y enlace · 0.9.32 · Encargos hechos: Visto y fuera · 0.9.31 · Llamada hecha con próxima cita (también En espera) · 0.9.30 · Agenda que cabe en el móvil · 0.9.29 · Logo en la app · 0.9.28 · Ventas: lo enviado arriba · 0.9.27 · Inicio con botones grandes · 0.9.26 · Material por partida · 0.9.25 · Aviso si las partidas no pagan el día · 0.9.24 · Urgencias, reprocesos y gastos generales · 0.9.23 · Aviso de herramientas para operarios · 0.9.22 · Partidas solas al ganar el lead · 0.9.21 · Cambiar la obra de un día en la agenda · 0.9.20 · Descartar lead a más de 50 km · 0.9.19 · Tareas del día por operario · 0.9.18 · Agenda semanal día por día · 0.9.17 · Agenda del equipo por semanas · 0.9.16 · Informe de la semana de las obras · 0.9.15 · PDF a la vista en la ficha del lead · 0.9.14 · Subir PDF más claro · 0.9.13 · Dos pausas fijas (almuerzo y comida) · 0.9.12 · Comida fija y fichajes por revisar · 0.9.11 · Pausa para comer en el fichaje · 0.9.10 · Quién recomendó el lead · 0.9.9 · Partidas desde el lead · 0.9.8 · Lista de calidad, Estoy parado y compras por partida · 0.9.7 · Partidas y avance de obra desde el parte diario · 0.9.6 · Editar y quitar deudas y fijos · 0.9.5 · Encargos a la Fabíola y cambios de la Isa para aprobar · 0.9.4 · Corregir y anular cobros y pagos · 0.9.3 · Las obras nuevas salen al momento en Cobros y pagos · 0.9.2 · Leads de la web desde el correo · El Edson valida el cierre y la Isa factura desde Cobros y pagos · Margen, punto de equilibrio e impuestos · RRHH: fichas, vacaciones con saldo, cursos con caducidad, nóminas y registro de jornada · Activar operarios desde Accesos · Avance del Edson · Parte diario, cierre y vacaciones · Proyecto técnico · Ventas (leads, seguimiento y paso a obra) · deudas y pagos fijos · sin ejemplos';
 var DIAS_SESION = 30;          // el móvil del Edson recuerda el PIN 30 días
 var MAX_FALLOS_PIN = 5;        // tras 5 PIN erróneos, bloqueo de 15 minutos
 var MAX_FOTOS = 5;
@@ -122,6 +122,11 @@ var ESQUEMA = {
         ['dr', 'Código DR', 't'], ['estado', 'Estado del proyecto', 't'], ['entrega', 'Entrega al Edson', 'f'],
         ['planos', 'Enlace a planos y detalles', 't'], ['notas', 'Notas de ejecución para el Edson', 't'],
         ['actualizado', 'Actualizado el', 'fh'], ['usuario', 'Por', 't']
+      ],
+      // 0.9.95: los 15 entregables de cada proyecto (casilla + %), decididos por Fernando el 18/12/2026
+      Entregables: [
+        ['dr', 'Código DR', 't'], ['n', 'N.º', 'n'], ['entregable', 'Entregable', 't'], ['pct', '% hecho', 'n'], ['noAplica', 'No aplica', 's'],
+        ['enlace', 'Enlace (Drive)', 't'], ['actualizado', 'Actualizado el', 'fh'], ['usuario', 'Por', 't']
       ],
       Materiales: [
         ['id', 'ID', 't'], ['dr', 'Código DR', 't'], ['estancia', 'Estancia / partida', 't'], ['material', 'Material', 't'],
@@ -295,7 +300,7 @@ var ESQUEMA = {
 var OCULTAR_EJEMPLOS = true;
 
 /* Pestañas nuevas que la app crea sola (vacías) si aún no existen */
-var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/CierreDia', 'admin/AvanceProyecto', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida', 'produccion/Extras', 'produccion/Valoracion', 'produccion/Correcciones', 'produccion/Visitas', 'produccion/Cronograma'];
+var CREAR_SI_FALTA = ['admin/Jornada', 'admin/HorasExtra', 'admin/CierreDia', 'admin/AvanceProyecto', 'admin/Vacaciones', 'admin/Empleados', 'admin/Formación', 'admin/Nóminas', 'produccion/Partes', 'financiero/Deudas y fijos', 'financiero/Impuestos', 'financiero/Cambios', 'financiero/Sueldos', 'ventas/Leads', 'ventas/Proyectos', 'ventas/Materiales', 'ventas/Encargos', 'ventas/Presupuestos', 'produccion/Partidas', 'produccion/Avances', 'produccion/Checklist', 'produccion/Calidad', 'produccion/Paradas', 'produccion/CompraPartida', 'produccion/Agenda', 'produccion/Tareas', 'produccion/MaterialPartida', 'produccion/Extras', 'produccion/Valoracion', 'produccion/Correcciones', 'produccion/Visitas', 'produccion/Cronograma', 'ventas/Entregables'];
 
 /* Qué pantallas ve cada rol en esta versión */
 var PANTALLAS = {
@@ -400,7 +405,8 @@ var ACCIONES = {
   archivarEncargo: { roles: [] },
   verFoto:       { roles: ['PRODUCCION', 'FINANCIERO', 'TECNICA', 'OPERARIO'] },   // 0.9.77: el operario solo las de sus correcciones
   guardarProyecto: { roles: ['TECNICA'] },
-  terminarProyecto: { roles: ['TECNICA'] },             // 0.9.94: la Fabíola da su parte por terminada (la obra sale de su lista)
+  terminarProyecto: { roles: ['TECNICA'] },
+  guardarEntregables: { roles: ['TECNICA'] },          // 0.9.95: casillas y % de los 15 entregables             // 0.9.94: la Fabíola da su parte por terminada (la obra sale de su lista)
   guardarMaterial: { roles: ['TECNICA'] },
   archivarMaterial: { roles: ['TECNICA'] },
   panel:         { roles: [] },
@@ -480,7 +486,7 @@ function llamar(ctx, accion, datos) {
       crearEnlace: accCrearEnlace_, activarUsuario: accActivarUsuario_, misDias: accMisDias_, verArchivo: accVerArchivo_,
       guardarEmpleado: accGuardarEmpleado_, guardarFormacion: accGuardarFormacion_, archivarFormacion: accArchivarFormacion_, subirNomina: accSubirNomina_, finanzas: accFinanzas_, cobrar: accCobrar_,
       pagar: accPagar_, nuevoCobro: accNuevoCobro_, nuevosCobros: accNuevosCobros_, nuevoPago: accNuevoPago_, anularMovimiento: accAnularMovimiento_, anularImpuesto: accAnularImpuesto_, sueldos: accSueldos_, guardarSueldo: accGuardarSueldo_, pagarSueldo: accPagarSueldo_, preverSueldos: accPreverSueldos_, anularSueldo: accAnularSueldo_, adelantoSueldo: accAdelantoSueldo_, editarMovimiento: accEditarMovimiento_, aprobarCambio: accAprobarCambio_, saldos: accSaldos_, impuestos: accImpuestos_, crearCalendarioFiscal: accCrearCalendarioFiscal_, guardarImpuesto: accGuardarImpuesto_, guardarFijo: accGuardarFijo_, archivarFijo: accArchivarFijo_,
-      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, partesRecientes: accPartesRecientes_, revisarParte: accRevisarParte_, extras: accExtras_, valoracionMes: accValoracionMes_, faltaInjustificada: accFaltaInjustificada_, quitarValoracion: accQuitarValoracion_, responsablesReproceso: accResponsablesReproceso_, miValoracion: accMiValoracion_, misCorrecciones: accMisCorrecciones_, responderCorreccion: accResponderCorreccion_, correcciones: accCorrecciones_, guardarVisita: accGuardarVisita_, cerrarCorreccion: accCerrarCorreccion_, correccionAReproceso: accCorreccionAReproceso_, decidirExtraObra: accDecidirExtraObra_, guardarProyecto: accGuardarProyecto_, terminarProyecto: accTerminarProyecto_,
+      obras: accObras_, guardarObra: accGuardarObra_, avanceObra: accAvanceObra_, proyecto: accProyecto_, encargar: accEncargar_, encargos: accEncargos_, responderEncargo: accResponderEncargo_, archivarEncargo: accArchivarEncargo_, verFoto: accVerFoto_, partesRecientes: accPartesRecientes_, revisarParte: accRevisarParte_, extras: accExtras_, valoracionMes: accValoracionMes_, faltaInjustificada: accFaltaInjustificada_, quitarValoracion: accQuitarValoracion_, responsablesReproceso: accResponsablesReproceso_, miValoracion: accMiValoracion_, misCorrecciones: accMisCorrecciones_, responderCorreccion: accResponderCorreccion_, correcciones: accCorrecciones_, guardarVisita: accGuardarVisita_, cerrarCorreccion: accCerrarCorreccion_, correccionAReproceso: accCorreccionAReproceso_, decidirExtraObra: accDecidirExtraObra_, guardarProyecto: accGuardarProyecto_, terminarProyecto: accTerminarProyecto_, guardarEntregables: accGuardarEntregables_,
       guardarMaterial: accGuardarMaterial_, proponerMaterial: accProponerMaterial_, archivarMaterial: accArchivarMaterial_,
       anadirLista: accAnadirLista_, misPartes: accMisPartes_, guardarParte: accGuardarParte_, marcarTarea: accMarcarTarea_, marcarPendiente: accMarcarPendiente_, misAcciones: accMisAcciones_,
       fichar: accFichar_, miJornada: accMiJornada_, miCierre: accMiCierre_, guardarCierre: accGuardarCierre_, jornadaEquipo: accJornadaEquipo_, corregirJornada: accCorregirJornada_, olvideFichar: accOlvideFichar_, horasExtra: accHorasExtra_, decidirExtra: accDecidirExtra_,
@@ -1528,6 +1534,7 @@ function accObras_(u) {
   var tel = {};
   leer_('ventas', 'Clientes').forEach(function (c) { if (c.id) tel[c.id] = c.telefono || ''; });
   var proy = {}; leer_('ventas', 'Proyectos').forEach(function (p) { if (p.dr) proy[p.dr] = p.estado || ''; });
+  var entFilas = leer_('ventas', 'Entregables');
   return {
     obras: obras.map(function (o) {
       return {
@@ -1539,7 +1546,7 @@ function accObras_(u) {
         gasto: Math.round(((gasto[o.dr] || 0) + num_(o.otrosGastos)) * 100) / 100,
         costes: costes[o.dr] || { compras: 0, facturas: 0, horas: 0, horasEur: 0, otros: 0, total: 0 },
         margen: margenObra_(o, costes[o.dr]),
-        proyEstado: proy[o.dr] || '', urgencia: /^(URGENCIA|REPROCESO)\b/i.test(String(o.tipo || ''))   // 0.9.94
+        proyEstado: proy[o.dr] || '', pctProyecto: (function (e) { return e.empezado ? e.total : null; })(entregablesDe_(o.dr, entFilas)), urgencia: /^(URGENCIA|REPROCESO)\b/i.test(String(o.tipo || ''))   // 0.9.94
       };
     }).map(function (x) {
       if (u && u.rol === 'PRODUCCION') {   // el Edson: sin importe del presupuesto ni margen (decidido el 06/12/2026)
@@ -1984,6 +1991,23 @@ function accImportarLeads_(u, d) {
 /* PROYECTO TÉCNICO Y MATERIALES (Fabíola)                             */
 /* ------------------------------------------------------------------ */
 
+var ENTREGABLES_PROYECTO = ['Levantamiento del existente / demolición', 'Planta final de la reforma / construcción',
+  'Planta de pladur: situación y especificación de los tabiques', 'Planta de referencia de las vistas de pladur', 'Vistas y detalles de cada tabique de pladur',
+  'Falso techo', 'Despiece y acabados del suelo', 'Acabados de pared y alzados de las estancias', 'Mobiliario y equipos en su posición final',
+  'Electricidad con cuadros eléctricos', 'Ventilaciones y conductos de aire', 'Iluminación', 'Agua y saneamiento', 'Cuadro de las puertas nuevas',
+  'Especificación de los acabados'];
+/** Los 15 entregables de una obra con su % (los «No aplica» no cuentan) y el % total. */
+function entregablesDe_(dr, filas) {
+  var por = {}; (filas || leer_('ventas', 'Entregables')).forEach(function (e) { if (e.dr === dr) por[num_(e.n)] = e; });
+  var lista = ENTREGABLES_PROYECTO.map(function (t, i) {
+    var e = por[i + 1] || {};
+    return { n: i + 1, entregable: t, pct: e.pct === '' || e.pct === undefined ? 0 : num_(e.pct), noAplica: siNo_(e.noAplica), enlace: e.enlace || '' };
+  });
+  var cuentan = lista.filter(function (x) { return !x.noAplica; });
+  var total = cuentan.length ? Math.round(cuentan.reduce(function (t, x) { return t + x.pct; }, 0) / cuentan.length) : 0;
+  return { lista: lista, total: total, empezado: Object.keys(por).length > 0 };
+}
+
 var ESTADOS_PROYECTO = ['Pendiente', 'En diseño', 'Aprobado por el cliente', 'Entregado al Edson', 'Terminado'];   // 0.9.94: «Terminado» = la Fabíola ya no tiene nada que hacer en esa obra
 
 function obraExiste_(dr) {
@@ -2199,8 +2223,39 @@ function accProyecto_(u, d) {
       actualizado: p.actualizado ? Utilities.formatDate(p.actualizado, ZONA, 'dd/MM/yyyy HH:mm') : '' },
     materiales: mats,
     totalMateriales: Math.round(mats.reduce(function (t, m) { return t + m.total; }, 0) * 100) / 100,
-    estados: ESTADOS_PROYECTO, hojaCostes: !!hojaCostesDe_(o.dr)
+    estados: ESTADOS_PROYECTO, hojaCostes: !!hojaCostesDe_(o.dr),
+    entregables: entregablesDe_(o.dr)
   };
+}
+
+/** 0.9.95: guarda las casillas y el % de los entregables de una obra (se actualiza la misma fila; nada se borra). */
+function accGuardarEntregables_(u, d) {
+  var o = obraExiste_(d.dr);
+  var lista = Array.isArray(d.lista) ? d.lista.slice(0, ENTREGABLES_PROYECTO.length) : [];
+  var limpio = lista.map(function (x) {
+    var n = Math.round(num_(x && x.n));
+    if (!(n >= 1 && n <= ENTREGABLES_PROYECTO.length)) throw errorUsuario_('DATOS', 'Entregable no válido.');
+    var pct = Math.round(num_(x.pct));
+    if (!(pct >= 0 && pct <= 100)) throw errorUsuario_('DATOS', 'El % tiene que estar entre 0 y 100.');
+    var enlace = texto_(x.enlace, 500);
+    if (enlace && !/^https:\/\/(drive|docs)\.google\.com\//.test(enlace)) throw errorUsuario_('DATOS', 'El enlace del punto ' + n + ' debe ser de Google Drive.');
+    return { n: n, pct: pct, noAplica: x.noAplica ? 'Sí' : 'No', enlace: enlace };
+  });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var hay = {}; leer_('ventas', 'Entregables').forEach(function (e) { if (e.dr === o.dr) hay[num_(e.n)] = e; });
+    limpio.forEach(function (x) {
+      var datos = { entregable: ENTREGABLES_PROYECTO[x.n - 1], pct: x.pct, noAplica: x.noAplica, enlace: x.enlace, actualizado: new Date(), usuario: u.id };
+      var e = hay[x.n];
+      if (e) {
+        if (num_(e.pct) === x.pct && siNo_(e.noAplica) === (x.noAplica === 'Sí') && (e.enlace || '') === x.enlace) return;
+        actualizarFila_('ventas', 'Entregables', e._fila, datos);
+      } else { datos.dr = o.dr; datos.n = x.n; anadir_('ventas', 'Entregables', datos); }
+    });
+    registrar_(u.id, 'Entregables del proyecto', o.dr);
+    return entregablesDe_(o.dr);
+  } finally { lock.releaseLock(); }
 }
 
 /** 0.9.94: «✓ Proyecto terminado» (o «Reabrir»): solo cambia el estado del proyecto; lo demás se queda igual. */

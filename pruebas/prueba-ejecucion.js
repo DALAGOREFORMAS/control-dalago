@@ -86,4 +86,17 @@ gas.CacheService.getScriptCache().remove('USUARIOS');
   estado.email = F;
   ok('técnica: «Proyecto terminado» y «Reabrir»');
 }
+// 0.9.95: entregables del proyecto
+estado.email = 'proyectos@dalagoreformas.net';
+let pr = gas.llamar({}, 'proyecto', { dr }).datos.entregables;
+assert.strictEqual(pr.lista.length, 15); assert.strictEqual(pr.total, 0);
+let rr = gas.llamar({}, 'guardarEntregables', { dr, lista: [{ n: 1, pct: 100 }, { n: 2, pct: 50, enlace: 'https://drive.google.com/x' }, { n: 15, pct: 0, noAplica: true }] });
+assert.ok(rr.ok, JSON.stringify(rr));
+assert.strictEqual(rr.datos.total, Math.round(150 / 14));
+assert.ok(!gas.llamar({}, 'guardarEntregables', { dr, lista: [{ n: 3, pct: 50, enlace: 'http://malo.com' }] }).ok);
+rr = gas.llamar({}, 'guardarEntregables', { dr, lista: [{ n: 1, pct: 100 }] });
+assert.strictEqual(gas.leer_('ventas', 'Entregables').filter((e) => e.dr === dr).length, 3, 'no duplica filas');
+assert.strictEqual(gas.llamar({}, 'obras', {}).datos.obras.find((x) => x.dr === dr).pctProyecto, Math.round(150 / 14));
+estado.email = F;
+ok('entregables: 15 puntos con %, «No aplica» no cuenta, sin filas repetidas');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');
