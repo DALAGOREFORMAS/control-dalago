@@ -99,4 +99,14 @@ assert.strictEqual(gas.leer_('ventas', 'Entregables').filter((e) => e.dr === dr)
 assert.strictEqual(gas.llamar({}, 'obras', {}).datos.obras.find((x) => x.dr === dr).pctProyecto, Math.round(150 / 14));
 estado.email = F;
 ok('entregables: 15 puntos con %, «No aplica» no cuenta, sin filas repetidas');
+// 0.9.97: «Hoy tienes que hacer» de la técnica
+estado.email = F;
+gas.llamar({}, 'guardarObra', { dr, cliente: 'Prueba', direccion: 'x', barrio: 'Santa Pola', tipo: 'Reforma', estado: 'Pendiente de inicio', inicio: gas.sumarDias_(hoy, 5), fin: gas.sumarDias_(hoy, 60), horasPrev: 600 });
+estado.email = 'proyectos@dalagoreformas.net';
+let ht = gas.llamar({}, 'hoyTecnica', {});
+assert.ok(ht.ok, JSON.stringify(ht));
+assert.ok(ht.datos.lineas.some((x) => x.color === 'rojo' && x.texto.indexOf(dr) >= 0 && /empieza/.test(x.texto)), JSON.stringify(ht.datos));
+assert.ok(ht.datos.lineas.some((x) => x.color === 'verde' && x.texto.indexOf(drT) >= 0));
+estado.email = F;
+ok('«Hoy tienes que hacer»: obra que empieza pronto con el proyecto a medias y obra terminada por Fernando');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

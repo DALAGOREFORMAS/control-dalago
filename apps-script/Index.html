@@ -360,7 +360,7 @@ function barraJornada(ya) {
         pend.map(function (iso) { return '<button class="btn peq b-cierre-pend" type="button" data-dia="' + iso + '">Hacer el del ' + iso.slice(8, 10) + '/' + iso.slice(5, 7) + '</button>'; }).join(' ') + '</div>');
       Array.prototype.forEach.call(b.querySelectorAll('.b-cierre-pend'), function (x) { x.onclick = function () { formCierre(false, x.dataset.dia); }; });
     }
-    // 0.9.68: la Isa ve lo que dejó pendiente en su último cierre como lista con casillas
+    // 0.9.68: la Isa (y desde la 0.9.97 la técnica) ve lo que dejó pendiente en su último cierre como lista con casillas
     var pa = r.pendienteAnterior;
     if (pa && (pa.items.length || pa.bloqueo)) {
       var hechas = pa.items.filter(function (x) { return x.hecho; }).length;
@@ -1494,9 +1494,15 @@ function pObras(c) {
               (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' +
                 ' <button class="btn peq sec" data-enc="' + esc(o.dr) + '">Pedir a la Fabíola</button>' : '') + '</td></tr>';   // 0.9.89
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
-    if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="encargos-fab"></div>' + html;
+    if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="hoy-tec"></div><div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
     if ($('encargos-fab')) tarjetaEncargosFabiola($('encargos-fab'));
+    if ($('hoy-tec')) api('hoyTecnica').then(function (h) {   // 0.9.97: lo que tiene que hacer hoy
+      var col = { rojo: '#c62828', ambar: '#e8a200', verde: '#1e8e3e' };
+      $('hoy-tec').innerHTML = '<div class="tarjeta" style="border-left:4px solid #114EAE"><h2>Hoy tienes que hacer</h2>' +
+        (h.lineas.length ? h.lineas.map(function (x) { return '<div style="margin:.3rem 0"><span class="punto" style="background:' + col[x.color] + ';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.45rem"></span>' + esc(x.texto) + '</div>'; }).join('')
+          : '<p class="muted">Nada urgente: sigue con tus proyectos. ✓</p>') + '</div>';
+    }).catch(function () { $('hoy-tec').innerHTML = ''; });
     if ($('b-ver-term')) $('b-ver-term').onclick = function () { estado.verTerminadas = !estado.verTerminadas; pObras(c); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-term], button[data-reab], button[data-okterm]'), function (b) {
       b.onclick = function () {
@@ -2770,6 +2776,8 @@ function proyectoObra(o) {
               '<label class="muted" style="white-space:nowrap"><input type="checkbox" class="ent-na"' + (x.noAplica ? ' checked' : '') + '> No aplica</label></div>';
           }).join('') + '<button class="btn" style="margin-top:.6rem" type="submit">Guardar entregables</button></form></div>';
       })(r.entregables) +
+      '<div style="margin-top:1.2rem"><div class="fila"><h2>Compra técnica · objetivos de precio</h2><button class="btn peq" type="button" id="b-compra-tec">🛒 Abrir</button></div>' +
+        '<p class="muted">Sale de la hoja de costes de la obra: el «máximo a pagar» de cada partida. Apunta el precio que consigues y el proveedor; verde si queda por debajo del objetivo.</p><div id="compra-tec"></div></div>' +
       '<div class="fila" style="margin-top:1.2rem"><h2>Materiales elegidos con el cliente</h2><button class="btn peq sec" type="button" id="b-nuevo-mat">+ Material</button></div>' +
       '<div id="f-mat" class="oculto"></div>' +
       (r.materiales.length ? '<div class="tabla-scroll"><table><thead><tr><th>Material</th><th>Proveedor</th><th class="num">Cantidad</th><th class="num">Total</th><th>Cliente</th><th></th></tr></thead><tbody>' +
@@ -2806,6 +2814,50 @@ function proyectoObra(o) {
       });
       api('guardarEntregables', { dr: o.dr, lista: lista }).then(function (y) { b.disabled = false; toast('Entregables guardados: ' + y.total + ' %'); })
         .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+    };
+    $('b-compra-tec').onclick = function () {
+      var cb = $('compra-tec'), bt = this;
+      if (cb.innerHTML) { cb.innerHTML = ''; bt.textContent = '🛒 Abrir'; return; }
+      cb.innerHTML = '<p class="muted">Leyendo la hoja de costes… (la primera vez tarda unos segundos)</p>'; bt.textContent = 'Cerrar';
+      api('compraTecnica', { dr: o.dr }).then(function (q) {
+        if (!q.hayHoja) { cb.innerHTML = '<p class="muted">Esta obra todavía no tiene hoja de costes. Fernando la sube en «Presupuesto y partidas» (hueco 3).</p>'; return; }
+        if (!q.lineas.length) { cb.innerHTML = '<p class="muted">No hay partidas guardadas que coincidan con la hoja de costes.</p>'; return; }
+        var verTodo = false;
+        var pinta = function () {
+          var ls = q.lineas.filter(function (l) { return verTodo || l.tipo !== 'mo'; });
+          var tipoTxt = { material: 'Material', mixto: 'Material + MO', mo: 'Mano de obra' };
+          cb.innerHTML = '<div class="tabla-scroll"><table><thead><tr><th>Partida</th><th class="num">Objetivo máx.</th><th class="num">Conseguido</th><th>Proveedor</th></tr></thead><tbody>' +
+            ls.map(function (l) {
+              return '<tr data-c="' + esc(l.codigo) + '"><td><strong>' + esc(l.codigo) + '</strong> · ' + esc(l.descripcion) + '<br><span class="muted">' + tipoTxt[l.tipo] + '</span></td>' +
+                '<td class="num">' + eur(l.objetivo) + '</td>' +
+                '<td class="num"><input class="ct-c" inputmode="decimal" style="width:7rem;text-align:right" value="' + (l.conseguido === '' ? '' : String(l.conseguido).replace('.', ',')) + '"></td>' +
+                '<td><input class="ct-p" maxlength="120" style="width:10rem" value="' + esc(l.proveedor) + '"></td></tr>';
+            }).join('') + '</tbody></table></div><p id="ct-tot"></p>' +
+            '<button class="btn peq sec" type="button" id="ct-todo">' + (verTodo ? 'Solo lo que se compra' : 'Ver también la mano de obra') + '</button> ' +
+            '<button class="btn" type="button" id="ct-guardar">Guardar compra técnica</button>';
+          var leerN = function (v) { v = String(v || '').replace(/[€\s]/g, ''); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); return v === '' ? '' : (parseFloat(v) || 0); };
+          var tot = function () {
+            var obj = 0, con = 0, objCon = 0;
+            cb.querySelectorAll('tr[data-c]').forEach(function (tr) {
+              var l = q.lineas.filter(function (x) { return x.codigo === tr.dataset.c; })[0], v = leerN(tr.querySelector('.ct-c').value), inp = tr.querySelector('.ct-c');
+              obj += l.objetivo;
+              inp.style.background = v === '' ? '' : v <= l.objetivo ? '#e6f4ea' : '#fde8e8';
+              if (v !== '') { con += v; objCon += l.objetivo; }
+            });
+            $('ct-tot').innerHTML = 'Objetivo total: <b>' + eur(obj) + '</b>' + (objCon ? ' · Ya negociado: <b>' + eur(con) + '</b> de ' + eur(objCon) + ' de objetivo → <b style="color:' + (con <= objCon ? '#1e8e3e' : '#c62828') + '">' + (con <= objCon ? 'ahorro ' : 'te pasas ') + eur(Math.abs(objCon - con)) + '</b>' : '');
+          };
+          cb.addEventListener('input', tot); tot();
+          $('ct-todo').onclick = function () { verTodo = !verTodo; pinta(); };
+          $('ct-guardar').onclick = function () {
+            var b = this; b.disabled = true;
+            var lineas = [].map.call(cb.querySelectorAll('tr[data-c]'), function (tr) { return { codigo: tr.dataset.c, conseguido: leerN(tr.querySelector('.ct-c').value), proveedor: tr.querySelector('.ct-p').value.trim() }; });
+            lineas.forEach(function (x) { var l = q.lineas.filter(function (y) { return y.codigo === x.codigo; })[0]; l.conseguido = x.conseguido; l.proveedor = x.proveedor; });
+            api('guardarCompraTecnica', { dr: o.dr, lineas: lineas }).then(function (y) { b.disabled = false; toast('Compra técnica guardada (' + y.n + ' cambios)'); })
+              .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+          };
+        };
+        pinta();
+      }).catch(function (e) { cb.innerHTML = '<p class="muted">' + esc(e.mensaje || 'No se ha podido leer la hoja de costes.') + '</p>'; });
     };
     $('f-proy').onsubmit = function (ev) {
       ev.preventDefault(); var f = ev.target; var b = f.querySelector('button[type=submit]'); b.disabled = true;
