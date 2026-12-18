@@ -563,13 +563,15 @@ function pintarApp() {
 
 function abrir(p) {
   estado.pantalla = p;
-  $('jornada').style.display = p === 'inicio' ? 'none' : '';   // en Inicio el fichaje es el botón grande
+  // en Inicio el fichaje es el botón grande; 0.9.106 (decisión de Fernando): al Edson la barra del fichaje solo le sale dentro de «Fichar»
+  var esEdsonA = estado.inicio && estado.inicio.usuario && estado.inicio.usuario.rol === 'PRODUCCION';
+  $('jornada').style.display = p === 'inicio' || (esEdsonA && p !== 'fichaje') ? 'none' : '';
   // 0.9.57: botón «Inicio» siempre a la vista en la cabecera (operarios y Edson), fuera de Inicio
   $('b-inicio').classList.toggle('oculto', !(conInicio() && p !== 'inicio'));
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, fichaje: function (c) { c.innerHTML = '<div class="tarjeta"><h2>⏱ Fichar</h2><p class="muted">Arriba tienes todo el fichaje: entrada, pausa, vuelta, salida, «Me olvidé de fichar» y el cierre del día.</p></div>'; barraJornada(); }, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -1863,7 +1865,7 @@ function avancesPorValidar(cont) {
   api('avancesPorValidar').then(function (r) {
     if (!r.grupos.length) { cont.innerHTML = ''; return; }
     cont.innerHTML = '<div class="tarjeta" style="border:2px solid var(--azul)"><h2>Avance de partidas por revisar</h2>' +
-      '<p class="muted">Mira las fotos del parte. Si el trabajo está como dicen, pulsa "Sí"; si no, "No". Solo cuenta para el avance de la obra lo que aceptas.</p>' +
+      '<p class="muted">Mira las fotos del parte. Si el trabajo está como dicen, pulsa "Sí"; si no, "No". Solo cuenta para el avance de la obra lo que aceptas. <strong>Ojo: esto no valida el parte.</strong> Después, abajo en «Partes de los últimos días», pulsa «✓ Validado» o «Algo no cuadra».</p>' +
       r.grupos.map(function (g) {
         return '<div class="item"><div class="fila"><strong>' + esc(g.obra) + '</strong><span class="muted">' + esc(g.quien) + ' · ' + esc(g.fecha) + '</span></div>' +
           (g.trabajo ? '<div>' + esc(g.trabajo) + '</div>' : '') +
@@ -2107,8 +2109,9 @@ function pEjecucion(c, semana) {
       var abiertas = f.partidas.filter(function (p) { return p.avance < 100; });
       return '<div class="tarjeta ej-fase" data-i="' + i + '" style="border-left:6px solid ' + colores[f.color] + '">' +
         '<div class="fila" style="flex-wrap:wrap;gap:.4rem"><h3 style="margin:0">' + esc(f.fase) + '</h3>' +
-          '<span class="nota">' + f.partidas.length + ' partidas · ' + f.pesoPct + ' % de la obra' + (f.horas ? ' · ' + f.horas + ' h previstas' : '') + '</span></div>' +
+          '<span class="nota">' + f.partidas.length + ' partidas · ' + f.pesoPct + ' % de la obra' + (f.horas ? ' · ' + f.horas + ' h previstas' : '') + (f.jornadas !== null && f.jornadas !== undefined ? ' · <b>≈ ' + String(f.jornadas).replace('.', ',') + ' jornadas de 1 operario</b>' : '') + '</span></div>' +
         barra(f) +
+        (f.ganados ? '<div class="txt-verde" style="margin-top:.3rem">✓ Terminada ' + f.ganados + ' día(s) laborable(s) antes. <button class="btn peq" type="button" data-adelantar="' + i + '">⏩ Adelantar las fases siguientes ' + f.ganados + ' día(s)</button></div>' : '') +
         '<div style="font-weight:600;color:' + colores[f.color] + '">' + esc(estadoTxt(f)) + '</div>' +
         '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin-top:.4rem">' +
           '<label class="nota">Empieza <input type="date" class="ej-desde" value="' + esc(f.desde) + '"></label>' +
@@ -2116,7 +2119,9 @@ function pEjecucion(c, semana) {
         (f.gente.length ? '<div class="nota" style="margin-top:.3rem">👷 ' + f.gente.map(function (g) { return '<b>' + esc(g.nombre) + '</b> ' + g.dias + ' día(s) (' + esc(g.desde) + '–' + esc(g.hasta) + ')'; }).join(' · ') + '</div>' : '') +
         (abiertas.length ? '<button class="btn peq" type="button" data-poner="' + i + '" style="margin-top:.5rem">👷 Poner gente</button>' : '<div class="nota">✓ Todas sus partidas al 100 %</div>') +
         '<details style="margin-top:.4rem"><summary class="nota">Ver las ' + f.partidas.length + ' partidas</summary>' + f.partidas.map(function (p) {
-          return '<div class="nota">' + esc(p.codigo) + ' · ' + esc(p.descripcion) + ' — <b>' + p.avance + ' %</b></div>'; }).join('') + '</details>' +
+          return '<div class="nota">' + esc(p.codigo) + ' · ' + esc(p.descripcion) + (p.oficio ? ' <span class="muted">(' + esc(p.oficio) + ')</span>' : '') + ' — <b>' + p.avance + ' %</b>' +
+            (p.jornadas !== null && p.jornadas !== undefined ? ' · ≈ ' + String(p.jornadas).replace('.', ',') + ' jornada(s) de 1 operario' : '') + '</div>'; }).join('') +
+          '<div class="nota muted" style="margin-top:.3rem">Jornadas = lo que se cobra de mano de obra en esa partida ÷ lo que tiene que sacar un operario al día (con el beneficio). Con 2 operarios, la mitad de días.</div></details>' +
         '<div class="ej-poner"></div></div>';
     }).join('');
     var sem = r.semana;
@@ -2151,6 +2156,15 @@ function pEjecucion(c, semana) {
       api('guardarCronograma', { dr: o.dr, fases: fases }).then(function (y) { toast('Fechas guardadas (' + y.n + ' fases)'); rec(); })
         .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
     };
+    c.querySelectorAll('[data-adelantar]').forEach(function (b) {   // 0.9.106
+      b.onclick = function () {
+        var f = r.fases[+b.dataset.adelantar];
+        if (!confirm('¿Adelantar ' + f.ganados + ' día(s) laborable(s) todas las fases que van después de «' + f.fase + '»? (La gente ya puesta en la Agenda no se mueve.)')) return;
+        b.disabled = true;
+        api('adelantarFases', { dr: o.dr, fase: f.fase }).then(function (y) { toast('Fases adelantadas ' + y.dias + ' día(s)'); pEjecucion(c, semana); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido.'); });
+      };
+    });
     c.querySelectorAll('[data-poner]').forEach(function (b) {
       b.onclick = function () {
         var el = b.closest('.ej-fase'), f = r.fases[+b.dataset.poner], box = el.querySelector('.ej-poner');
@@ -3340,6 +3354,10 @@ function pInicio(c) {
       $('bi-cierre-pend').onclick = function () { formCierre(false, dpend); };
     }
     if ($('bi-pausa')) $('bi-pausa').onclick = function () { fichar('Pausa', this); };
+    if (estado.inicio.usuario.rol === 'PRODUCCION') {   // 0.9.106: lo demás del fichaje, dentro de «Fichar»
+      hueco.insertAdjacentHTML('beforeend', '<div class="inicio-mas" style="margin:-.4rem 0 .9rem"><button class="btn peq sec" type="button" id="bi-fichaje-mas">⏱ Más del fichaje: me olvidé de fichar, cierre del día…</button></div>');
+      $('bi-fichaje-mas').onclick = function () { abrir('fichaje'); };
+    }
   }).catch(function () { var hu = $('bi-fichar-hueco'); if (hu) hu.innerHTML = ''; });
 }
 
@@ -3359,26 +3377,60 @@ function pPronto(c) {
 /* Partes de cierre por validar (Edson y Fernando): solo con su OK la Isa puede facturar */
 /* 0.9.78: «Visita de obra»: el Edson dicta (micrófono del teclado) lo que ve de cada operario */
 function pintaVisitaForm(cont, r, sola) {
+  // 0.9.106: la visita de obra tiene su propia pantalla (solo el Edson y Fernando): texto por operario, texto largo
+  // (por ejemplo, la transcripción del audio, para ir copiando a cada uno) y fotos, vídeos y audios; todo se guarda de una vez
   if (!cont) return;
   var ahora = new Date(), hh = ('0' + ahora.getHours()).slice(-2) + ':' + ('0' + ahora.getMinutes()).slice(-2);
-  cont.innerHTML = '<details class="tarjeta" id="visita-det"' + (estado.abrirVisita ? ' open' : '') + '><summary><strong>🔍 Visita de obra</strong> <span class="muted">· dicta lo que ves de cada operario</span></summary>' +
+  var archivos = [];
+  cont.innerHTML = '<div class="tarjeta"><h2>🔍 Visita de obra</h2><p class="muted">Solo lo veis tú y Fernando. Los operarios nunca lo ven.</p>' +
     '<form autocomplete="off" style="margin-top:.5rem"><div class="dos"><div><label class="campo">Obra</label><select name="dr"><option value="">— Elige —</option>' +
     (r.obras || []).map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></div>' +
     '<div><label class="campo">Llegué a las</label><input name="hora" value="' + hh + '" maxlength="5"></div></div>' +
     '<p class="muted">Pulsa el 🎤 del teclado y habla. Escribe solo en los operarios que has visto.</p>' +
-    (r.operarios || []).map(function (o) { return '<label class="campo">' + esc(o.nombre) + '</label><textarea rows="2" maxlength="1500" data-u="' + esc(o.id) + '" placeholder="Ej.: 15:40 aún en el descanso sin avisar (tenía que volver a las 13:30). Con EPIs y casco, poniendo lámparas del pasillo."></textarea>'; }).join('') +
-    '<label class="campo">Resumen general de la obra <span class="muted">(opcional)</span></label><textarea name="general" rows="2" maxlength="1500"></textarea>' +
-    '<button class="btn" type="submit" style="margin-top:.6rem">Guardar visita</button></form></details>';
-  if (estado.abrirVisita) setTimeout(function () { cont.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    (r.operarios || []).map(function (o) { return '<label class="campo">' + esc(o.nombre) + '</label><textarea rows="2" maxlength="1500" data-u="' + esc(o.id) + '" placeholder="Ej.: 15:40 aún en el descanso sin avisar. Con EPIs y casco, poniendo lámparas del pasillo."></textarea>'; }).join('') +
+    '<label class="campo">Texto completo de la visita <span class="muted">(opcional: pega aquí lo que dictaste o la transcripción del audio y copia a cada operario lo suyo)</span></label><textarea name="general" rows="8" maxlength="6000"></textarea>' +
+    '<label class="campo">Fotos, vídeos y audios <span class="muted">(el audio, grábalo con la grabadora del móvil y súbelo aquí)</span></label>' +
+    '<button class="btn sec" type="button" id="v-arch-b">📎 Añadir fotos, vídeos o audio</button><input type="file" id="v-arch" multiple accept="image/*,video/*,audio/*" style="display:none"><div id="v-arch-lista" class="muted" style="margin-top:.3rem"></div>' +
+    '<button class="btn" type="submit" style="margin-top:.8rem">Guardar visita</button></form></div>' +
+    '<div class="tarjeta"><h2>Visitas anteriores</h2><div id="v-lista"><span class="girando oscuro"></span></div></div>';
   estado.abrirVisita = false;
-  var f = cont.querySelector('form');
+  var f = cont.querySelector('form'), lista = $('v-arch-lista'), subiendo = 0;
+  var pinta = function () { lista.innerHTML = archivos.map(function (a) { return '✓ <a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.nombre) + '</a>'; }).join('<br>') + (subiendo ? '<div>Subiendo ' + subiendo + '…</div>' : ''); };
+  $('v-arch-b').onclick = function () { if (!f.dr.value) { toast('Elige primero la obra'); return; } $('v-arch').click(); };
+  $('v-arch').onchange = function () {
+    var fs = Array.prototype.slice.call(this.files || []); this.value = '';
+    fs.forEach(function (file) {
+      subiendo++; pinta();
+      var esImg = /^image\//.test(file.type);
+      (esImg ? comprimir(file).then(function (u) { return { tipo: 'image/jpeg', datos: u.split(',')[1] }; })
+        : new Promise(function (ok, ko) {
+            if (file.size > 28 * 1024 * 1024) { ko({ mensaje: file.name + ' pesa demasiado (máximo unos 25 MB)' }); return; }
+            var lector = new FileReader(); lector.onload = function () { ok({ tipo: file.type || '', datos: String(lector.result).split(',')[1] }); }; lector.onerror = function () { ko({ mensaje: 'No se ha podido leer ' + file.name }); }; lector.readAsDataURL(file);
+          }))
+        .then(function (x) { return api('subirArchivoVisita', { dr: f.dr.value, tipo: x.tipo, datos: x.datos, n: archivos.length + 1 }); })
+        .then(function (y) { archivos.push({ url: y.url, nombre: file.name }); })
+        .catch(function (e) { toast(e.mensaje || 'No se ha podido subir ' + file.name); })
+        .then(function () { subiendo--; pinta(); });
+    });
+  };
   f.onsubmit = function (ev) {
-    ev.preventDefault(); var b = f.querySelector('button[type=submit]'); b.disabled = true;
+    ev.preventDefault();
+    if (subiendo) { toast('Espera a que terminen de subir los archivos'); return; }
+    var b = f.querySelector('button[type=submit]'); b.disabled = true;
     var notas = Array.prototype.map.call(f.querySelectorAll('textarea[data-u]'), function (t) { return { usuario: t.dataset.u, texto: t.value }; }).filter(function (n) { return n.texto.trim(); });
-    api('guardarVisita', { dr: f.dr.value, hora: f.hora.value, notas: notas, general: f.general.value })
-      .then(function (y) { toast('Visita guardada (' + y.n + ')'); abrir(sola ? 'inicio' : 'revisarPartes'); })
+    api('guardarVisita', { dr: f.dr.value, hora: f.hora.value, notas: notas, general: f.general.value, archivos: archivos.map(function (a) { return a.url; }) })
+      .then(function (y) { toast('Visita guardada'); abrir('inicio'); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
   };
+  api('visitas').then(function (v) {
+    var box = $('v-lista'); if (!box) return;
+    box.innerHTML = v.visitas.length ? v.visitas.map(function (x) {
+      return '<div class="item"><div class="fila"><strong>' + esc(x.fecha) + ' · ' + esc(x.hora) + ' · ' + esc(x.dr) + '</strong><span class="muted">' + esc(x.por || '') + '</span></div>' +
+        x.notas.map(function (n) { return '<div><strong>' + esc(n.nombre) + ':</strong> ' + esc(n.texto) + '</div>'; }).join('') +
+        (x.general ? '<div style="white-space:pre-wrap;margin-top:.2rem">' + esc(x.general) + '</div>' : '') +
+        (x.archivos.length ? '<div class="muted" style="margin-top:.2rem">' + x.archivos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">📎 Archivo ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
+    }).join('') : '<p class="muted">Aún no hay visitas.</p>';
+  }).catch(function () { var box = $('v-lista'); if (box) box.innerHTML = ''; });
 }
 
 /* 0.9.77: correcciones pedidas por el Edson y la respuesta de cada operario */
@@ -3392,7 +3444,9 @@ function pintaCorrecciones(cont) {
     var foto = function (u, t) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : ''; };
     cont.innerHTML = '<div class="tarjeta" style="border-left:4px solid var(--ambar, #E8A317)"><h2>Correcciones pedidas</h2>' + abiertas.map(function (c) {
       return '<div class="item" data-id="' + esc(c.id) + '"><div class="fila"><strong>' + esc(c.dr + ' · ' + c.nombre) + '</strong><span>' + esc(etq[c.estado] || c.estado) + '</span></div>' +
-        '<div>' + esc(c.nota) + ' <span class="muted">(parte del ' + esc(c.fechaParte) + ')</span></div>' +
+        '<div><span class="muted">Nota interna:</span> ' + esc(c.nota) + ' <span class="muted">(parte del ' + esc(c.fechaParte) + ')</span></div>' +
+        // 0.9.106: lo que le llega al operario, aparte y editable
+        '<div class="c-op-txt" style="margin-top:.2rem;padding:.3rem .5rem;background:var(--gris-claro);border-radius:6px"><span class="muted">Le llega al operario:</span> ' + esc(c.notaOperario || c.nota) + ' <button class="btn peq sec c-edit" type="button">✎ Cambiar</button></div>' +
         '<div class="muted">' + [foto(c.fotoEdson, 'Foto del Edson'), foto(c.fotoOperario, 'Foto del operario (corregido)')].filter(String).join(' · ') + (c.respuesta ? ' · «' + esc(c.respuesta) + '»' : '') + '</div>' +
         (c.estado === 'Corregido' ? '<div style="margin-top:.3rem"><button class="btn peq c-ok" type="button">✓ Está bien, cerrar</button> <button class="btn peq sec c-mal" type="button">Sigue mal</button></div>'
           : '<div style="margin-top:.3rem"><button class="btn peq sec c-rep" type="button">➜ Pasar a reproceso y agendar</button></div>') + '</div>';
@@ -3406,6 +3460,14 @@ function pintaCorrecciones(cont) {
         api('correccionAReproceso', { id: it.dataset.id, confirmado: conf }).then(function (y) {
           toast('Reproceso ' + y.dr + ' creado. Ahora asígnalo en la Agenda.'); abrir('agenda');
         }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('.c-edit'), function (b) {   // 0.9.106
+      b.onclick = function () {
+        var it = b.closest('.item'), c0 = abiertas.filter(function (x) { return x.id === it.dataset.id; })[0] || {}, box = it.querySelector('.c-op-txt');
+        box.innerHTML = '<label class="campo">Lo que le llega al operario</label><textarea rows="3" maxlength="1000">' + esc(c0.notaOperario || c0.nota || '') + '</textarea><button class="btn peq" type="button" style="margin-top:.3rem">Guardar</button>';
+        var g = box.querySelector('button');
+        g.onclick = function () { g.disabled = true; api('textoCorreccion', { id: it.dataset.id, texto: box.querySelector('textarea').value }).then(function () { toast('Texto cambiado'); pintaCorrecciones(cont); }).catch(function (e) { g.disabled = false; toast(e.mensaje || 'Error'); }); };
       };
     });
     Array.prototype.forEach.call(cont.querySelectorAll('.c-ok'), function (b) {
@@ -3464,12 +3526,12 @@ function pintaValoracion(cont, mes) {
     var nom = {}; r.operarios.forEach(function (o) { nom[o.id] = o.nombre; });
     cont.innerHTML = '<div class="tarjeta"><div class="fila"><h2>Valoración de los operarios · ' + esc(r.mes.split('-').reverse().join('/')) + '</h2><span style="white-space:nowrap">' +
       '<button class="btn peq sec" type="button" data-mes="' + ant + '">◀</button> <button class="btn peq sec" type="button" data-mes="' + sig + '">▶</button></span></div>' +
-      '<p class="muted">' + (r.verEuros ? 'Hasta ' + eur0(r.maxFicha) + ' por la ficha (proporcional a lo cumplido; puntualidad del fichaje; una falta injustificada la deja en 0) + ' + eur0(r.maxReprocesos) + ' para reprocesos (se descuenta lo que cuestan los que provoca).' : 'Lo que el Edson marca cada día al validar los partes, los retrasos del fichaje y los reprocesos.') + '</p>' +
+      '<p class="muted">' + (r.verEuros ? 'Hasta ' + eur0(r.maxFicha) + ' por la ficha (proporcional a lo cumplido y a los días que pudo trabajar: las vacaciones y días libres descuentan la parte proporcional; puntualidad del fichaje; una falta injustificada la deja en 0) + ' + eur0(r.maxReprocesos) + ' para reprocesos (se descuenta lo que cuestan los que provoca).' : 'Lo que el Edson marca cada día al validar los partes, los retrasos del fichaje y los reprocesos.') + '</p>' +
       '<table><thead><tr><th>Operario</th><th class="num">Días</th><th class="num">Cumplido</th><th>Retrasos / faltas</th>' + (r.verEuros ? '<th class="num">Ficha</th><th class="num">Reprocesos</th><th class="num">Total</th>' : '') + '</tr></thead><tbody>' +
       r.filas.map(function (f) {
         return '<tr><td><strong>' + esc(f.nombre) + '</strong>' + (f.detalle.length ? '<div class="muted">Falló: ' + esc(f.detalle.join(', ')) + '</div>' : '') +
           (f.reprocesos.length ? '<div class="muted">Reprocesos: ' + f.reprocesos.map(function (x) { return esc(x.dr + ' · ' + x.que) + (r.verEuros ? ' (' + eur(x.coste) + ')' : ''); }).join('; ') + '</div>' : '') + '</td>' +
-          '<td class="num">' + f.dias + '</td><td class="num">' + (f.pct === null ? '<span class="muted">sin validar</span>' : f.pct + ' %') + (f.ayudas ? '<div class="txt-verde">+' + f.ayudas + ' ayuda(s)</div>' : '') + '</td>' +
+          '<td class="num">' + f.dias + (f.diasFuera ? '<div class="muted">' + f.diasFuera + ' de ' + f.diasLab + ' días de vacaciones o libres</div>' : '') + '</td><td class="num">' + (f.pct === null ? '<span class="muted">sin validar</span>' : f.pct + ' %') + (f.ayudas ? '<div class="txt-verde">+' + f.ayudas + ' ayuda(s)</div>' : '') + '</td>' +
           '<td>' + (f.retrasos.length ? f.retrasos.length + ' retraso(s) <span class="muted">(' + esc(f.retrasos.join(', ')) + ')</span>' : '—') +
             f.faltas.map(function (x) { return '<div class="txt-rojo">Falta injustificada ' + esc(x.fecha) + ' <button class="btn peq sec v-quitar" type="button" data-id="' + esc(x.id) + '">Quitar</button></div>'; }).join('') + '</td>' +
           (r.verEuros ? '<td class="num">' + (f.ficha === null ? '—' : eur(f.ficha)) + '</td><td class="num">' + eur(f.quedaReprocesos) + (f.descuento ? '<div class="muted">−' + eur(f.descuento) + '</div>' : '') + '</td><td class="num"><strong>' + eur(f.total) + '</strong></td>' : '') + '</tr>';
@@ -3694,11 +3756,10 @@ function pCompra(c) {
         return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.nombre) + ' · ' + esc(p.dr) + '</strong><span>' + String(p.horas).replace('.', ',') + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
           '<div>' + esc(p.trabajo) + '</div>' + (p.falta ? '<div class="txt-rojo">Falta: ' + esc(p.falta) + '</div>' : '') +
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '<div class="muted">Sin fotos</div>') +
-          ((p.visitas || []).length ? '<div style="margin-top:.3rem;padding:.3rem .5rem;background:var(--gris-claro);border-radius:6px">🔍 <strong>Lo que viste en la visita:</strong> ' + p.visitas.map(esc).join(' · ') + '</div>' : '') +
           // 0.9.73: el Edson valida cada parte
           '<div class="rev-parte" data-id="' + esc(p.id) + '" style="margin-top:.4rem">' + (p.revisado
             ? '<span class="' + (p.notaRevision ? 'txt-rojo' : 'txt-verde') + '">' + (p.notaRevision ? '⚠️ ' + esc(p.notaRevision) : '✓ Validado') + '</span> <span class="muted">(' + esc(p.revisado) + ')</span> <button class="btn peq sec b-rev-cambiar" type="button">Cambiar</button>'
-            : '<button class="btn peq b-rev-ok" type="button">✓ Validado</button> <button class="btn peq sec b-rev-no" type="button">Algo no cuadra</button>') + '</div></div>';
+            : '<div class="txt-rojo" style="margin-bottom:.2rem">⚠ Falta validar este parte (aceptar los % de las partidas no lo valida)</div><button class="btn peq b-rev-ok" type="button">✓ Validado</button> <button class="btn peq sec b-rev-no" type="button">Algo no cuadra</button>') + '</div></div>';
       }).join('') : '<p class="muted">No hay partes en los últimos días.</p>') + '</div>';
       var recargar = function () { refrescarInicio(); abrir('revisarPartes'); };
       // 0.9.75: en los partes de operarios, al validar sale la ficha de valoración (todo marcado; se desmarca lo que ha fallado)
@@ -3713,16 +3774,19 @@ function pCompra(c) {
               }).join('') + '</div>';
             }).join('') + '</div>' : '') +
           '<textarea rows="2" maxlength="300" style="margin-top:.4rem" placeholder="' + (empezarNoCuadra ? '¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos…' : 'Nota (opcional). Si algo no cuadra, escríbelo aquí.') + '"></textarea>' +
+          (p.operario ? '<div class="op-box" style="display:none;margin-top:.4rem"><label class="campo">Lo que le llega al operario <span class="muted">(lo de arriba queda interno, para ti y Fernando; aquí escribe solo lo que le puedes mandar)</span></label><textarea class="ta-op" rows="2" maxlength="1000"></textarea></div>' : '') +   // 0.9.106
           (p.operario ? '<div style="margin:.4rem 0"><label class="btn peq sec" style="cursor:pointer">📷 Añadir foto de lo que está mal<input type="file" accept="image/*" class="oculto rev-foto"></label> <span class="muted rev-foto-ok">(opcional; le llega al operario con tu nota)</span></div>' : '') +   // 0.9.82: botón visible
           '<button class="btn peq" type="button">✓ Validado</button> <button class="btn peq sec" type="button">Guardar: algo no cuadra</button>';
         var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); if (empezarNoCuadra) ta.focus();
+        var taOp = r0.querySelector('.ta-op'), opEditado = false;   // 0.9.106: texto para el operario, copia de la nota hasta que se cambie
+        if (taOp) { taOp.oninput = function () { opEditado = true; }; ta.addEventListener('input', function () { r0.querySelector('.op-box').style.display = ta.value.trim() ? '' : 'none'; if (!opEditado) taOp.value = ta.value; }); }
         var fiv = r0.querySelector('.rev-foto'); if (fiv) fiv.onchange = function () { if (fiv.files[0]) r0.querySelector('.rev-foto-ok').innerHTML = '<span class="txt-verde">✓ Foto lista</span>'; };
         var fallos = function () { return Array.prototype.filter.call(r0.querySelectorAll('.val-it'), function (x) { return !x.checked; }).map(function (x) { return x.value; }); };
         var enviar = function (ok, b) {
           b.disabled = true;
           var fi = r0.querySelector('.rev-foto'), archivo = !ok && fi && fi.files[0];
           (archivo ? comprimir(archivo).then(function (u) { return u.split(',')[1]; }) : Promise.resolve(''))
-          .then(function (foto) { return api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, fallos: p.operario ? fallos() : undefined, foto: foto || undefined }); })
+          .then(function (foto) { return api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, notaOperario: taOp && !ok ? taOp.value : undefined, fallos: p.operario ? fallos() : undefined, foto: foto || undefined }); })
             .then(function () { toast(ok ? 'Parte validado' : 'Apuntado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
         };
         bs[0].onclick = function () { enviar(true, bs[0]); };
@@ -3839,6 +3903,16 @@ function enviarCompra(ev) {
 }
 
 function cargarMisCompras() {
+  // 0.9.106: resumen de lo comprado por obra (esta semana y la anterior), encima de «Mis últimas compras»
+  api('comprasSemana').then(function (r) {
+    var c = $('mis-compras'); if (!c || $('compras-semana')) return;
+    c.closest('.tarjeta').insertAdjacentHTML('beforebegin', '<div class="tarjeta" id="compras-semana"><h2>Lo que has comprado por obra</h2>' + r.semanas.map(function (w) {
+      return '<h3 style="margin:.6rem 0 .2rem">' + esc(w.titulo) + ' <span class="muted">(' + esc(w.desde.slice(0, 5)) + ' – ' + esc(w.hasta.slice(0, 5)) + ')</span></h3>' +
+        (w.obras.length ? '<table><tbody>' + w.obras.map(function (x) {
+          return '<tr><td>' + esc(x.dr + (x.obra && x.obra !== x.dr ? ' · ' + x.obra : '')) + ' <span class="muted">(' + x.n + ' compra' + (x.n > 1 ? 's' : '') + (x.sinImporte ? ', ' + x.sinImporte + ' sin importe' : '') + ')</span></td><td class="num">' + eur(x.total) + '</td></tr>';
+        }).join('') + '<tr><td><strong>Total</strong></td><td class="num"><strong>' + eur(w.total) + '</strong></td></tr></tbody></table>' : '<p class="muted">Sin compras.</p>');
+    }).join('') + '</div>');
+  }).catch(function () {});
   api('misCompras').then(function (l) {
     var c = $('mis-compras'); if (!c) return;
     if (!l.length) { c.innerHTML = '<p class="muted">Todavía no has registrado compras.</p>'; return; }

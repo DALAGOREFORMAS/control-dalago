@@ -83,8 +83,8 @@ async function preparar(pagina, enlace) {
   await pe.click('#pestanas button[data-p="inicio"]');
   await pe.waitForSelector('#bi-visita');
   await pe.click('#bi-visita');
-  await pe.waitForSelector('#visita-det[open] select[name="dr"]', { timeout: 15000 });
-  comprobar((await pe.$$eval('#visita-det select[name="dr"] option', (o) => o.length)) > 1, '«Visita de obra» abre el formulario con la lista de obras');
+  await pe.waitForSelector('#visita-form select[name="dr"]', { timeout: 15000 });
+  comprobar((await pe.$$eval('#visita-form select[name="dr"] option', (o) => o.length)) > 1, '«Visita de obra» abre el formulario con la lista de obras');
   await pe.screenshot({ path: path.join(SALIDA, '0-edson-visita.png'), fullPage: true });
   await pe.click('#pestanas button[data-p="inicio"]');
   await pe.waitForSelector('#bi-compra');
