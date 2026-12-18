@@ -347,7 +347,7 @@ function barraJornada(ya) {
       boton = bt('Vuelta', 'Vuelvo de la pausa');
     } else {
       texto = 'Entrada a las <strong>' + esc(h.entrada) + '</strong>' + (h.pausas ? ' · pausa ' + esc(h.pausas) : '');
-      boton = bt('Pausa', 'Salgo a comer / pausa', true) + ' ' + bt('Salida', 'Fichar salida');
+      boton = bt('Pausa', 'Salgo a comer / pausa', true) + ' ' + bt('Salida', rolCierre() && !r.cierreHoy ? 'Fichar salida (con el cierre del día)' : 'Fichar salida');   // 0.9.111
     }
     b.innerHTML = '<div class="barra-jornada"><span>⏱ ' + texto + '</span>' + boton +
       ' <button class="btn peq sec" type="button" id="b-olvido">Me olvidé de fichar</button>' +
@@ -384,6 +384,11 @@ function barraJornada(ya) {
     b.classList.remove('oculto');
     Array.prototype.forEach.call(b.querySelectorAll('button[data-t]'), function (x) {
       x.onclick = function () {
+        // 0.9.111: la salida pide confirmación (se fichaba sin querer al mirar las horas)
+        // 0.9.111 (decisión de Fernando): quien deja cierre del día (Edson, Fabíola, Isa) ficha la salida desde el cierre: se abre el cierre y,
+        // al guardarlo, se ficha la salida; si pulsa «Cancelar», no se ficha nada
+        if (x.dataset.t === 'Salida' && rolCierre() && !r.cierreHoy) { formCierre(true); return; }
+        if (x.dataset.t === 'Salida' && !confirm('¿Fichar la SALIDA ahora? Ya no podrás seguir fichando horas hoy (si te equivocas, avisa a la Isa).')) return;
         x.disabled = true;
         var nombres = { Entrada: 'Entrada', Salida: 'Salida', Pausa: 'Pausa', Vuelta: 'Vuelta' };
         api('fichar', { tipo: x.dataset.t }).then(function (y) {
@@ -571,7 +576,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, fichaje: function (c) { c.innerHTML = '<div class="tarjeta"><h2>⏱ Fichar</h2><p class="muted">Arriba tienes todo el fichaje: entrada, pausa, vuelta, salida, «Me olvidé de fichar» y el cierre del día.</p></div>'; barraJornada(); }, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, fichaje: function (c) { c.innerHTML = '<div class="tarjeta"><h2>⏱ Fichar</h2><p class="muted">Arriba tienes todo el fichaje: tus horas de hoy, entrada, pausa, vuelta, salida, «Me olvidé de fichar» y el cierre del día. La salida te pide confirmación.</p></div>'; barraJornada(); }, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -3350,15 +3355,18 @@ function pInicio(c) {
         barraJornada().then(function () { if (y.tipo === 'Salida' && rolCierre()) formCierre(false); });   // 0.9.63
       }).catch(function (e) { b.disabled = false; if (e.codigo === 'CIERRE') return formCierre(true); toast(e.mensaje || 'No se ha podido fichar.'); });
     };
-    if (tipo) $('bi-fichar').onclick = function () { fichar(tipo, this); };
+    // 0.9.111 (decisión de Fernando): al Edson y a la Fabíola el botón grande abre la pantalla «Fichar» (ver horas, entrada, pausa, salida, cierre); no ficha solo
+    var abreFichaje = ['PRODUCCION', 'TECNICA'].indexOf(estado.inicio.usuario.rol) >= 0;
+    if (abreFichaje) { var bf = $('bi-fichar'); bf.disabled = false; bf.querySelector('.tit').textContent = '⏱ Fichar · ver mis horas'; bf.onclick = function () { abrir('fichaje'); }; }
+    else if (tipo) $('bi-fichar').onclick = function () { if (tipo === 'Salida' && !confirm('¿Fichar la SALIDA ahora?')) return; fichar(tipo, this); };
     // 0.9.63: si falta algún cierre del día, botón rojo en Inicio
     if ((r.cierrePendiente || []).length && rolCierre()) {
       var dpend = r.cierrePendiente[0];
       hueco.insertAdjacentHTML('beforeend', '<button class="bt-inicio c-rojo" type="button" id="bi-cierre-pend"><span class="ico" aria-hidden="true">📝</span><span><span class="tit">Hacer el cierre del día</span><span class="sub">Te falta el del ' + dpend.slice(8, 10) + '/' + dpend.slice(5, 7) + '</span></span></button>');
       $('bi-cierre-pend').onclick = function () { formCierre(false, dpend); };
     }
-    if ($('bi-pausa')) $('bi-pausa').onclick = function () { fichar('Pausa', this); };
-    if (estado.inicio.usuario.rol === 'PRODUCCION') {   // 0.9.106: lo demás del fichaje, dentro de «Fichar»
+    if ($('bi-pausa')) { if (abreFichaje) $('bi-pausa').parentNode.remove(); else $('bi-pausa').onclick = function () { fichar('Pausa', this); }; }
+    if (false) {   // 0.9.111: ya no hace falta, el botón grande abre «Fichar»
       hueco.insertAdjacentHTML('beforeend', '<div class="inicio-mas" style="margin:-.4rem 0 .9rem"><button class="btn peq sec" type="button" id="bi-fichaje-mas">⏱ Más del fichaje: me olvidé de fichar, cierre del día…</button></div>');
       $('bi-fichaje-mas').onclick = function () { abrir('fichaje'); };
     }
