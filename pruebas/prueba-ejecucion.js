@@ -151,4 +151,23 @@ assert.ok(gas.esMejoraTaller_(gas.leer_('ventas', 'Obras').find((x) => x.dr === 
 assert.ok(gas.obrasActivas_().some((x) => x.dr === mj.datos.dr), 'sale en la agenda y el parte');
 estado.email = F;
 ok('mejoras del taller: obra interna que crea la técnica (o Fernando), sale en la agenda y nunca se factura');
+// 0.9.105: extra de obra con precio, correo al cliente y confirmación → cobro para la Isa
+estado.email = '';
+const drX = gas.obrasActivas_()[0].dr;
+assert.ok(!gas.llamar(ED, 'nuevoExtra', { dr: drX, descripcion: 'ab' }).ok, 'sin descripción no');
+const nx = gas.llamar(ED, 'nuevoExtra', { dr: drX, descripcion: 'Dos enchufes más en la cocina (lo pidió el cliente)' });
+assert.ok(nx.ok, JSON.stringify(nx));
+assert.ok(!gas.llamar(ED, 'correoExtra', { id: nx.datos.id }).ok, 'sin precio no se prepara el correo');
+assert.ok(!gas.llamar(ED, 'confirmarExtra', { id: nx.datos.id, confirmacion: 'Por WhatsApp' }).ok, 'sin precio no se confirma');
+assert.ok(gas.llamar(ED, 'importeExtra', { id: nx.datos.id, importe: 180 }).ok);
+const co = gas.llamar(ED, 'correoExtra', { id: nx.datos.id });
+assert.ok(co.ok && /180,00 €/.test(co.datos.cuerpo) && /217,80 €/.test(co.datos.cuerpo), co.datos && co.datos.cuerpo);
+assert.ok(gas.llamar(ED, 'extras', {}).datos.extras.some((x) => x.id === nx.datos.id && x.correo));
+estado.email = F;
+const cf = gas.llamar({}, 'confirmarExtra', { id: nx.datos.id, confirmacion: 'Correo del cliente del 18/12: OK' });
+assert.ok(cf.ok, JSON.stringify(cf));
+const cbx = gas.leer_('financiero', 'Cobros').find((x) => x.id === cf.datos.cobro);
+assert.ok(cbx && Math.abs(gas.num_(cbx.previsto) - 217.8) < 0.01 && cbx.dr === drX, 'a la Isa le sale el cobro con IVA');
+assert.ok(!gas.llamar({}, 'confirmarExtra', { id: nx.datos.id, confirmacion: 'otra vez' }).ok, 'no se confirma dos veces');
+ok('extra de obra: precio, correo preparado (sin enviar) y, al confirmarlo el cliente, cobro con IVA para la Isa');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

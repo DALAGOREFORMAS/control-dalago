@@ -203,7 +203,7 @@ console.log('TODO CORRECTO (revisión): ' + n);
   assert.strictEqual(gas.llamar(op, 'decidirExtraObra', { id: ex.id, estado: 'No se cobra' }).codigo, 'SIN_PERMISO');
   assert.ok(gas.llamar({}, 'decidirExtraObra', { id: ex.id, estado: 'Cobrar al cliente', nota: '1 h' }).ok);
   let pn2 = gas.llamar({}, 'panel', { fresco: true }).datos;
-  assert.ok(pn2.accion.some((a) => /trabajo extra para cobrar/.test(a.texto)));
+  assert.ok(pn2.accion.some((a) => /extra sin confirmar por el cliente/.test(a.texto)));
   assert.ok(gas.llamar({}, 'decidirExtraObra', { id: ex.id, estado: 'Ya está con el cliente' }).ok);
   pn2 = gas.llamar({}, 'panel', { fresco: true }).datos;
   assert.ok(!pn2.accion.some((a) => /trabajo extra para cobrar/.test(a.texto)));

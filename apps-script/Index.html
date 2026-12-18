@@ -748,6 +748,8 @@ function pCobros(c) {
     if (soyAdmin && f.cambios && f.cambios.length) html = '<div class="tarjeta" style="border-left:4px solid var(--ambar)"><h2>Cambios de la Isa por aprobar (' + f.cambios.length + ')</h2>' +
       '<p class="muted">Pulsa "Aprobar cambio" y vuelve al color normal. También lo ves en ámbar en su sitio, más abajo.</p><div id="cambios-sueltos"></div></div>' + html;
     c.innerHTML = (soyAdmin ? '' : '<div id="mis-acciones"></div>') + html;
+    // 0.9.105: extras de obra esperando al cliente (los gestiona el Edson o la Isa; al confirmarlos se crea el cobro)
+    if ($('mis-acciones') || soyAdmin) { var exI = document.createElement('div'); exI.id = 'extras-isa'; var ancla = c.querySelector('.kpis'); if (ancla) ancla.insertAdjacentElement('afterend', exI); pintaExtrasObra(exI); }
     if (!soyAdmin) pintaMisAcciones($('mis-acciones'));   // 0.9.69
     if (!soyAdmin && $('valoracion-isa')) pintaValoracion($('valoracion-isa'));
     marcarCambios(c, f.cambios, soyAdmin);
@@ -3501,32 +3503,66 @@ function pintaValoracion(cont, mes) {
 /* 0.9.74: trabajos extra que apuntan los operarios; el Edson decide si se cobran al cliente */
 function pintaExtrasObra(cont) {
   if (!cont) return;
+  var leerNum = function (v) { v = String(v || '').replace(/[€\s]/g, ''); if (v.indexOf(',') >= 0 || /^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); return parseFloat(v) || 0; };
   api('extras').then(function (r) {
     var soyF = estado.inicio.usuario.rol === 'ADMIN';
-    var pend = r.extras.filter(function (x) { return x.estado === 'Pendiente'; }), hechas = r.extras.filter(function (x) { return x.estado !== 'Pendiente'; }).slice(0, 10);
+    var eur = function (n) { return n > 0 ? String(n.toFixed(2)).replace('.', ',').replace(/\B(?=(\d{3})+(?!,))/g, '.') + ' €' : ''; };
+    var pend = estado.inicio.usuario.rol === 'FINANCIERO' ? [] : r.extras.filter(function (x) { return x.estado === 'Pendiente'; });   // la Isa no decide los de los partes
     var cobrar = r.extras.filter(function (x) { return x.estado === 'Cobrar al cliente'; });
-    if (!r.extras.length) { cont.innerHTML = ''; return; }
-    cont.innerHTML = '<div class="tarjeta"' + (pend.length ? ' style="border-left:4px solid var(--ambar, #E8A317)"' : '') + '><h2>Trabajos extra</h2><p class="muted">Cosas que los operarios han hecho y no están en las partidas. Decide si se cobran al cliente.</p>' +
-      (pend.length ? pend.map(function (x) {
+    var hechas = r.extras.filter(function (x) { return x.estado !== 'Pendiente' && x.estado !== 'Cobrar al cliente'; }).slice(0, 10);
+    var foto = function (x) { return x.foto ? ' · <a href="' + esc(x.foto) + '" target="_blank" rel="noopener">Foto</a>' : ''; };
+    // 0.9.105: el Edson (o Fernando) crea un extra de obra con su precio; se manda al cliente y, al confirmarlo, le sale a la Isa como cobro
+    cont.innerHTML = '<div class="tarjeta"' + (pend.length || cobrar.length ? ' style="border-left:4px solid var(--ambar, #E8A317)"' : '') + '><h2>Extras de obra</h2>' +
+      '<p class="muted">Todo trabajo que no está en el presupuesto. Ponle precio, manda el correo al cliente y, cuando conteste que sí, pulsa «Confirmado por el cliente»: a la Isa le sale como cobro.</p>' +
+      '<details id="x-nuevo"><summary><strong>+ Nuevo extra</strong></summary><div style="margin-top:.4rem">' +
+        '<label class="campo">Obra</label><select id="x-obra"><option value="">Elige la obra…</option>' + (r.obras || []).map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.dr + ' · ' + o.nombre) + '</option>'; }).join('') + '</select>' +
+        '<label class="campo">¿Qué es el extra?</label><textarea id="x-desc" maxlength="400" rows="3" placeholder="Ej.: cambiar 2 enchufes más en la cocina, que pidió el cliente"></textarea>' +
+        '<label class="campo">Precio sin IVA (€) <span class="muted">(se puede poner después)</span></label><input id="x-precio" inputmode="decimal" placeholder="Ej.: 180">' +
+        '<button class="btn sec peq" type="button" id="x-foto-b" style="margin-top:.4rem">📷 Añadir foto</button> <span id="x-foto-ok" class="muted"></span><input type="file" id="x-foto" accept="image/*" style="display:none">' +
+        '<div><button class="btn" type="button" id="x-guardar" style="margin-top:.6rem">Guardar extra</button></div></div></details>' +
+      (cobrar.length ? '<h3 style="margin:.8rem 0 .2rem">Esperando al cliente</h3>' + cobrar.map(function (x) {
+        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.dr) + '</strong><span>' + esc(x.fecha) + (x.creadoPor ? ' · ' + esc(x.creadoPor) : ' · ' + esc(x.nombre)) + '</span></div><div>' + esc(x.descripcion) + foto(x) + (x.nota ? ' <span class="muted">(' + esc(x.nota) + ')</span>' : '') + '</div>' +
+          '<div style="margin-top:.3rem">Precio sin IVA: <input class="x-imp" inputmode="decimal" style="width:7rem;display:inline-block" value="' + (x.importe > 0 ? String(x.importe).replace('.', ',') : '') + '" placeholder="€"> <button class="btn peq sec x-gimp" type="button">Guardar precio</button></div>' +
+          (x.importe > 0 ? '' : '<div class="txt-rojo">Falta el precio</div>') +
+          '<div style="margin-top:.3rem"><button class="btn peq x-correo" type="button">✉ Preparar correo al cliente</button>' + (x.correo ? ' <span class="muted">preparado el ' + esc(x.correo) + '</span>' : '') + '</div>' +
+          '<div style="margin-top:.3rem"><input class="x-conf" maxlength="300" placeholder="Enlace del correo del cliente o cómo lo confirmó"> <button class="btn peq x-ok" type="button" style="margin-top:.3rem">✓ Confirmado por el cliente</button></div></div>';
+      }).join('') : '') +
+      (pend.length ? '<h3 style="margin:.8rem 0 .2rem">Trabajos extra de los partes</h3><p class="muted">Los apuntan los operarios. Decide si se cobran al cliente.</p>' + pend.map(function (x) {
         return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.dr) + ' · ' + esc(x.nombre) + '</strong><span>' + esc(x.fecha) + '</span></div><div>' + esc(x.descripcion) + '</div>' +
           '<input class="x-nota" maxlength="300" placeholder="Nota (opcional): por qué, cuánto tiempo, material…" style="margin-top:.3rem">' +
           '<div style="margin-top:.3rem"><button class="btn peq x-cobrar" type="button">💶 Cobrar al cliente</button> <button class="btn peq sec x-nocobrar" type="button">No se cobra</button></div></div>';
-      }).join('') : '<p class="muted">No hay ninguno pendiente.</p>') +
-      (soyF && cobrar.length ? '<h3 style="margin:.8rem 0 .2rem">Para cobrar al cliente</h3>' + cobrar.map(function (x) {
-        return '<div class="item" data-id="' + esc(x.id) + '"><div class="fila"><strong>' + esc(x.dr) + ' · ' + esc(x.nombre) + '</strong><span>' + esc(x.fecha) + '</span></div><div>' + esc(x.descripcion) + (x.nota ? ' <span class="muted">(' + esc(x.nota) + ')</span>' : '') + '</div>' +
-          '<div style="margin-top:.3rem"><button class="btn peq x-pasado" type="button">✓ Ya está con el cliente</button></div></div>';
       }).join('') : '') +
-      (hechas.length ? '<details><summary class="muted">Ya decididos</summary>' + hechas.map(function (x) { return '<div class="muted">' + esc(x.fecha) + ' · ' + esc(x.dr) + ' · ' + esc(x.descripcion) + ' → <strong>' + esc(x.estado) + '</strong>' + (x.nota ? ' (' + esc(x.nota) + ')' : '') + '</div>'; }).join('') + '</details>' : '') + '</div>';
-    Array.prototype.forEach.call(cont.querySelectorAll('.x-pasado'), function (b) {
-      b.onclick = function () { b.disabled = true; api('decidirExtraObra', { id: b.closest('.item').dataset.id, estado: 'Ya está con el cliente' }).then(function () { toast('Hecho'); pintaExtrasObra(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); };
+      (!pend.length && !cobrar.length ? '<p class="muted" style="margin-top:.6rem">No hay extras pendientes.</p>' : '') +
+      (hechas.length ? '<details><summary class="muted">Ya cerrados</summary>' + hechas.map(function (x) { return '<div class="muted">' + esc(x.fecha) + ' · ' + esc(x.dr) + ' · ' + esc(x.descripcion) + (x.importe > 0 ? ' · ' + eur(x.importe) : '') + ' → <strong>' + esc(x.estado) + '</strong>' + (x.cobro ? ' (cobro ' + esc(x.cobro) + ')' : '') + '</div>'; }).join('') + '</details>' : '') + '</div>';
+    var fotoB64 = '';
+    $('x-foto-b').onclick = function () { $('x-foto').click(); };
+    $('x-foto').onchange = function () { var f = this.files[0]; if (!f) return; $('x-foto-ok').textContent = 'Preparando…'; comprimir(f).then(function (u) { fotoB64 = u.split(',')[1]; $('x-foto-ok').textContent = '✓ Foto lista'; }).catch(function () { $('x-foto-ok').textContent = 'No se ha podido leer la foto'; }); };
+    $('x-guardar').onclick = function () {
+      var b = this; b.disabled = true;
+      api('nuevoExtra', { dr: $('x-obra').value, descripcion: $('x-desc').value, importe: leerNum($('x-precio').value), foto: fotoB64 || undefined })
+        .then(function () { toast('Extra guardado'); refrescarInicio(); pintaExtrasObra(cont); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+    };
+    var cada = function (sel, fn) { Array.prototype.forEach.call(cont.querySelectorAll(sel), function (b) { b.onclick = function () { fn(b, b.closest('.item')); }; }); };
+    cada('.x-gimp', function (b, it) { b.disabled = true; api('importeExtra', { id: it.dataset.id, importe: leerNum(it.querySelector('.x-imp').value) }).then(function () { toast('Precio guardado'); pintaExtrasObra(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); }); });
+    cada('.x-correo', function (b, it) {
+      b.disabled = true;
+      api('correoExtra', { id: it.dataset.id }).then(function (y) {
+        b.disabled = false;
+        window.open('mailto:' + encodeURIComponent(y.para) + '?subject=' + encodeURIComponent(y.asunto) + '&body=' + encodeURIComponent(y.cuerpo), '_blank');
+        toast(y.para ? 'Se abre tu correo: revísalo y envíalo tú' : 'El cliente no tiene correo en la ficha: escribe su dirección');
+      }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
     });
-    Array.prototype.forEach.call(cont.querySelectorAll('.x-cobrar, .x-nocobrar'), function (b) {
-      b.onclick = function () {
-        var it = b.closest('.item'); b.disabled = true;
-        api('decidirExtraObra', { id: it.dataset.id, estado: b.classList.contains('x-cobrar') ? 'Cobrar al cliente' : 'No se cobra', nota: it.querySelector('.x-nota').value })
-          .then(function (y) { toast('Trabajo extra: ' + y.estado.toLowerCase()); refrescarInicio(); pintaExtrasObra(cont); })
-          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
-      };
+    cada('.x-ok', function (b, it) {
+      if (!confirm('¿El cliente ha confirmado el extra? A la Isa le saldrá como cobro.')) return;
+      b.disabled = true;
+      api('confirmarExtra', { id: it.dataset.id, confirmacion: it.querySelector('.x-conf').value }).then(function (y) { toast('Confirmado: cobro ' + y.cobro + ' para la Isa'); refrescarInicio(); pintaExtrasObra(cont); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+    });
+    cada('.x-cobrar, .x-nocobrar', function (b, it) {
+      b.disabled = true;
+      api('decidirExtraObra', { id: it.dataset.id, estado: b.classList.contains('x-cobrar') ? 'Cobrar al cliente' : 'No se cobra', nota: it.querySelector('.x-nota').value })
+        .then(function (y) { toast('Trabajo extra: ' + y.estado.toLowerCase()); refrescarInicio(); pintaExtrasObra(cont); })
+        .catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
     });
   }).catch(function () { cont.innerHTML = ''; });
 }
