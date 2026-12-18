@@ -118,7 +118,7 @@ console.log('Fabíola: fichas de obra');
 estado.email = FABIOLA;
 r = gas.llamar({}, 'inicio', {});
 assert.ok(r.ok, JSON.stringify(r));
-assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras', 'personal']);
+assert.deepStrictEqual(Array.from(r.datos.pantallas), ['obras', 'compraTec', 'pedidos', 'mejoras', 'terminados', 'personal']);
 ok('la Fabíola entra con su cuenta de empresa y solo ve "Fichas de obra"');
 for (const acc of ['panel', 'finanzas', 'cobrar', 'saldos', 'guardarFijo', 'archivarFijo', 'comprasTodas', 'crearEnlace', 'ventas', 'guardarLead', 'ganarLead', 'importarLeads']) {
   assert.strictEqual(gas.llamar({}, acc, {}).codigo, 'SIN_PERMISO', acc);

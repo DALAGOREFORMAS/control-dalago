@@ -260,7 +260,7 @@ var ENLACE = '<?!= enlace ?>';
 var CLAVE_SESION = ENLACE ? 'cd_s_' + ENLACE.slice(0, 12) : '';
 var estado = { inicio: null, pantalla: null, fotos: [], ocupado: false };
 
-var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', personal: 'Mis días y nóminas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', revisarPartes: 'Revisar partes', accesos: 'Accesos', agenda: 'Agenda del equipo', ejecucion: 'Ejecución de obras', pronto: 'Inicio', inicio: 'Inicio' };
+var NOMBRES = { panel: 'Panel', ventas: 'Ventas y leads', parte: 'Parte diario', equipo: 'Equipo', rrhh: 'RRHH', personal: 'Mis días y nóminas', cobros: 'Cobros y pagos', revisar: 'Importes de compras', obras: 'Fichas de obra', compra: 'Nueva compra', revisarPartes: 'Revisar partes', accesos: 'Accesos', agenda: 'Agenda del equipo', ejecucion: 'Ejecución de obras', compraTec: 'Compra técnica', pedidos: 'Extras', mejoras: 'Mejoras del taller', terminados: 'Terminados', pronto: 'Inicio', inicio: 'Inicio' };
 
 /* ---------- utilidades ---------- */
 function $(id) { return document.getElementById(id); }
@@ -547,7 +547,7 @@ function pintarApp() {
   if (d.pantallas.length > 1) {
     d.pantallas.forEach(function (p) {
       var b = document.createElement('button');
-      b.textContent = (p === 'obras' && estado.inicio.usuario.rol === 'ADMIN') ? 'Ventas aprobadas' : (p === 'obras' && estado.inicio.usuario.rol === 'PRODUCCION') ? 'Mis obras' : (NOMBRES[p] || p);
+      b.textContent = (p === 'obras' && estado.inicio.usuario.rol === 'ADMIN') ? 'Ventas aprobadas' : (p === 'obras' && estado.inicio.usuario.rol === 'PRODUCCION') ? 'Mis obras' : (p === 'obras' && estado.inicio.usuario.rol === 'TECNICA') ? 'Proyectos' : (NOMBRES[p] || p);
       if (p === 'revisarPartes' && estado.inicio.pendRevisar) b.innerHTML = esc(b.textContent) + ' <span class="contador-rojo">' + estado.inicio.pendRevisar + '</span>';   // 0.9.73
       b.dataset.p = p;
       b.onclick = function () { abrir(p); };
@@ -566,7 +566,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -1461,8 +1461,9 @@ function tarjetaEncargosFabiola(cont) {
   }).catch(function () { cont.innerHTML = ''; });
 }
 
-function pObras(c) {
+function pObras(c, modo) {
   if (estado.inicio.usuario.rol === 'PRODUCCION') return pObrasEdson(c);
+  modo = modo || 'proyectos';
   api('obras').then(function (r) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
     var esAdmin = estado.inicio.usuario.rol === 'ADMIN', esTec = estado.inicio.usuario.rol === 'TECNICA';
@@ -1471,15 +1472,24 @@ function pObras(c) {
     var ocultas = esTec ? r.obras.filter(fuera) : [];
     // las que Fernando ha dado por terminadas y ella aún no ha visto: aviso arriba con un solo «OK»
     var avisoTerm = [];   // 0.9.99: Fernando decidió que las terminadas salgan solas, sin «OK»
-    if (esTec && !estado.verTerminadas) r = { obras: r.obras.filter(function (o) { return !fuera(o); }), siguiente: r.siguiente };
-    var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
+    // 0.9.102: la técnica tiene una pestaña para cada cosa
+    if (esTec) {
+      var lista = modo === 'terminados' ? r.obras.filter(function (o) { return /terminad/i.test(o.estado) || o.proyEstado === 'Terminado'; })
+        : modo === 'mejoras' ? r.obras.filter(function (o) { return o.mejora && !fuera(o); })
+        : modo === 'pedidos' ? r.obras.filter(function (o) { return o.urgencia && o.pideTecnica; })
+        : modo === 'compra' ? r.obras.filter(function (o) { return !fuera(o) && !o.mejora && o.catTec === 'Compra y gestión'; })
+        : r.obras.filter(function (o) { return !fuera(o) && !o.mejora && o.catTec !== 'Compra y gestión'; });
+      r = { obras: lista, siguiente: r.siguiente };
+    }
+    var titTec = { proyectos: 'Proyectos en curso', compra: 'Compra técnica', pedidos: 'Obras extra que te necesitan', mejoras: 'Mejoras del taller', terminados: 'Proyectos y obras terminados' }[modo];
+    var html = '<div class="tarjeta"><div class="fila"><h2>' + (esTec ? titTec : 'Fichas de obra') + '</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
       (avisoTerm.length ? '<div class="tarjeta" style="border-left:4px solid var(--verde, #2E7D32);background:#f1f8f2">' + avisoTerm.map(function (o) {
           return '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin:.2rem 0"><span>✅ Fernando ha dado por <strong>terminada</strong> la obra <strong>' + esc(o.dr) + '</strong> · ' + esc(o.cliente) + '</span>' +
             '<button class="btn peq" data-okterm="' + esc(o.dr) + '">OK</button></div>'; }).join('') + '</div>' : '') +
-      ((esTec || esAdmin) ? '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin:.3rem 0 .6rem"><button class="btn peq sec" type="button" id="b-mejora">🏠 + Mejora del taller</button>' +
+      ((esAdmin || (esTec && modo === 'mejoras')) ? '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin:.3rem 0 .6rem"><button class="btn peq sec" type="button" id="b-mejora">🏠 + Mejora del taller</button>' +
         '<span class="muted">Obras internas (aseo, despacho nuevo…): se apuntan como una obra para saber lo que cuestan; nunca se facturan.</span></div><div id="f-mejora"></div>' : '') +
-      (esTec ? '<p class="muted">' + (estado.verTerminadas ? 'Estás viendo también las obras terminadas, urgencias y reprocesos. ' : 'Solo salen las obras donde tienes trabajo. ') +
-        '<button class="btn peq sec" type="button" id="b-ver-term">' + (estado.verTerminadas ? 'Ocultar las terminadas' : 'Consultar terminadas y otras (' + ocultas.length + ')') + '</button></p>' : '') +
+      (esTec ? '<p class="muted">' + ({ proyectos: 'Obras en las que haces el proyecto. Si el proyecto viene de otro arquitecto y tú solo llevas la compra y la parte técnica, cámbiala a «Compra y gestión». Las terminadas pasan solas a «Terminados».', compra: 'Obras con el proyecto de otro arquitecto: tú llevas la compra técnica (objetivo de precio frente a lo que consigues) y la gestión.',
+        mejoras: 'Obras internas del taller (aseo, despacho nuevo…): como una obra más, para saber lo que cuestan; nunca se facturan.', terminados: 'Para consultar. Si una vuelve a tener trabajo, pulsa «↩ Reabrir».', pedidos: 'Urgencias y reprocesos que el Edson ha creado y en los que ha marcado «Necesita a la Fabíola».' }[modo]) + '</p>' : '') +
       '<div id="ficha" class="oculto"></div><div id="f-encargo"></div>' +
       (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th>' + (esAdmin ? '<th class="num">Coste real</th><th class="num">Margen previsto</th>' : '') + '<th></th></tr></thead><tbody>' +
         r.obras.map(function (o) {
@@ -1490,16 +1500,19 @@ function pObras(c) {
               '<br><span class="muted">' + o.costes.horas + ' h</span></td><td class="num ' + (o.margen.pctMargen === null ? '' : o.margen.pctMargen < 0 ? 'txt-rojo' : o.margen.pctMargen < 10 ? '' : 'txt-verde') + '">' +
               (o.margen.margenPrevisto === null ? '—' : eur0(o.margen.margenPrevisto) + '<br><span class="muted">' + String(o.margen.pctMargen).replace('.', ',') + ' %</span>') + '</td>' : '') +
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
-              '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button>' +
+              (esTec && modo === 'compra' ? '<button class="btn peq" data-compra="' + esc(o.dr) + '">🛒 Compra técnica</button> ' : '') + '<button class="btn peq ' + (esAdmin || modo === 'compra' ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">' + (esTec && modo === 'compra' ? 'Planos y material' : 'Proyecto y materiales') + '</button>' +
+              (esTec && (modo === 'proyectos' || modo === 'compra') ? ' <select class="sel-cat" data-dr="' + esc(o.dr) + '" title="En qué pestaña va"><option' + (o.catTec !== 'Compra y gestión' ? ' selected' : '') + '>Proyecto</option><option' + (o.catTec === 'Compra y gestión' ? ' selected' : '') + '>Compra y gestión</option></select>' : '') +
               (esTec ? (o.proyEstado === 'Terminado' ? ' <span class="etiqueta">Proyecto terminado</span> <button class="btn peq sec" data-reab="' + esc(o.dr) + '">↩ Reabrir</button>' :
                 ' <button class="btn peq sec" data-term="' + esc(o.dr) + '">✓ Proyecto terminado</button>') : '') +
               (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' +
                 ' <button class="btn peq sec" data-enc="' + esc(o.dr) + '">Pedir a la Fabíola</button>' : '') + '</td></tr>';   // 0.9.89
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
-    if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="hoy-tec"></div><div id="pet-fab"></div><div id="encargos-fab"></div>' + html;
+    if (esTec && modo === 'proyectos') html = '<div id="hoy-tec"></div>' + html;
+    if (esTec && modo === 'pedidos') html = '<div id="pet-fab"></div>' + html;
+    if (esTec && modo === 'proyectos') html = html.replace('<div id="hoy-tec"></div>', '<div id="hoy-tec"></div><div id="encargos-fab"></div>');
     c.innerHTML = html;
     if ($('encargos-fab')) tarjetaEncargosFabiola($('encargos-fab'));
-    if ($('pet-fab')) tarjetaPeticiones($('pet-fab'), function () { pObras(c); });
+    if ($('pet-fab')) tarjetaPeticiones($('pet-fab'), function () { pObras(c, modo); });
     if ($('hoy-tec')) api('hoyTecnica').then(function (h) {   // 0.9.97: lo que tiene que hacer hoy
       var col = { rojo: '#c62828', ambar: '#e8a200', verde: '#1e8e3e' };
       $('hoy-tec').innerHTML = '<div class="tarjeta" style="border-left:4px solid #114EAE"><h2>Hoy tienes que hacer</h2>' +
@@ -1515,17 +1528,17 @@ function pObras(c) {
       bx.querySelector('form').onsubmit = function (ev) {
         ev.preventDefault(); var fm = ev.target, b = fm.querySelector('button'); b.disabled = true;
         api('nuevaMejoraTaller', { que: fm.que.value, oficios: fm.oficios.value }).then(function (y) {
-          toast('Mejora creada: ' + y.dr + '. El Edson ya la puede poner en la Agenda.'); refrescarInicio(); pObras(c);
+          toast('Mejora creada: ' + y.dr + '. El Edson ya la puede poner en la Agenda.'); refrescarInicio(); pObras(c, modo);
         }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido crear.'); });
       };
     };
-    if ($('b-ver-term')) $('b-ver-term').onclick = function () { estado.verTerminadas = !estado.verTerminadas; pObras(c); };
+    if ($('b-ver-term')) $('b-ver-term').onclick = function () { estado.verTerminadas = !estado.verTerminadas; pObras(c, modo); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-term], button[data-reab], button[data-okterm]'), function (b) {
       b.onclick = function () {
         var reab = !!b.dataset.reab, dr = b.dataset.term || b.dataset.reab || b.dataset.okterm;
         if (!reab && !b.dataset.okterm && !confirm('¿Das por terminado tu trabajo en ' + dr + '? La obra sale de tu lista (la puedes consultar cuando quieras).')) return;
         b.disabled = true;
-        api('terminarProyecto', { dr: dr, reabrir: reab }).then(function () { toast(reab ? 'Proyecto reabierto' : b.dataset.okterm ? 'Visto: ' + dr : 'Proyecto terminado: ' + dr); pObras(c); })
+        api('terminarProyecto', { dr: dr, reabrir: reab }).then(function () { toast(reab ? 'Proyecto reabierto' : b.dataset.okterm ? 'Visto: ' + dr : 'Proyecto terminado: ' + dr); pObras(c, modo); })
           .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
       };
     });
@@ -1538,6 +1551,16 @@ function pObras(c) {
     });
     Array.prototype.forEach.call(c.querySelectorAll('button[data-enc]'), function (b) {   // 0.9.89: encargo a la Fabíola desde la obra
       b.onclick = function () { var o = estado.obrasFichas.filter(function (x) { return x.dr === b.dataset.enc; })[0]; formEncargo({ dr: o.dr, nombre: o.cliente }, 'obras'); };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('select.sel-cat'), function (sl) {   // 0.9.102: mover la obra de pestaña
+      sl.onchange = function () {
+        sl.disabled = true;
+        api('categoriaTecnica', { dr: sl.dataset.dr, categoria: sl.value }).then(function (y) { toast(y.dr + ' → ' + (y.categoria === 'Proyecto' ? 'Proyectos' : 'Compra técnica')); pObras(c, modo); })
+          .catch(function (e) { sl.disabled = false; toast(e.mensaje || 'No se ha podido cambiar.'); });
+      };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-compra]'), function (b) {   // 0.9.102: abre el proyecto directamente en la compra técnica
+      b.onclick = function () { estado.abrirCompra = true; proyectoObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.compra; })[0]); };
     });
     Array.prototype.forEach.call(c.querySelectorAll('button[data-proy]'), function (b) {
       b.onclick = function () { proyectoObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.proy; })[0]); };
@@ -2386,7 +2409,7 @@ function tarjetaPeticiones(box, recargar) {
           : '<div class="pet-resp" data-id="' + esc(x.id) + '" style="margin-top:.3rem"><input class="pet-txt" maxlength="600" placeholder="Qué has hecho o dónde está (opcional)" style="margin-bottom:.3rem"><button class="btn peq" type="button">✓ Hecho</button></div>') + '</div>';
     };
     var pend = r.recibidas.filter(function (x) { return x.estado !== 'Hecho'; }).length;
-    box.innerHTML = '<div class="tarjeta"><div class="fila"><h2>Pedidos ' + (r.otra === 'el Edson' ? 'del Edson' : r.otra === 'la Fabíola' ? 'de la Fabíola' : 'entre áreas') +
+    box.innerHTML = '<div class="tarjeta"><div class="fila"><h2>' + (r.otra === 'el Edson' ? 'Extras con el Edson' : r.otra === 'la Fabíola' ? 'Extras con la Fabíola' : 'Extras entre áreas') +
         (pend ? ' <span class="contador-rojo">' + pend + '</span>' : '') + '</h2>' +
         (r.otra ? '<button class="btn peq sec" type="button" id="pet-nueva">+ Pedir ' + (r.otra === 'el Edson' ? 'al Edson' : 'a la Fabíola') + '</button>' : '') + '</div>' +
       '<div id="pet-form"></div>' +
@@ -2937,6 +2960,7 @@ function proyectoObra(o) {
       api('guardarEntregables', { dr: o.dr, lista: lista }).then(function (y) { b.disabled = false; toast('Entregables guardados: ' + y.total + ' %'); })
         .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
     };
+    if (estado.abrirCompra) { estado.abrirCompra = false; setTimeout(function () { if ($('b-compra-tec')) { $('b-compra-tec').click(); $('compra-tec').scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 0); }
     $('b-compra-tec').onclick = function () {
       var cb = $('compra-tec'), bt = this;
       if (cb.innerHTML) { cb.innerHTML = ''; bt.textContent = '🛒 Abrir'; return; }
@@ -3214,7 +3238,7 @@ document.addEventListener('click', function (ev) {
    ================================================================ */
 function conInicio() {
   var r = estado.inicio && estado.inicio.usuario.rol;
-  return r === 'OPERARIO' || r === 'PRODUCCION';
+  return r === 'OPERARIO' || r === 'PRODUCCION' || r === 'TECNICA';   // 0.9.102: la técnica también abre en Inicio con botones grandes
 }
 /* Abre una pestaña y, cuando ya está pintada, baja hasta un trozo o pulsa un botón */
 function irA(p, idTrozo, pulsar) {
@@ -3229,12 +3253,18 @@ function irA(p, idTrozo, pulsar) {
   }, 100);
 }
 function pInicio(c) {
-  var d = estado.inicio, u = d.usuario, esEdson = u.rol === 'PRODUCCION';
+  var d = estado.inicio, u = d.usuario, esEdson = u.rol === 'PRODUCCION', esTecI = u.rol === 'TECNICA';
   var tiene = function (p) { return d.pantallas.indexOf(p) !== -1; };
   var boton = function (id, color, ico, tit, sub) {
     return '<button class="bt-inicio ' + color + '" type="button" id="' + id + '"><span class="ico" aria-hidden="true">' + ico + '</span><span><span class="tit">' + tit + '</span><span class="sub">' + sub + '</span></span></button>';
   };
-  var lista = esEdson ? [
+  var lista = esTecI ? [   // 0.9.102: Inicio de la técnica, como el del Edson
+    boton('bi-proy', 'c-azul', '📐', 'Proyectos', 'Obras en las que haces el proyecto'),
+    boton('bi-pedidos', 'c-naranja', '➕', 'Extras', 'Lo que te pide el Edson y lo que le pides tú'),
+    boton('bi-comprat', 'c-verde', '🛒', 'Compra técnica y gestión', 'Obras con proyecto de otro arquitecto'),
+    boton('bi-mejoras', 'c-negro', '🏠', 'Mejoras del taller', 'Aseo, despacho nuevo… (no se facturan)'),
+    boton('bi-term', 'c-gris', '🗂️', 'Terminados', 'Para consultar proyectos y obras cerradas')
+  ] : esEdson ? [
     tiene('compra') ? boton('bi-compra', 'c-azul', '🧾', 'Nueva compra', 'Foto del ticket, obra e importe') : '',
     tiene('compra') ? boton('bi-revisar', 'c-naranja', '✅', 'Revisar partes' + (d.pendRevisar ? ' <span class="contador-rojo">' + d.pendRevisar + '</span>' : ''), d.pendRevisar ? 'Tienes ' + d.pendRevisar + ' cosa(s) por revisar' : 'Partes, avances, cierres y gente parada') : '',
     tiene('compra') ? boton('bi-visita', 'c-azul', '🔍', 'Visita de obra', 'Dicta lo que ves de cada operario') : '',
@@ -3245,7 +3275,7 @@ function pInicio(c) {
     tiene('parte') ? boton('bi-semana', 'c-negro', '📅', 'Mi semana', 'Dónde trabajas cada día y qué te toca') : '',
     tiene('parte') ? boton('bi-parado', 'c-rojo', '✋', 'Estoy parado', 'Falta material o esperas a otro oficio') : ''
   ];
-  c.innerHTML = '<div class="inicio-hola">Hola, ' + esc(u.nombre) + '</div>' + (u.rol === 'OPERARIO' ? '<div id="mis-correcciones"></div>' : '') +
+  c.innerHTML = '<div class="inicio-hola">Hola, ' + esc(u.nombre) + '</div>' + (u.rol === 'OPERARIO' ? '<div id="mis-correcciones"></div>' : '') + (esTecI ? '<div id="hoy-tec"></div>' : '') +
     '<div id="bi-fichar-hueco"><button class="bt-inicio c-gris" type="button" disabled><span class="ico">⏱</span><span><span class="tit">Fichar</span><span class="sub">Cargando…</span></span></button></div>' +
     lista.join('') +
     (tiene('personal') ? '<div class="inicio-mas"><button class="btn sec" type="button" id="bi-dias">Mis días, vacaciones y nóminas</button></div>' : '');
@@ -3259,6 +3289,17 @@ function pInicio(c) {
   on('bi-semana', function () { irA('parte', 'mi-agenda'); });
   on('bi-parado', function () { irA('parte', 'b-parado', true); });
   on('bi-dias', function () { abrir('personal'); });
+  on('bi-proy', function () { abrir('obras'); });
+  on('bi-pedidos', function () { abrir('pedidos'); });
+  on('bi-comprat', function () { abrir('compraTec'); });
+  on('bi-mejoras', function () { abrir('mejoras'); });
+  on('bi-term', function () { abrir('terminados'); });
+  if (esTecI) api('hoyTecnica').then(function (h) {
+    var col = { rojo: '#c62828', ambar: '#e8a200', verde: '#1e8e3e' }, box = $('hoy-tec'); if (!box) return;
+    box.innerHTML = '<div class="tarjeta" style="border-left:4px solid #114EAE;margin-bottom:.8rem"><h2>Hoy tienes que hacer</h2>' +
+      (h.lineas.length ? h.lineas.map(function (x) { return '<div style="margin:.3rem 0"><span style="background:' + col[x.color] + ';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.45rem"></span>' + esc(x.texto) + '</div>'; }).join('')
+        : '<p class="muted">Nada urgente: sigue con tus proyectos. ✓</p>') + '</div>';
+  }).catch(function () {});
   if (u.rol === 'OPERARIO') misCorrecciones($('mis-correcciones'));   // 0.9.77
   // El botón de fichar: entrada, pausa/vuelta o salida según el momento
   var jp = estado.jornadaPrimera; estado.jornadaPrimera = null;   // 0.9.80: la primera vez, el fichaje que trajo el inicio
