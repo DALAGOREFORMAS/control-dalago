@@ -67,4 +67,23 @@ estado.email = '';
 const op = { s: gas.entrar(enl.url.split('?u=')[1], enl.pin).datos.s };
 assert.ok(!gas.llamar(op, 'cronograma', { dr }).ok);
 ok('un operario no ve el panel de ejecución');
+// 0.9.94: la técnica solo ve sus obras; «Proyecto terminado»
+estado.email = F;
+const drT = gas.llamar({}, 'guardarObra', { cliente: 'Terminada SL', direccion: 'x', barrio: 'y', tipo: 'Banco', estado: 'Terminada' }).datos.dr;
+gas.actualizarFila_('admin', 'Usuarios', gas.leer_('admin', 'Usuarios').find((x) => x.id === 'U02')._fila, { email: 'proyectos@dalagoreformas.net' });
+gas.CacheService.getScriptCache().remove('USUARIOS');
+{
+  estado.email = 'proyectos@dalagoreformas.net';
+  let o = gas.llamar({}, 'obras', {}).datos.obras;
+  const t = o.find((x) => x.dr === drT);
+  assert.ok(t && t.proyEstado === '' && !t.urgencia, 'la terminada llega con su estado para el aviso');
+  assert.ok(o.find((x) => x.dr === dr).proyEstado === '');
+  assert.ok(gas.llamar({}, 'terminarProyecto', { dr }).ok);
+  o = gas.llamar({}, 'obras', {}).datos.obras;
+  assert.strictEqual(o.find((x) => x.dr === dr).proyEstado, 'Terminado');
+  assert.ok(gas.llamar({}, 'terminarProyecto', { dr, reabrir: true }).ok);
+  assert.strictEqual(gas.llamar({}, 'obras', {}).datos.obras.find((x) => x.dr === dr).proyEstado, 'Entregado al Edson');
+  estado.email = F;
+  ok('técnica: «Proyecto terminado» y «Reabrir»');
+}
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

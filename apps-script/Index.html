@@ -1465,8 +1465,19 @@ function pObras(c) {
   if (estado.inicio.usuario.rol === 'PRODUCCION') return pObrasEdson(c);
   api('obras').then(function (r) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
-    var esAdmin = estado.inicio.usuario.rol === 'ADMIN';
+    var esAdmin = estado.inicio.usuario.rol === 'ADMIN', esTec = estado.inicio.usuario.rol === 'TECNICA';
+    // 0.9.94: la técnica solo ve las obras donde tiene trabajo; las terminadas, urgencias y reprocesos, solo si las consulta
+    var fuera = function (o) { return /terminad/i.test(o.estado) || o.urgencia || o.proyEstado === 'Terminado'; };
+    var ocultas = esTec ? r.obras.filter(fuera) : [];
+    // las que Fernando ha dado por terminadas y ella aún no ha visto: aviso arriba con un solo «OK»
+    var avisoTerm = esTec ? r.obras.filter(function (o) { return /terminad/i.test(o.estado) && !o.urgencia && o.proyEstado !== 'Terminado'; }) : [];
+    if (esTec && !estado.verTerminadas) r = { obras: r.obras.filter(function (o) { return !fuera(o); }), siguiente: r.siguiente };
     var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
+      (avisoTerm.length ? '<div class="tarjeta" style="border-left:4px solid var(--verde, #2E7D32);background:#f1f8f2">' + avisoTerm.map(function (o) {
+          return '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin:.2rem 0"><span>✅ Fernando ha dado por <strong>terminada</strong> la obra <strong>' + esc(o.dr) + '</strong> · ' + esc(o.cliente) + '</span>' +
+            '<button class="btn peq" data-okterm="' + esc(o.dr) + '">OK</button></div>'; }).join('') + '</div>' : '') +
+      (esTec ? '<p class="muted">' + (estado.verTerminadas ? 'Estás viendo también las obras terminadas, urgencias y reprocesos. ' : 'Solo salen las obras donde tienes trabajo. ') +
+        '<button class="btn peq sec" type="button" id="b-ver-term">' + (estado.verTerminadas ? 'Ocultar las terminadas' : 'Consultar terminadas y otras (' + ocultas.length + ')') + '</button></p>' : '') +
       '<div id="ficha" class="oculto"></div><div id="f-encargo"></div>' +
       (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th>' + (esAdmin ? '<th class="num">Coste real</th><th class="num">Margen previsto</th>' : '') + '<th></th></tr></thead><tbody>' +
         r.obras.map(function (o) {
@@ -1478,12 +1489,24 @@ function pObras(c) {
               (o.margen.margenPrevisto === null ? '—' : eur0(o.margen.margenPrevisto) + '<br><span class="muted">' + String(o.margen.pctMargen).replace('.', ',') + ' %</span>') + '</td>' : '') +
             '<td style="white-space:nowrap">' + (esAdmin ? '<button class="btn peq sec" data-dr="' + esc(o.dr) + '">Editar</button> ' : '') +
               '<button class="btn peq ' + (esAdmin ? 'sec' : '') + '" data-proy="' + esc(o.dr) + '">Proyecto y materiales</button>' +
+              (esTec ? (o.proyEstado === 'Terminado' ? ' <span class="etiqueta">Proyecto terminado</span> <button class="btn peq sec" data-reab="' + esc(o.dr) + '">↩ Reabrir</button>' :
+                ' <button class="btn peq sec" data-term="' + esc(o.dr) + '">✓ Proyecto terminado</button>') : '') +
               (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' +
                 ' <button class="btn peq sec" data-enc="' + esc(o.dr) + '">Pedir a la Fabíola</button>' : '') + '</td></tr>';   // 0.9.89
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
     if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
     if ($('encargos-fab')) tarjetaEncargosFabiola($('encargos-fab'));
+    if ($('b-ver-term')) $('b-ver-term').onclick = function () { estado.verTerminadas = !estado.verTerminadas; pObras(c); };
+    Array.prototype.forEach.call(c.querySelectorAll('button[data-term], button[data-reab], button[data-okterm]'), function (b) {
+      b.onclick = function () {
+        var reab = !!b.dataset.reab, dr = b.dataset.term || b.dataset.reab || b.dataset.okterm;
+        if (!reab && !b.dataset.okterm && !confirm('¿Das por terminado tu trabajo en ' + dr + '? La obra sale de tu lista (la puedes consultar cuando quieras).')) return;
+        b.disabled = true;
+        api('terminarProyecto', { dr: dr, reabrir: reab }).then(function () { toast(reab ? 'Proyecto reabierto' : b.dataset.okterm ? 'Visto: ' + dr : 'Proyecto terminado: ' + dr); pObras(c); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
     if ($('b-nueva-obra')) $('b-nueva-obra').onclick = function () { fichaObra(null); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-dr]'), function (b) {
       b.onclick = function () { fichaObra(estado.obrasFichas.filter(function (o) { return o.dr === b.dataset.dr; })[0]); };
