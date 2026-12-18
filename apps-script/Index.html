@@ -3441,7 +3441,12 @@ function pintaCorrecciones(cont) {
   if (!cont) return;
   api('correcciones').then(function (r) {
     var abiertas = r.correcciones.filter(function (c) { return c.estado !== 'Cerrado'; });
-    if (!abiertas.length) { cont.innerHTML = cont.dataset.vacio ? '<div class="tarjeta"><p class="muted">' + esc(cont.dataset.vacio) + '</p></div>' : ''; return; }
+    // 0.9.109: lo cerrado o pasado a reproceso de los últimos 30 días, plegado debajo (solo en «Retrabajos»)
+    var cerradas = r.correcciones.filter(function (c) { return c.estado === 'Cerrado'; });
+    var htmlCerr = cont.dataset.vacio && cerradas.length ? '<div class="tarjeta"><details><summary style="cursor:pointer"><strong>Cerrados y pasados a reproceso</strong> <span class="muted">(' + cerradas.length + ', últimos 30 días)</span></summary>' +
+      cerradas.map(function (c) { return '<div class="item"><strong>' + esc(c.dr + ' · ' + c.nombre) + '</strong> <span class="muted">(parte del ' + esc(c.fechaParte) + ')</span>' + (c.motivo ? ' — ' + esc(c.motivo) : '') +
+        '<div>' + esc(c.nota) + '</div>' + (/reproceso/i.test(c.respuesta) ? '<div class="txt-rojo">➜ ' + esc(c.respuesta) + ' (ponlo en la Agenda)</div>' : '<div class="txt-verde">✓ Cerrado</div>') + '</div>'; }).join('') + '</details></div>' : '';
+    if (!abiertas.length) { cont.innerHTML = (cont.dataset.vacio ? '<div class="tarjeta"><p class="muted">' + esc(cont.dataset.vacio) + '</p></div>' : '') + htmlCerr; return; }
     var viernes = new Date().getDay() === 5 || new Date().getDay() === 6;   // 0.9.79
     var etq = { Pendiente: '⏳ Aún no lo ha visto', Entendido: '👀 Visto, sin corregir', Corregido: '✅ Dice que ya está corregido' };
     var foto = function (u, t) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : ''; };
@@ -3456,7 +3461,7 @@ function pintaCorrecciones(cont) {
         '<div class="muted">' + [foto(c.fotoEdson, 'Foto del Edson'), foto(c.fotoOperario, 'Foto del operario (corregido)')].filter(String).join(' · ') + (c.respuesta ? ' · «' + esc(c.respuesta) + '»' : '') + '</div>' +
         (c.estado === 'Corregido' ? '<div style="margin-top:.3rem"><button class="btn peq c-ok" type="button">✓ Está bien, cerrar</button> <button class="btn peq sec c-mal" type="button">Sigue mal</button></div>'
           : '<div style="margin-top:.3rem"><button class="btn peq sec c-rep" type="button">➜ Pasar a reproceso y agendar</button></div>') + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + htmlCerr;
     if (viernes) cont.firstChild.insertAdjacentHTML('afterbegin', '<div class="aviso" style="border-color:var(--rojo)"><strong class="txt-rojo">Es viernes:</strong> lo que siga sin arreglar, pásalo a reproceso y agéndalo para la semana que viene.</div>');
     Array.prototype.forEach.call(cont.querySelectorAll('.c-rep'), function (b) {
       b.onclick = function () {
@@ -3776,7 +3781,7 @@ function pCompra(c) {
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '<div class="muted">Sin fotos</div>') +
           // 0.9.73: el Edson valida cada parte
           '<div class="rev-parte" data-id="' + esc(p.id) + '" style="margin-top:.4rem">' + (p.revisado
-            ? '<span class="' + (p.notaRevision ? 'txt-rojo' : 'txt-verde') + '">' + (p.notaRevision ? '⚠️ ' + esc(p.notaRevision) : '✓ Validado') + '</span> <span class="muted">(' + esc(p.revisado) + ')</span> <button class="btn peq sec b-rev-cambiar" type="button">Cambiar</button>'
+            ? '<span class="' + (p.notaRevision ? 'txt-rojo' : 'txt-verde') + '">' + (p.notaRevision ? '⚠️ Algo no cuadra → está en «🛠 Retrabajos»' : '✓ Validado') + '</span> <span class="muted">(' + esc(p.revisado) + ')</span> <button class="btn peq sec b-rev-cambiar" type="button">Cambiar</button>'
             : '<div class="txt-rojo" style="margin-bottom:.2rem">⚠ Falta validar este parte (aceptar los % de las partidas no lo valida)</div><button class="btn peq b-rev-ok" type="button">✓ Validado</button> <button class="btn peq sec b-rev-no" type="button">Algo no cuadra</button>') + '</div></div>';
       }).join('') : '<p class="muted">No hay partes en los últimos días.</p>') + '</div>';
       var recargar = function () { refrescarInicio(); abrir('revisarPartes'); };
