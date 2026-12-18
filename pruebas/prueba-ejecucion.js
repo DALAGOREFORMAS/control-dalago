@@ -141,4 +141,14 @@ assert.strictEqual(gas.extraEntera_(8.5, 8), 0); assert.strictEqual(gas.extraEnt
 assert.strictEqual(gas.horasContadas_({ horas: 11.33, usuario: 'U05', iso: '2026-12-10' }, { 'U05|2026-12-10': 'Aprobada' }, 8), 11);
 assert.strictEqual(gas.horasContadas_({ horas: 8.9, usuario: 'U05', iso: '2026-12-10' }, { 'U05|2026-12-10': 'Aprobada' }, 8), 8);
 ok('horas extra: cada 60 minutos de más = 1 h; lo que no llega a una hora no cuenta');
+// 0.9.101: mejoras del taller
+estado.email = 'proyectos@dalagoreformas.net';
+const mj = gas.llamar({}, 'nuevaMejoraTaller', { que: 'Reforma del aseo del taller', oficios: 'Albañilería, Fontanería' });
+assert.ok(mj.ok, JSON.stringify(mj));
+const om = gas.llamar({}, 'obras', {}).datos.obras.find((x) => x.dr === mj.datos.dr);
+assert.ok(om.mejora && !om.urgencia, 'la mejora le sale a la técnica');
+assert.ok(gas.esMejoraTaller_(gas.leer_('ventas', 'Obras').find((x) => x.dr === mj.datos.dr)));
+assert.ok(gas.obrasActivas_().some((x) => x.dr === mj.datos.dr), 'sale en la agenda y el parte');
+estado.email = F;
+ok('mejoras del taller: obra interna que crea la técnica (o Fernando), sale en la agenda y nunca se factura');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

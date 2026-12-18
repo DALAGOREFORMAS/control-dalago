@@ -1476,12 +1476,14 @@ function pObras(c) {
       (avisoTerm.length ? '<div class="tarjeta" style="border-left:4px solid var(--verde, #2E7D32);background:#f1f8f2">' + avisoTerm.map(function (o) {
           return '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin:.2rem 0"><span>✅ Fernando ha dado por <strong>terminada</strong> la obra <strong>' + esc(o.dr) + '</strong> · ' + esc(o.cliente) + '</span>' +
             '<button class="btn peq" data-okterm="' + esc(o.dr) + '">OK</button></div>'; }).join('') + '</div>' : '') +
+      ((esTec || esAdmin) ? '<div class="fila" style="gap:.5rem;flex-wrap:wrap;margin:.3rem 0 .6rem"><button class="btn peq sec" type="button" id="b-mejora">🏠 + Mejora del taller</button>' +
+        '<span class="muted">Obras internas (aseo, despacho nuevo…): se apuntan como una obra para saber lo que cuestan; nunca se facturan.</span></div><div id="f-mejora"></div>' : '') +
       (esTec ? '<p class="muted">' + (estado.verTerminadas ? 'Estás viendo también las obras terminadas, urgencias y reprocesos. ' : 'Solo salen las obras donde tienes trabajo. ') +
         '<button class="btn peq sec" type="button" id="b-ver-term">' + (estado.verTerminadas ? 'Ocultar las terminadas' : 'Consultar terminadas y otras (' + ocultas.length + ')') + '</button></p>' : '') +
       '<div id="ficha" class="oculto"></div><div id="f-encargo"></div>' +
       (r.obras.length ? '<div class="tabla-scroll"><table><thead><tr><th>Obra</th><th>Estado</th><th>Fechas</th><th class="num">Avance</th>' + (esAdmin ? '<th class="num">Coste real</th><th class="num">Margen previsto</th>' : '') + '<th></th></tr></thead><tbody>' +
         r.obras.map(function (o) {
-          return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
+          return '<tr><td><strong>' + esc(o.dr) + '</strong>' + (o.ejemplo ? ' <span class="etiqueta ej">EJEMPLO</span>' : '') + (o.mejora ? ' <span class="etiqueta">🏠 Taller</span>' : '') + '<br><span class="muted">' + esc(o.cliente) + (o.barrio ? ' · ' + esc(o.barrio) : '') + '</span></td>' +
             '<td>' + esc(o.estado) + '</td><td class="muted">' + fechaES(o.inicio) + ' → ' + fechaES(o.fin) + '</td>' +
             '<td class="num">' + (o.avance === '' ? '—' : o.avance + ' %') + (o.pctProyecto !== null && o.pctProyecto !== undefined ? '<br><span class="muted" title="Entregables del proyecto">Proyecto ' + o.pctProyecto + ' %</span>' : '') + '</td>' +
             (esAdmin ? '<td class="num" title="Compras ' + eur(o.costes.compras) + ' · Facturas ' + eur(o.costes.facturas) + ' · ' + o.costes.horas + ' h = ' + eur(o.costes.horasEur) + ' (sin IVA)">' + eur0(o.costes.total) +
@@ -1504,6 +1506,19 @@ function pObras(c) {
         (h.lineas.length ? h.lineas.map(function (x) { return '<div style="margin:.3rem 0"><span class="punto" style="background:' + col[x.color] + ';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:.45rem"></span>' + esc(x.texto) + '</div>'; }).join('')
           : '<p class="muted">Nada urgente: sigue con tus proyectos. ✓</p>') + '</div>';
     }).catch(function () { $('hoy-tec').innerHTML = ''; });
+    if ($('b-mejora')) $('b-mejora').onclick = function () {
+      var bx = $('f-mejora');
+      if (bx.innerHTML) { bx.innerHTML = ''; return; }
+      bx.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)"><label class="campo">¿Qué mejora es?</label><input name="que" maxlength="160" placeholder="Ej.: reforma del aseo del taller · despacho nuevo al fondo">' +
+        '<label class="campo">Oficios (opcional)</label><input name="oficios" maxlength="200" placeholder="Ej.: Albañilería, Fontanería, Pladur">' +
+        '<button class="btn" style="margin-top:.5rem" type="submit">Crear la mejora</button></form>';
+      bx.querySelector('form').onsubmit = function (ev) {
+        ev.preventDefault(); var fm = ev.target, b = fm.querySelector('button'); b.disabled = true;
+        api('nuevaMejoraTaller', { que: fm.que.value, oficios: fm.oficios.value }).then(function (y) {
+          toast('Mejora creada: ' + y.dr + '. El Edson ya la puede poner en la Agenda.'); refrescarInicio(); pObras(c);
+        }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido crear.'); });
+      };
+    };
     if ($('b-ver-term')) $('b-ver-term').onclick = function () { estado.verTerminadas = !estado.verTerminadas; pObras(c); };
     Array.prototype.forEach.call(c.querySelectorAll('button[data-term], button[data-reab], button[data-okterm]'), function (b) {
       b.onclick = function () {
@@ -2364,7 +2379,7 @@ function tarjetaPeticiones(box, recargar) {
     var item = function (x, mia) {
       var hecho = x.estado === 'Hecho';
       return '<div class="item" style="border-left:4px solid ' + (hecho ? '#1e8e3e' : '#e8a200') + ';padding-left:.6rem;margin:.4rem 0">' +
-        '<div><strong>' + esc(x.obra) + '</strong> <span class="muted">· ' + (mia ? 'pedido a ' + esc(x.para) : 'de ' + esc(x.de)) + ' el ' + esc(x.fecha) + '</span></div>' +
+        '<div><strong>' + esc(x.obra) + '</strong> <span class="muted">· ' + (mia ? 'pedido ' + (x.para === 'el Edson' ? 'al Edson' : 'a ' + esc(x.para)) : 'de ' + esc(x.de)) + ' el ' + esc(x.fecha) + '</span></div>' +
         '<div>' + esc(x.texto) + '</div>' +
         (hecho ? '<div class="txt-verde">✓ Hecho el ' + esc(x.cerrado) + (x.respuesta ? ': ' + esc(x.respuesta) : '') + '</div>'
           : mia ? '<div class="muted">Pendiente</div>'
@@ -2373,7 +2388,7 @@ function tarjetaPeticiones(box, recargar) {
     var pend = r.recibidas.filter(function (x) { return x.estado !== 'Hecho'; }).length;
     box.innerHTML = '<div class="tarjeta"><div class="fila"><h2>Pedidos ' + (r.otra === 'el Edson' ? 'del Edson' : r.otra === 'la Fabíola' ? 'de la Fabíola' : 'entre áreas') +
         (pend ? ' <span class="contador-rojo">' + pend + '</span>' : '') + '</h2>' +
-        (r.otra ? '<button class="btn peq sec" type="button" id="pet-nueva">+ Pedir a ' + esc(r.otra) + '</button>' : '') + '</div>' +
+        (r.otra ? '<button class="btn peq sec" type="button" id="pet-nueva">+ Pedir ' + (r.otra === 'el Edson' ? 'al Edson' : 'a la Fabíola') + '</button>' : '') + '</div>' +
       '<div id="pet-form"></div>' +
       (r.recibidas.length ? r.recibidas.map(function (x) { return item(x, false); }).join('') : '<p class="muted">No te han pedido nada.</p>') +
       (r.enviadas.length ? '<details style="margin-top:.5rem"><summary class="muted">Lo que has pedido tú (' + r.enviadas.length + ')</summary>' + r.enviadas.map(function (x) { return item(x, true); }).join('') + '</details>' : '') + '</div>';
@@ -2390,7 +2405,7 @@ function tarjetaPeticiones(box, recargar) {
       f.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)"><label class="campo">Obra</label><select name="dr"><option value="">— Elige la obra —</option>' +
         obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select>' +
         '<label class="campo">¿Qué hace falta?</label><textarea name="texto" rows="2" maxlength="600" placeholder="' + (r.otra === 'el Edson' ? 'Ej.: el cliente quiere un hueco más en el armario; ejecutarlo según el plano nuevo' : 'Ej.: falta el detalle del falso techo del pasillo; el cliente pide un extra en la cocina') + '"></textarea>' +
-        '<button class="btn" style="margin-top:.5rem" type="submit">Enviar a ' + esc(r.otra) + '</button></form>';
+        '<button class="btn" style="margin-top:.5rem" type="submit">Enviar ' + (r.otra === 'el Edson' ? 'al Edson' : 'a la Fabíola') + '</button></form>';
       f.querySelector('form').onsubmit = function (ev) {
         ev.preventDefault(); var fm = ev.target, b = fm.querySelector('button'); b.disabled = true;
         api('pedirArea', { dr: fm.dr.value, texto: fm.texto.value }).then(function (y) { toast('Enviado a ' + y.para); recargar(); })
