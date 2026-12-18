@@ -1467,7 +1467,7 @@ function pObras(c) {
     estado.obrasFichas = r.obras; estado.siguienteDR = r.siguiente;
     var esAdmin = estado.inicio.usuario.rol === 'ADMIN', esTec = estado.inicio.usuario.rol === 'TECNICA';
     // 0.9.94: la técnica solo ve las obras donde tiene trabajo; las terminadas, urgencias y reprocesos, solo si las consulta
-    var fuera = function (o) { return /terminad/i.test(o.estado) || o.urgencia || o.proyEstado === 'Terminado'; };
+    var fuera = function (o) { return /terminad/i.test(o.estado) || (o.urgencia && !o.pideTecnica) || o.proyEstado === 'Terminado'; };
     var ocultas = esTec ? r.obras.filter(fuera) : [];
     // las que Fernando ha dado por terminadas y ella aún no ha visto: aviso arriba con un solo «OK»
     var avisoTerm = esTec ? r.obras.filter(function (o) { return /terminad/i.test(o.estado) && !o.urgencia && o.proyEstado !== 'Terminado'; }) : [];
@@ -1494,9 +1494,10 @@ function pObras(c) {
               (esAdmin ? ' <button class="btn peq sec" data-part="' + esc(o.dr) + '">Presupuesto y partidas</button>' +
                 ' <button class="btn peq sec" data-enc="' + esc(o.dr) + '">Pedir a la Fabíola</button>' : '') + '</td></tr>';   // 0.9.89
         }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay obras.</p>') + '</div>';
-    if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="hoy-tec"></div><div id="encargos-fab"></div>' + html;
+    if (estado.inicio.usuario.rol === 'TECNICA') html = '<div id="hoy-tec"></div><div id="pet-fab"></div><div id="encargos-fab"></div>' + html;
     c.innerHTML = html;
     if ($('encargos-fab')) tarjetaEncargosFabiola($('encargos-fab'));
+    if ($('pet-fab')) tarjetaPeticiones($('pet-fab'), function () { pObras(c); });
     if ($('hoy-tec')) api('hoyTecnica').then(function (h) {   // 0.9.97: lo que tiene que hacer hoy
       var col = { rojo: '#c62828', ambar: '#e8a200', verde: '#1e8e3e' };
       $('hoy-tec').innerHTML = '<div class="tarjeta" style="border-left:4px solid #114EAE"><h2>Hoy tienes que hacer</h2>' +
@@ -2296,6 +2297,50 @@ function tareasDelDia(cont, q, alGuardar) {
   }).catch(function (e) { errorEn(cont, e); });
 }
 /** El Edson (o Fernando) crea al momento una obra de urgencia o un reproceso (repaso de una obra ya hecha). */
+/* 0.9.98 · Peticiones entre el Edson y la Fabíola: lo que pide uno y tiene que hacer el otro */
+function tarjetaPeticiones(box, recargar) {
+  if (!box) return;
+  api('peticiones').then(function (r) {
+    var obras = r.obras || [];
+    var item = function (x, mia) {
+      var hecho = x.estado === 'Hecho';
+      return '<div class="item" style="border-left:4px solid ' + (hecho ? '#1e8e3e' : '#e8a200') + ';padding-left:.6rem;margin:.4rem 0">' +
+        '<div><strong>' + esc(x.obra) + '</strong> <span class="muted">· ' + (mia ? 'pedido a ' + esc(x.para) : 'de ' + esc(x.de)) + ' el ' + esc(x.fecha) + '</span></div>' +
+        '<div>' + esc(x.texto) + '</div>' +
+        (hecho ? '<div class="txt-verde">✓ Hecho el ' + esc(x.cerrado) + (x.respuesta ? ': ' + esc(x.respuesta) : '') + '</div>'
+          : mia ? '<div class="muted">Pendiente</div>'
+          : '<div class="pet-resp" data-id="' + esc(x.id) + '" style="margin-top:.3rem"><input class="pet-txt" maxlength="600" placeholder="Qué has hecho o dónde está (opcional)" style="margin-bottom:.3rem"><button class="btn peq" type="button">✓ Hecho</button></div>') + '</div>';
+    };
+    var pend = r.recibidas.filter(function (x) { return x.estado !== 'Hecho'; }).length;
+    box.innerHTML = '<div class="tarjeta"><div class="fila"><h2>Pedidos ' + (r.otra === 'el Edson' ? 'del Edson' : r.otra === 'la Fabíola' ? 'de la Fabíola' : 'entre áreas') +
+        (pend ? ' <span class="contador-rojo">' + pend + '</span>' : '') + '</h2>' +
+        (r.otra ? '<button class="btn peq sec" type="button" id="pet-nueva">+ Pedir a ' + esc(r.otra) + '</button>' : '') + '</div>' +
+      '<div id="pet-form"></div>' +
+      (r.recibidas.length ? r.recibidas.map(function (x) { return item(x, false); }).join('') : '<p class="muted">No te han pedido nada.</p>') +
+      (r.enviadas.length ? '<details style="margin-top:.5rem"><summary class="muted">Lo que has pedido tú (' + r.enviadas.length + ')</summary>' + r.enviadas.map(function (x) { return item(x, true); }).join('') + '</details>' : '') + '</div>';
+    box.querySelectorAll('.pet-resp').forEach(function (d) {
+      d.querySelector('button').onclick = function () {
+        var b = this; b.disabled = true;
+        api('responderPeticion', { id: d.dataset.id, respuesta: d.querySelector('.pet-txt').value }).then(function () { toast('Hecho'); recargar(); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido guardar.'); });
+      };
+    });
+    if ($('pet-nueva')) $('pet-nueva').onclick = function () {
+      var f = $('pet-form');
+      if (f.innerHTML) { f.innerHTML = ''; return; }
+      f.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)"><label class="campo">Obra</label><select name="dr"><option value="">— Elige la obra —</option>' +
+        obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select>' +
+        '<label class="campo">¿Qué hace falta?</label><textarea name="texto" rows="2" maxlength="600" placeholder="' + (r.otra === 'el Edson' ? 'Ej.: el cliente quiere un hueco más en el armario; ejecutarlo según el plano nuevo' : 'Ej.: falta el detalle del falso techo del pasillo; el cliente pide un extra en la cocina') + '"></textarea>' +
+        '<button class="btn" style="margin-top:.5rem" type="submit">Enviar a ' + esc(r.otra) + '</button></form>';
+      f.querySelector('form').onsubmit = function (ev) {
+        ev.preventDefault(); var fm = ev.target, b = fm.querySelector('button'); b.disabled = true;
+        api('pedirArea', { dr: fm.dr.value, texto: fm.texto.value }).then(function (y) { toast('Enviado a ' + y.para); recargar(); })
+          .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido enviar.'); });
+      };
+    };
+  }).catch(function () { box.innerHTML = ''; });
+}
+
 function formObraRapida(box, alCrear) {
   box.innerHTML = '<form class="tarjeta" style="background:var(--gris-claro)" autocomplete="off"><h2>Obra urgente o reproceso</h2>' +
     '<div class="opciones"><label class="opcion"><input type="radio" name="clase" value="Urgencia" checked> Urgencia (cliente que llama, hay que ir ya)</label>' +
@@ -2309,6 +2354,8 @@ function formObraRapida(box, alCrear) {
       '<label class="campo">¿Quién lo provocó? <span class="muted">(opcional; su coste se descuenta de sus 100 € de reprocesos)</span></label><div id="or-resp" class="muted">Cargando…</div>' +
       '<label class="opcion"><input type="checkbox" name="confirmo"> Confirmo que el fallo fue suyo (lo he visto con las fotos)</label></div>' +
     '<label class="campo">¿Qué hay que hacer?</label><input name="que" maxlength="160" placeholder="Ej.: fuga de agua bajo el fregadero">' +
+    '<label class="opcion" style="margin-top:.5rem"><input type="checkbox" name="fabiola"> 📐 Necesita a la Fabíola (falta proyecto, medidas, detalle…)</label>' +
+    '<input name="queFabiola" maxlength="300" placeholder="¿Qué necesitas de ella? (opcional)" style="margin-top:.3rem">' +
     '<div style="margin-top:.7rem"><button class="btn" type="submit">Crear obra</button> <button class="btn sec" type="button" id="or-cancel">Cancelar</button></div></form>';
   var f = box.querySelector('form'), cargado = false;
   $('or-cancel').onclick = function () { box.innerHTML = ''; };
@@ -2327,7 +2374,7 @@ function formObraRapida(box, alCrear) {
     if (b.disabled) return; b.disabled = true;
     var resp = Array.prototype.filter.call(f.querySelectorAll('.or-r'), function (x) { return x.checked; }).map(function (x) { return x.value; });
     if (f.clase.value === 'Reproceso' && resp.length && !f.confirmo.checked) { b.disabled = false; return toast('Marca «Confirmo que el fallo fue suyo» o quita a la persona.'); }
-    api('obraRapida', { responsables: f.clase.value === 'Reproceso' ? resp : [], clase: f.clase.value, cliente: f.cliente.value, telefono: f.telefono.value, barrio: f.barrio.value, direccion: f.direccion.value, original: f.original.value, que: f.que.value })
+    api('obraRapida', { fabiola: f.fabiola.checked, queFabiola: f.queFabiola.value, responsables: f.clase.value === 'Reproceso' ? resp : [], clase: f.clase.value, cliente: f.cliente.value, telefono: f.telefono.value, barrio: f.barrio.value, direccion: f.direccion.value, original: f.original.value, que: f.que.value })
       .then(function (r) { toast('Obra ' + r.dr + ' creada. Ya puedes asignarla en la agenda.'); box.innerHTML = ''; if (alCrear) alCrear(); })
       .catch(function (e) { b.disabled = false; toast(e.mensaje || 'No se ha podido crear.'); });
   };
@@ -3455,7 +3502,7 @@ function pCompra(c) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
       '<div id="visita-form"></div>' +   // 0.9.80: faltaba el hueco del formulario de la visita de obra
-      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="correcciones-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
+      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="correcciones-val"></div><div id="peticiones-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
   }
   if (soloRevisar && estado.abrirVisita) {
     // 0.9.81: «Visita de obra» abre SOLO la visita (sin partes ni nada más)
@@ -3467,6 +3514,7 @@ function pCompra(c) {
   if (soloRevisar) {
     paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val'));
     pintaExtrasObra($('extraobra-val'));   // 0.9.74
+    tarjetaPeticiones($('peticiones-val'), function () { refrescarInicio(); abrir('revisarPartes'); });   // 0.9.98
     pintaCorrecciones($('correcciones-val'));   // 0.9.77
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
