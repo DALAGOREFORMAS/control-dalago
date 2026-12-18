@@ -197,4 +197,16 @@ assert.ok(gas.llamar({}, 'comprasSemana', {}).ok);
 const vm = gas.valoracionMes_(gas.iso_(new Date()).slice(0, 7));
 assert.ok(vm.every((f) => f.factorDias > 0 && f.factorDias <= 1), 'factor de días');
 ok('compras por obra de la semana y valoración proporcional a los días');
+// 0.9.108: motivo y coste del retrabajo; los del operario descuentan en su valoración
+assert.ok(!gas.llamar({}, 'motivoRetrabajo', { id: 'CO-09999', motivo: 'Otro' }).ok, 'motivo no válido');
+assert.ok(gas.llamar({}, 'motivoRetrabajo', { id: 'CO-09999', motivo: 'Olvidó herramienta o material', horasPerdidas: 2, gastoFurgoneta: 15 }).ok);
+const ant8 = gas.accMisCorrecciones_({ id: 'U05' }).correcciones.find((x) => x.id === 'CO-09999');
+assert.ok(ant8.gastoFurgoneta === undefined && ant8.motivo === undefined, 'al operario no le llega el coste');
+const rm = gas.retrabajosMes_(gas.iso_(new Date()).slice(0, 7));
+assert.ok(rm.lista.some((x) => x.id === 'CO-09999' && x.coste > 15 && x.operario), JSON.stringify(rm));
+const va8 = gas.valoracionMes_(gas.iso_(new Date()).slice(0, 7)).find((f) => f.id === 'U05');
+assert.ok(va8 && va8.reprocesos.some((r) => /Retrabajo/.test(r.que)) && va8.descuento > 0, JSON.stringify(va8 && va8.reprocesos));
+assert.ok(gas.llamar({}, 'motivoRetrabajo', { id: 'CO-09999', motivo: 'Faltó material de la empresa', horasPerdidas: 2, gastoFurgoneta: 15 }).ok);
+assert.ok(!gas.valoracionMes_(gas.iso_(new Date()).slice(0, 7)).find((f) => f.id === 'U05').reprocesos.some((r) => /Retrabajo/.test(r.que)), 'falta de material de la empresa no le resta');
+ok('retrabajos: motivo, horas perdidas y furgoneta; solo los del operario le descuentan');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

@@ -3433,6 +3433,9 @@ function pintaVisitaForm(cont, r, sola) {
   }).catch(function () { var box = $('v-lista'); if (box) box.innerHTML = ''; });
 }
 
+/* 0.9.108: motivos de un retrabajo (los dos primeros son del operario y le descuentan) */
+var MOTIVOS_RT = ['Fallo del operario', 'Olvidó herramienta o material', 'Faltó material de la empresa', 'Error de proyecto'];
+function numES(v) { v = String(v || '').replace(/[€\s]/g, ''); if (v.indexOf(',') >= 0) v = v.replace(/\./g, '').replace(',', '.'); return parseFloat(v) || 0; }
 /* 0.9.77: correcciones pedidas por el Edson y la respuesta de cada operario */
 function pintaCorrecciones(cont) {
   if (!cont) return;
@@ -3447,6 +3450,9 @@ function pintaCorrecciones(cont) {
         '<div><span class="muted">Nota interna:</span> ' + esc(c.nota) + ' <span class="muted">(parte del ' + esc(c.fechaParte) + ')</span></div>' +
         // 0.9.106: lo que le llega al operario, aparte y editable
         '<div class="c-op-txt" style="margin-top:.2rem;padding:.3rem .5rem;background:var(--gris-claro);border-radius:6px"><span class="muted">Le llega al operario:</span> ' + esc(c.notaOperario || c.nota) + ' <button class="btn peq sec c-edit" type="button">✎ Cambiar</button></div>' +
+        '<div class="rt-coste" style="margin-top:.2rem">' + (c.motivo ? '<strong>' + esc(c.motivo) + '</strong>' : '<span class="txt-rojo">Falta el motivo</span>') +
+          (c.horasPerdidas ? ' · ' + String(c.horasPerdidas).replace('.', ',') + ' h perdidas' : '') + (c.gastoFurgoneta ? ' · furgoneta ' + eur(c.gastoFurgoneta) : '') +
+          ' <button class="btn peq sec rt-edit" type="button">✎ Motivo y coste</button></div>' +   // 0.9.108
         '<div class="muted">' + [foto(c.fotoEdson, 'Foto del Edson'), foto(c.fotoOperario, 'Foto del operario (corregido)')].filter(String).join(' · ') + (c.respuesta ? ' · «' + esc(c.respuesta) + '»' : '') + '</div>' +
         (c.estado === 'Corregido' ? '<div style="margin-top:.3rem"><button class="btn peq c-ok" type="button">✓ Está bien, cerrar</button> <button class="btn peq sec c-mal" type="button">Sigue mal</button></div>'
           : '<div style="margin-top:.3rem"><button class="btn peq sec c-rep" type="button">➜ Pasar a reproceso y agendar</button></div>') + '</div>';
@@ -3460,6 +3466,18 @@ function pintaCorrecciones(cont) {
         api('correccionAReproceso', { id: it.dataset.id, confirmado: conf }).then(function (y) {
           toast('Reproceso ' + y.dr + ' creado. Ahora asígnalo en la Agenda.'); abrir('agenda');
         }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+    });
+    Array.prototype.forEach.call(cont.querySelectorAll('.rt-edit'), function (b) {   // 0.9.108
+      b.onclick = function () {
+        var it = b.closest('.item'), c0 = abiertas.filter(function (x) { return x.id === it.dataset.id; })[0] || {}, box = it.querySelector('.rt-coste');
+        box.innerHTML = '<div class="dos"><div><label class="campo">Motivo</label><select>' + MOTIVOS_RT.map(function (m) { return '<option' + (m === c0.motivo ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+          '<div><label class="campo">Horas perdidas</label><input class="h" inputmode="decimal" value="' + (c0.horasPerdidas ? String(c0.horasPerdidas).replace('.', ',') : '') + '"></div></div>' +
+          '<label class="campo">Viaje de furgoneta (€)</label><input class="g" inputmode="decimal" value="' + (c0.gastoFurgoneta ? String(c0.gastoFurgoneta).replace('.', ',') : '') + '">' +
+          '<button class="btn peq" type="button" style="margin-top:.3rem">Guardar</button>';
+        var g = box.querySelector('button');
+        g.onclick = function () { g.disabled = true; api('motivoRetrabajo', { id: it.dataset.id, motivo: box.querySelector('select').value, horasPerdidas: numES(box.querySelector('.h').value), gastoFurgoneta: numES(box.querySelector('.g').value) })
+          .then(function () { toast('Guardado'); pintaCorrecciones(cont); }).catch(function (e) { g.disabled = false; toast(e.mensaje || 'Error'); }); };
       };
     });
     Array.prototype.forEach.call(cont.querySelectorAll('.c-edit'), function (b) {   // 0.9.106
@@ -3774,7 +3792,12 @@ function pCompra(c) {
               }).join('') + '</div>';
             }).join('') + '</div>' : '') +
           '<textarea rows="2" maxlength="300" style="margin-top:.4rem" placeholder="' + (empezarNoCuadra ? '¿Qué no cuadra? Ej.: trabajó en otra obra, faltan fotos…' : 'Nota (opcional). Si algo no cuadra, escríbelo aquí.') + '"></textarea>' +
-          (p.operario ? '<div class="op-box" style="display:none;margin-top:.4rem"><label class="campo">Lo que le llega al operario <span class="muted">(lo de arriba queda interno, para ti y Fernando; aquí escribe solo lo que le puedes mandar)</span></label><textarea class="ta-op" rows="2" maxlength="1000"></textarea></div>' : '') +   // 0.9.106
+          (p.operario ? '<div class="op-box" style="display:none;margin-top:.4rem"><label class="campo">Lo que le llega al operario <span class="muted">(lo de arriba queda interno, para ti y Fernando; aquí escribe solo lo que le puedes mandar)</span></label><textarea class="ta-op" rows="2" maxlength="1000"></textarea>' +
+            // 0.9.108: motivo del retrabajo y lo que ha costado el despiste
+            '<div class="dos" style="margin-top:.4rem"><div><label class="campo">Motivo</label><select class="rt-motivo">' + MOTIVOS_RT.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+            '<div><label class="campo">Horas perdidas <span class="muted">(opcional)</span></label><input class="rt-horas" inputmode="decimal" placeholder="Ej.: 1,5"></div></div>' +
+            '<label class="campo">Viaje de furgoneta (€) <span class="muted">(opcional: gasolina y desplazamiento si tuvo que volver)</span></label><input class="rt-gasto" inputmode="decimal" placeholder="Ej.: 15">' +
+            '<p class="muted">«Fallo del operario» y «Olvidó herramienta o material» le descuentan el coste de su valoración. Si es un cambio del cliente, no es retrabajo: apúntalo en «Extras de obra».</p></div>' : '') +   // 0.9.106
           (p.operario ? '<div style="margin:.4rem 0"><label class="btn peq sec" style="cursor:pointer">📷 Añadir foto de lo que está mal<input type="file" accept="image/*" class="oculto rev-foto"></label> <span class="muted rev-foto-ok">(opcional; le llega al operario con tu nota)</span></div>' : '') +   // 0.9.82: botón visible
           '<button class="btn peq" type="button">✓ Validado</button> <button class="btn peq sec" type="button">Guardar: algo no cuadra</button>';
         var bs = r0.querySelectorAll('button'), ta = r0.querySelector('textarea'); if (empezarNoCuadra) ta.focus();
@@ -3786,7 +3809,10 @@ function pCompra(c) {
           b.disabled = true;
           var fi = r0.querySelector('.rev-foto'), archivo = !ok && fi && fi.files[0];
           (archivo ? comprimir(archivo).then(function (u) { return u.split(',')[1]; }) : Promise.resolve(''))
-          .then(function (foto) { return api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, notaOperario: taOp && !ok ? taOp.value : undefined, fallos: p.operario ? fallos() : undefined, foto: foto || undefined }); })
+          .then(function (foto) { return api('revisarParte', { id: r0.dataset.id, ok: ok, nota: ta.value, notaOperario: taOp && !ok ? taOp.value : undefined,
+              motivo: !ok && r0.querySelector('.rt-motivo') ? r0.querySelector('.rt-motivo').value : undefined,
+              horasPerdidas: !ok && r0.querySelector('.rt-horas') ? numES(r0.querySelector('.rt-horas').value) : undefined,
+              gastoFurgoneta: !ok && r0.querySelector('.rt-gasto') ? numES(r0.querySelector('.rt-gasto').value) : undefined, fallos: p.operario ? fallos() : undefined, foto: foto || undefined }); })
             .then(function () { toast(ok ? 'Parte validado' : 'Apuntado'); recargar(); }).catch(function (e) { b.disabled = false; toast(e.mensaje || 'Error'); });
         };
         bs[0].onclick = function () { enviar(true, bs[0]); };
@@ -4063,6 +4089,16 @@ function pPanel(c) {
             (f.horas !== null ? '<div class="muted">' + String(f.horas).replace('.', ',') + ' h fichadas que cuentan</div>' : '') +
             (f.revisado ? '<div class="' + (f.revisado === 'si' ? 'txt-verde' : 'txt-rojo') + '">' + (f.revisado === 'si' ? '✓ Validado por el Edson' : f.revisado === 'nocuadra' ? '⚠️ El Edson dice que algo no cuadra' + (f.notaRevision ? ': ' + esc(f.notaRevision) : '') : 'El Edson todavía no lo ha revisado') + '</div>' : '') + '</div></details>';
         }).join('') : '<p class="muted">Ningún operario trabajó ese día.</p>') + '</div>';
+    }
+    // 0.9.108: retrabajos del mes por motivo, con su coste (solo Fernando)
+    if (p.retrabajos && p.retrabajos.lista.length) {
+      var rt = p.retrabajos;
+      html += '<div class="tarjeta"><h2>Retrabajos del mes · ' + eur(rt.total) + '</h2>' +
+        '<p class="muted">' + rt.motivos.map(function (m) { return '<strong>' + esc(m.motivo) + '</strong>: ' + m.n + (m.horas ? ' · ' + String(Math.round(m.horas * 10) / 10).replace('.', ',') + ' h' : '') + ' · ' + eur(m.coste); }).join(' &nbsp;|&nbsp; ') + '</p>' +
+        '<details><summary class="nota" style="cursor:pointer">Ver cada retrabajo</summary>' + rt.lista.map(function (x) {
+          return '<div class="item"><strong>' + esc(x.dr) + ' · ' + esc(x.nombre) + '</strong> <span class="muted">(' + esc(x.fecha) + ' · ' + esc(x.estado) + ')</span> — ' + esc(x.motivo) +
+            (x.coste ? ' · <strong>' + eur(x.coste) + '</strong>' : '') + (x.operario ? ' <span class="muted">(se le descuenta)</span>' : '') + '<div class="muted">' + esc(x.nota) + '</div></div>';
+        }).join('') + '</details></div>';
     }
     // 0.9.51: cierres del día del equipo de oficina y obra
     if (p.cierres) {
