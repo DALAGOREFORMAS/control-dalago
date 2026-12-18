@@ -133,7 +133,7 @@ pt = gas.llamar(ED, 'peticiones', {}).datos;
 assert.strictEqual(pt.recibidas.filter((x) => x.estado !== 'Hecho').length, 1, 'al Edson le sale lo que pide la Fabíola');
 assert.ok(pt.enviadas.some((x) => x.estado === 'Hecho'));
 assert.ok(!gas.llamar(ED, 'responderPeticion', { id: pt.enviadas[0].id }).ok, 'no puede cerrar lo que es para la otra');
-assert.ok(gas.llamar(ED, 'pendRevisar', {}).datos.n >= 1);
+assert.ok(gas.llamar(ED, 'pendRevisar', {}).datos.extras >= 1);
 estado.email = F;
 ok('peticiones: el Edson pide a la Fabíola (también desde una urgencia) y ella al Edson; cada uno cierra lo suyo');
 // 0.9.99: horas extra por horas enteras

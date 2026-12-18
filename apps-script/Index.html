@@ -316,7 +316,10 @@ function arrancar() {
     pintarApp();
     barraJornada(d.jornada);
     if (d.pantallas.indexOf('revisarPartes') !== -1) api('pendRevisar').then(function (y) {   // contador rojo, sin esperar
-      estado.inicio.pendRevisar = y.n;
+      estado.inicio.pendRevisar = y.n; estado.inicio.pendExtras = y.extras || 0; estado.inicio.pendRetrabajos = y.retrabajos || 0;
+      [['bi-extras', y.extras], ['bi-retrabajos', y.retrabajos]].forEach(function (x) {   // 0.9.104
+        var be = $(x[0]); if (be && x[1] && !be.querySelector('.contador-rojo')) { var se = be.querySelector('.tit') || be; se.insertAdjacentHTML('beforeend', ' <span class="contador-rojo">' + x[1] + '</span>'); }
+      });
       if (!y.n) return;
       var t = document.querySelector('#pestanas [data-p="revisarPartes"]');
       if (t && !t.querySelector('.contador-rojo')) t.insertAdjacentHTML('beforeend', ' <span class="contador-rojo">' + y.n + '</span>');
@@ -3268,6 +3271,8 @@ function pInicio(c) {
     tiene('compra') ? boton('bi-compra', 'c-azul', '🧾', 'Nueva compra', 'Foto del ticket, obra e importe') : '',
     tiene('compra') ? boton('bi-revisar', 'c-naranja', '✅', 'Revisar partes' + (d.pendRevisar ? ' <span class="contador-rojo">' + d.pendRevisar + '</span>' : ''), d.pendRevisar ? 'Tienes ' + d.pendRevisar + ' cosa(s) por revisar' : 'Partes, avances, cierres y gente parada') : '',
     tiene('compra') ? boton('bi-visita', 'c-azul', '🔍', 'Visita de obra', 'Dicta lo que ves de cada operario') : '',
+    tiene('compra') ? boton('bi-extras', 'c-naranja', '➕', 'Extras de obra' + (d.pendExtras ? ' <span class="contador-rojo">' + d.pendExtras + '</span>' : ''), 'Trabajos extra de los partes y lo que negocias con la Fabíola') : '',   // 0.9.104
+    tiene('compra') ? boton('bi-retrabajos', 'c-rojo', '🛠', 'Retrabajos' + (d.pendRetrabajos ? ' <span class="contador-rojo">' + d.pendRetrabajos + '</span>' : ''), 'Correcciones pedidas a los operarios y reprocesos') : '',   // 0.9.104
     tiene('agenda') ? boton('bi-agenda', 'c-negro', '📅', 'Agenda del equipo', 'Quién va a qué obra y qué hace') : '',
     tiene('ejecucion') ? boton('bi-ejecucion', 'c-azul', '🏗️', 'Ejecución de obras', 'Fases de cada obra y poner gente') : ''
   ] : [
@@ -3283,6 +3288,8 @@ function pInicio(c) {
   on('bi-compra', function () { abrir('compra'); });
   on('bi-revisar', function () { abrir('revisarPartes'); });
   on('bi-visita', function () { estado.abrirVisita = true; abrir('revisarPartes'); });   // 0.9.78
+  on('bi-extras', function () { estado.abrirExtras = 'extras'; abrir('revisarPartes'); });   // 0.9.104
+  on('bi-retrabajos', function () { estado.abrirExtras = 'retrabajos'; abrir('revisarPartes'); });
   on('bi-agenda', function () { abrir('agenda'); });
   on('bi-ejecucion', function () { abrir('ejecucion'); });
   on('bi-parte', function () { irA('parte', 'f-parte'); });
@@ -3377,7 +3384,7 @@ function pintaCorrecciones(cont) {
   if (!cont) return;
   api('correcciones').then(function (r) {
     var abiertas = r.correcciones.filter(function (c) { return c.estado !== 'Cerrado'; });
-    if (!abiertas.length) { cont.innerHTML = ''; return; }
+    if (!abiertas.length) { cont.innerHTML = cont.dataset.vacio ? '<div class="tarjeta"><p class="muted">' + esc(cont.dataset.vacio) + '</p></div>' : ''; return; }
     var viernes = new Date().getDay() === 5 || new Date().getDay() === 6;   // 0.9.79
     var etq = { Pendiente: '⏳ Aún no lo ha visto', Entendido: '👀 Visto, sin corregir', Corregido: '✅ Dice que ya está corregido' };
     var foto = function (u, t) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : ''; };
@@ -3617,7 +3624,21 @@ function pCompra(c) {
   if (soloRevisar) {
     // 0.9.44: «Revisar partes» abre solo lo que hay que revisar, sin el formulario de nueva compra
     html = '<div class="tarjeta"><h2>✅ Revisar partes</h2><p class="muted" id="rev-vacio">Buscando lo que tienes que revisar…</p></div>' +
-      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="correcciones-val"></div><div id="peticiones-val"></div><div id="extraobra-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
+      '<div id="paradas-val"></div><div id="cierres-val"></div><div id="avances-val"></div><div id="extras-val"></div><div id="recientes-val"></div><div id="valoracion-edson"></div>';
+  }
+  if (soloRevisar && estado.abrirExtras) {
+    // 0.9.104: «Extras de obra» (todo lo que es extra) y «Retrabajos» (correcciones), cada uno en su pantalla desde Inicio
+    var modoX = estado.abrirExtras; estado.abrirExtras = false;
+    var volverX = function () { refrescarInicio(); estado.abrirExtras = modoX; abrir('revisarPartes'); };
+    if (modoX === 'retrabajos') {
+      c.innerHTML = '<div class="tarjeta"><h2>🛠 Retrabajos</h2><p class="muted">Lo que no cuadró en los partes y hay que arreglar antes del viernes. Cuando el operario lo arregla, ciérralo o di «Sigue mal». El viernes, lo que siga abierto pásalo a reproceso.</p></div><div id="correcciones-val" data-vacio="Ahora no hay nada por arreglar. Las correcciones salen aquí cuando pulsas «Algo no cuadra» en un parte."></div>';
+      pintaCorrecciones($('correcciones-val'));
+      return;
+    }
+    c.innerHTML = '<div class="tarjeta"><h2>➕ Extras de obra</h2><p class="muted">Los trabajos extra que mandan los operarios en el parte y lo que te pide la Fabíola o le pides tú.</p></div><div id="extraobra-val"></div><div id="peticiones-val"></div>';
+    pintaExtrasObra($('extraobra-val'));
+    tarjetaPeticiones($('peticiones-val'), volverX);
+    return;
   }
   if (soloRevisar && estado.abrirVisita) {
     // 0.9.81: «Visita de obra» abre SOLO la visita (sin partes ni nada más)
@@ -3628,9 +3649,7 @@ function pCompra(c) {
   c.innerHTML = html;
   if (soloRevisar) {
     paradasAbiertas($('paradas-val')); cierresPorValidar($('cierres-val')); avancesPorValidar($('avances-val')); pintaExtras($('extras-val'));
-    pintaExtrasObra($('extraobra-val'));   // 0.9.74
-    tarjetaPeticiones($('peticiones-val'), function () { refrescarInicio(); abrir('revisarPartes'); });   // 0.9.98
-    pintaCorrecciones($('correcciones-val'));   // 0.9.77
+    // 0.9.104: trabajos extra y peticiones en «Extras de obra»; correcciones en «Retrabajos» (botones de Inicio)
     // 0.9.72: todos los partes de los últimos días, con sus fotos, aunque no haya nada que aprobar
     api('partesRecientes').then(function (r) {
       var box = $('recientes-val'); if (!box) return;
