@@ -106,7 +106,7 @@ estado.email = 'proyectos@dalagoreformas.net';
 let ht = gas.llamar({}, 'hoyTecnica', {});
 assert.ok(ht.ok, JSON.stringify(ht));
 assert.ok(ht.datos.lineas.some((x) => x.color === 'rojo' && x.texto.indexOf(dr) >= 0 && /empieza/.test(x.texto)), JSON.stringify(ht.datos));
-assert.ok(ht.datos.lineas.some((x) => x.color === 'verde' && x.texto.indexOf(drT) >= 0));
+assert.ok(!ht.datos.lineas.some((x) => x.texto.indexOf(drT) >= 0), 'la terminada no sale');
 estado.email = F;
 ok('«Hoy tienes que hacer»: obra que empieza pronto con el proyecto a medias y obra terminada por Fernando');
 // 0.9.98: peticiones entre el Edson y la técnica
@@ -136,4 +136,9 @@ assert.ok(!gas.llamar(ED, 'responderPeticion', { id: pt.enviadas[0].id }).ok, 'n
 assert.ok(gas.llamar(ED, 'pendRevisar', {}).datos.n >= 1);
 estado.email = F;
 ok('peticiones: el Edson pide a la Fabíola (también desde una urgencia) y ella al Edson; cada uno cierra lo suyo');
+// 0.9.99: horas extra por horas enteras
+assert.strictEqual(gas.extraEntera_(8.5, 8), 0); assert.strictEqual(gas.extraEntera_(9, 8), 1); assert.strictEqual(gas.extraEntera_(11.33, 8), 3); assert.strictEqual(gas.extraEntera_(7, 8), 0);
+assert.strictEqual(gas.horasContadas_({ horas: 11.33, usuario: 'U05', iso: '2026-12-10' }, { 'U05|2026-12-10': 'Aprobada' }, 8), 11);
+assert.strictEqual(gas.horasContadas_({ horas: 8.9, usuario: 'U05', iso: '2026-12-10' }, { 'U05|2026-12-10': 'Aprobada' }, 8), 8);
+ok('horas extra: cada 60 minutos de más = 1 h; lo que no llega a una hora no cuenta');
 console.log('TODO CORRECTO: ' + n + ' comprobaciones.');

@@ -1470,7 +1470,7 @@ function pObras(c) {
     var fuera = function (o) { return /terminad/i.test(o.estado) || (o.urgencia && !o.pideTecnica) || o.proyEstado === 'Terminado'; };
     var ocultas = esTec ? r.obras.filter(fuera) : [];
     // las que Fernando ha dado por terminadas y ella aún no ha visto: aviso arriba con un solo «OK»
-    var avisoTerm = esTec ? r.obras.filter(function (o) { return /terminad/i.test(o.estado) && !o.urgencia && o.proyEstado !== 'Terminado'; }) : [];
+    var avisoTerm = [];   // 0.9.99: Fernando decidió que las terminadas salgan solas, sin «OK»
     if (esTec && !estado.verTerminadas) r = { obras: r.obras.filter(function (o) { return !fuera(o); }), siguiente: r.siguiente };
     var html = '<div class="tarjeta"><div class="fila"><h2>Fichas de obra</h2>' + (esAdmin ? '<button class="btn peq" id="b-nueva-obra">+ Nueva obra (' + esc(r.siguiente) + ')</button>' : '') + '</div>' +
       (avisoTerm.length ? '<div class="tarjeta" style="border-left:4px solid var(--verde, #2E7D32);background:#f1f8f2">' + avisoTerm.map(function (o) {
@@ -2814,13 +2814,13 @@ function proyectoObra(o) {
         var opc = function (x) { return [0, 25, 50, 75, 100].map(function (v) { return '<option value="' + v + '"' + (x.pct === v ? ' selected' : '') + '>' + v + ' %</option>'; }).join(''); };
         return '<div style="margin-top:1.2rem"><div class="fila"><h2>Entregables del proyecto</h2><strong id="ent-total" style="font-size:1.3rem">' + e.total + ' %</strong></div>' +
           '<div style="height:10px;background:#e3e8f0;border-radius:5px;overflow:hidden;margin:.3rem 0 .6rem"><div id="ent-barra" style="height:100%;width:' + e.total + '%;background:' + (e.total >= 100 ? '#1e8e3e' : '#114EAE') + '"></div></div>' +
-          '<p class="muted">Marca la casilla cuando un punto esté hecho (pone 100 %), o elige el % en el que va. «No aplica» si esa obra no lo necesita (no cuenta en el total).</p>' +
+          '<p class="muted">Marca la casilla cuando un punto esté hecho (pone 100 %), o elige el % en el que va. «✕ No hace falta» quita el punto si esa obra no lo necesita (no cuenta en el total).</p>' +
           '<form id="f-ent">' + e.lista.map(function (x) {
             return '<div class="ent-fila" data-n="' + x.n + '" style="display:grid;grid-template-columns:auto 1fr auto auto;gap:.5rem;align-items:center;padding:.35rem 0;border-bottom:1px solid #e8ecf2' + (x.noAplica ? ';opacity:.5' : '') + '">' +
               '<input type="checkbox" class="ent-ok" aria-label="Hecho"' + (x.pct >= 100 ? ' checked' : '') + (x.noAplica ? ' disabled' : '') + ' style="width:22px;height:22px">' +
               '<span>' + x.n + '. ' + esc(x.entregable) + '<input class="ent-link" maxlength="500" placeholder="Enlace de Drive (opcional)" value="' + esc(x.enlace) + '" style="display:block;width:100%;margin-top:.2rem;font-size:.85rem"></span>' +
               '<select class="ent-pct" aria-label="% hecho"' + (x.noAplica ? ' disabled' : '') + '>' + opc(x) + '</select>' +
-              '<label class="muted" style="white-space:nowrap"><input type="checkbox" class="ent-na"' + (x.noAplica ? ' checked' : '') + '> No aplica</label></div>';
+              '<label class="muted" style="white-space:nowrap" title="Quitar este punto si en esta obra no hace falta"><input type="checkbox" class="ent-na"' + (x.noAplica ? ' checked' : '') + '> ✕ No hace falta</label></div>';
           }).join('') + '<button class="btn" style="margin-top:.6rem" type="submit">Guardar entregables</button></form></div>';
       })(r.entregables) +
       '<div style="margin-top:1.2rem"><div class="fila"><h2>Compra técnica · objetivos de precio</h2><button class="btn peq" type="button" id="b-compra-tec">🛒 Abrir</button></div>' +

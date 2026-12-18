@@ -86,11 +86,11 @@ assert.strictEqual(gas.llamar(se, 'decidirExtra', { usuario: 'U06', iso: ayerX, 
 r = gas.llamar(siX, 'horasExtra', {});
 assert.ok(r.ok, JSON.stringify(r));
 const hx = r.datos.dias.find((x) => x.nombre === 'Daverson');
-assert.ok(hx && hx.extra === 2.5 && hx.decision === '');
+assert.ok(hx && hx.extra === 2 && hx.decision === '');   // 0.9.99: 2,5 h de más → 2 h enteras
 assert.strictEqual(gas.llamar(sd, 'horasExtra', {}).codigo, 'SIN_PERMISO');
 r = gas.llamar(siX, 'decidirExtra', { usuario: 'U06', iso: ayerX, decision: 'Aprobada' });
 assert.ok(r.ok, JSON.stringify(r));
-assert.strictEqual(gas.llamar(se, 'equipo', {}).datos.obras.find((o) => o.dr === dr).horasReal, 10.5);
+assert.strictEqual(gas.llamar(se, 'equipo', {}).datos.obras.find((o) => o.dr === dr).horasReal, 10);
 ok('la Isa ve las horas de más y, si las aprueba, cuentan (ni el Edson ni el operario pueden aprobarlas)');
 // la Isa no aprueba las suyas
 ['Entrada', 'Salida'].forEach((tipo, i) => gas.anadir_('admin', 'Jornada', { id: 'JR-TI' + tipo, usuario: 'U04', nombre: 'Isa', fecha: gas.parseISO_(ayerX), tipo,
