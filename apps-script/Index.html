@@ -1546,6 +1546,10 @@ function pParte(c) {
       '<label class="campo">4. Fotos del trabajo <span class="muted">(máximo 12)</span></label>' +
       '<label class="btn-foto" for="p-foto">📷 Hacer o elegir foto</label><input id="p-foto" type="file" accept="image/*" multiple class="oculto">' +
       '<div id="p-fotos" class="fotos"></div>' +
+      '<label class="campo" style="margin-top:.6rem">Vídeos <span class="muted">(opcional · máximo 2)</span></label>' +
+      '<p class="aviso" style="margin:.2rem 0 .4rem">🎥 Cada vídeo puede durar <strong>como máximo 30 segundos</strong>. Si es más largo, la app no lo deja subir.</p>' +
+      '<label class="btn-foto" for="p-video">🎥 Grabar o elegir vídeo</label><input id="p-video" type="file" accept="video/*" class="oculto">' +
+      '<div id="p-videos" class="muted"></div>' +
       '<div id="p-partidas"></div>' +
       '<label class="campo" style="margin-top:.8rem">6. ¿Has hecho algo que NO está en las partidas? <span class="muted">(trabajo extra; opcional)</span></label><textarea name="extra" rows="2" maxlength="400" placeholder="Ej.: el cliente pidió mover un enchufe; tapar un agujero que no estaba previsto"></textarea>' +
       '<label class="opcion" style="margin-top:.8rem"><input type="checkbox" name="cierre"> <strong>Parte de cierre</strong>: TODA la obra está terminada y se puede entregar al cliente (mínimo 2 fotos). <span class="muted">No lo marques para cerrar tu día: tu parte de hoy ya se guarda solo.</span></label>' +
@@ -1557,6 +1561,61 @@ function pParte(c) {
   var pintar = function () {
     $('p-fotos').innerHTML = estado.fotosParte.map(function (u, i) { return '<div class="foto"><img src="' + u + '" alt="Foto ' + (i + 1) + '"><button type="button" data-i="' + i + '" aria-label="Quitar">×</button></div>'; }).join('');
     Array.prototype.forEach.call($('p-fotos').querySelectorAll('button'), function (b) { b.onclick = function () { estado.fotosParte.splice(Number(b.dataset.i), 1); pintar(); }; });
+  };
+  // 0.9.100: vídeos (máx. 2, de 30 s); se suben al momento a la carpeta de la obra
+  estado.videosParte = [];
+  var pintaVideos = function (txt) {
+    $('p-videos').innerHTML = estado.videosParte.map(function (u, i) { return '<div>✓ Vídeo ' + (i + 1) + ' subido <button type="button" class="btn peq sec" data-v="' + i + '">Quitar</button></div>'; }).join('') + (txt || '');
+    $('p-videos').querySelectorAll('button[data-v]').forEach(function (b) { b.onclick = function () { estado.videosParte.splice(Number(b.dataset.v), 1); pintaVideos(); }; });
+  };
+  var reducirVideo = function (file, dur) {   // si pesa mucho: se vuelve a grabar más pequeño (sin sonido), tarda lo que dura
+    return new Promise(function (ok, mal) {
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return mal(new Error('sin'));
+      var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(file);
+      v.onloadedmetadata = function () {
+        var w = Math.min(720, v.videoWidth || 720), h = Math.round(w * (v.videoHeight || 1280) / (v.videoWidth || 720));
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var cx = cv.getContext('2d');
+        var tipos = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'].filter(function (t) { return MediaRecorder.isTypeSupported(t); });
+        if (!tipos.length) return mal(new Error('sin'));
+        var rec = new MediaRecorder(cv.captureStream(24), { mimeType: tipos[0], videoBitsPerSecond: 1200000 }), trozos = [];
+        rec.ondataavailable = function (e) { if (e.data.size) trozos.push(e.data); };
+        rec.onstop = function () { ok(new Blob(trozos, { type: tipos[0].split(';')[0] })); };
+        var dibuja = function () { if (v.ended || v.paused) return; cx.drawImage(v, 0, 0, w, h); requestAnimationFrame(dibuja); };
+        v.onended = function () { rec.stop(); };
+        rec.start(1000); v.play().then(dibuja).catch(mal);
+      };
+      v.onerror = function () { mal(new Error('leer')); };
+    });
+  };
+  $('p-video').onchange = function () {
+    var file = this.files[0]; this.value = '';
+    if (!file) return;
+    if (estado.videosParte.length >= 2) return toast('Máximo 2 vídeos por parte.');
+    var f0 = document.getElementById('f-parte');
+    if (!f0.dr.value) return toast('Elige primero la obra (punto 1).');
+    var v = document.createElement('video'); v.preload = 'metadata'; v.src = URL.createObjectURL(file);
+    v.onerror = function () { toast('Ese vídeo no se ha podido leer.'); };
+    v.onloadedmetadata = function () {
+      var dur = v.duration;
+      if (!(dur > 0) || dur > 31) { alert('El vídeo dura ' + (dur > 0 ? Math.round(dur) + ' segundos' : 'demasiado') + '. Como máximo 30 segundos: graba uno más corto.'); return; }
+      var subir = function (blob) {
+        pintaVideos('<div>Subiendo vídeo… <span class="girando oscuro"></span></div>');
+        var lector = new FileReader();
+        lector.onload = function () {
+          var tipo = (blob.type || 'video/mp4').split(';')[0]; if (tipo === 'video/x-matroska') tipo = 'video/webm';
+          api('subirVideoParte', { dr: f0.dr.value, fecha: f0.fecha.value, tipo: tipo, n: estado.videosParte.length + 1, datos: String(lector.result).split(',')[1] })
+            .then(function (r) { estado.videosParte.push(r.url); pintaVideos(); toast('Vídeo subido'); })
+            .catch(function (e) { pintaVideos(); toast(e.mensaje || 'No se ha podido subir el vídeo.'); });
+        };
+        lector.readAsDataURL(blob);
+      };
+      if (file.size <= 20 * 1024 * 1024) return subir(file);
+      pintaVideos('<div>El vídeo pesa mucho: lo hago más pequeño (tarda unos ' + Math.round(dur) + ' segundos)… <span class="girando oscuro"></span></div>');
+      reducirVideo(file, dur).then(function (b) {
+        if (b.size > 28 * 1024 * 1024) { pintaVideos(); return toast('Sigue pesando demasiado. Graba en calidad más baja.'); }
+        subir(b);
+      }).catch(function () { pintaVideos(); toast('El vídeo pesa demasiado para este móvil. En la cámara, elige calidad 720p y vuelve a grabar.'); });
+    };
   };
   $('p-foto').onchange = function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = '';
@@ -1617,7 +1676,7 @@ function pParte(c) {
       return toast(sinP.checked ? 'Escribe por qué hoy no has trabajado en ninguna partida.' : 'Marca el % de las partidas en las que has trabajado hoy (punto 5). Si no has tocado ninguna, marca «Hoy no he trabajado en ninguna partida».');
     }
     api('guardarParte', { dr: f.dr.value, fecha: f.fecha.value, trabajo: f.trabajo.value, cierre: f.cierre.checked,
-      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), avances: avances, sinPartida: sinPTxt, extra: f.extra.value,
+      fotos: estado.fotosParte.map(function (u) { return u.split(',')[1]; }), videos: estado.videosParte || [], avances: avances, sinPartida: sinPTxt, extra: f.extra.value,
       tareas: Array.prototype.map.call(document.querySelectorAll('#p-partidas .tl-res'), function (li) { return { id: li.dataset.id, resultado: li.querySelector('input').checked ? 'Hecho' : 'No lo he hecho' }; }) })
       .then(function (r) { toast('Parte enviado' + (r.avances ? ' (' + r.avances + ' partida(s) para que las revise el Edson)' : '') + (r.extra ? ' · trabajo extra apuntado' : '') + '. ¡Gracias!'); abrir('parte'); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Enviar parte'; toast(e.mensaje || 'No se ha podido enviar.'); });
@@ -2584,6 +2643,7 @@ function pEquipo(c) {
       (r.partes.length ? r.partes.map(function (p) {
         return '<div class="item"><div class="fila"><strong>' + esc(p.fecha) + ' · ' + esc(p.nombre) + ' · ' + esc(p.dr) + '</strong><span>' + p.horas + ' h' + (p.cierre ? ' · <span class="etiqueta">Cierre</span>' : '') + '</span></div>' +
           '<div>' + esc(p.trabajo) + '</div>' +
+          ((p.videos || []).length ? '<div>' + p.videos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">▶ Vídeo ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') +
           (p.fotos.length ? '<div class="muted">' + p.fotos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Foto ' + (i + 1) + '</a>'; }).join(' · ') + '</div>' : '') + '</div>';
       }).join('') : '<p class="muted">Todavía no hay partes.</p>') + '</div>';
     c.innerHTML = html;
