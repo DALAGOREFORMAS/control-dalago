@@ -201,6 +201,8 @@
 #video-ayuda { position: fixed; right: 14px; bottom: 14px; z-index: 50; background: #114EAE; color: #fff; border-radius: 999px; padding: .6rem 1rem; font-weight: 600; font-size: .9rem; text-decoration: none; box-shadow: 0 6px 18px rgba(17,17,17,.25); }
   .aviso-extra { background: #FFF6DB; border-bottom: 1px solid #F2D27A; padding: .45rem .9rem; font-size: .85rem; }
   .barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
+#b-notas { background: #fff; color: #111; border: 0; font-weight: 700; white-space: nowrap; } @media (max-width: 460px) { #b-notas { padding: .45rem .5rem; } #b-notas .tx-notas { display: none; } }
+.nota-item{border-left:4px solid #114EAE;padding:.5rem .7rem;margin:.5rem 0;background:#f6f8fc;border-radius:6px} .nota-item.hecha{border-left-color:#9e9e9e;opacity:.75} .nota-resp{font-size:.9em;margin:.25rem 0 0 .6rem;color:#333}
 .contador-rojo{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:1em;background:#c62828;color:#fff;font-size:.85em;font-weight:700;text-align:center;line-height:1.4em;margin-left:.3em}
 </style>
 </head>
@@ -236,6 +238,7 @@
     <div class="marca"><img class="logo-cab" src="data:image/png;base64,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" alt="" aria-hidden="true">DALAGO <span>·</span> CONTROL</div>
     <div class="cab-der">
       <button class="btn peq oculto" id="b-inicio" type="button">🏠 Inicio</button>
+      <button class="btn peq oculto" id="b-notas" type="button" title="Notas entre la oficina">✉<span class="tx-notas"> Notas</span></button>
       <span class="quien" id="quien"></span>
       <button class="salir oculto" id="b-salir">Salir</button>
       <button class="btn peq" id="b-actualizar">Actualizar</button>
@@ -531,10 +534,11 @@ $('b-salir').addEventListener('click', function () {
 });
 
 $('b-inicio').addEventListener('click', function () { abrir('inicio'); });
+$('b-notas').addEventListener('click', function () { abrir('notas'); });
 $('b-actualizar').addEventListener('click', function () {
   if (estado.ocupado) return;
   estado.panelFresco = true;   // 0.9.50: «Actualizar» recalcula el Panel (si no, sale de la caché)
-  api('inicio').then(function (d) { estado.inicio = d; abrir(estado.pantalla); toast('Actualizado'); }).catch(function (e) { if (e.mensaje) toast(e.mensaje); });
+  api('inicio').then(function (d) { estado.inicio = d; pintarBotonNotas(); abrir(estado.pantalla); toast('Actualizado'); }).catch(function (e) { if (e.mensaje) toast(e.mensaje); });
 });
 
 function pintarApp() {
@@ -542,6 +546,7 @@ function pintarApp() {
   ver('v-app');
   $('quien').textContent = d.usuario.nombre;
   $('b-salir').classList.toggle('oculto', !d.usuario.porEnlace);
+  pintarBotonNotas();
   // 0.9.59: abajo solo el número de la versión actual (la lista de cambios queda en GitHub y en CLAUDE.md)
   $('pie').textContent = 'Control Dalago · versión ' + String(d.version || '').split(' · ')[0];
   var va = $('video-ayuda');
@@ -576,7 +581,7 @@ function abrir(p) {
   Array.prototype.forEach.call($('pestanas').children, function (b) { b.classList.toggle('activa', b.dataset.p === p); });
   var c = $('contenido');
   c.innerHTML = '<div class="tarjeta"><span class="girando oscuro"></span> <span class="muted">Cargando…</span></div>';
-  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, fichaje: function (c) { c.innerHTML = '<div class="tarjeta"><h2>⏱ Fichar</h2><p class="muted">Arriba tienes todo el fichaje: tus horas de hoy, entrada, pausa, vuelta, salida, «Me olvidé de fichar» y el cierre del día. La salida te pide confirmación.</p></div>'; barraJornada(); }, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
+  ({ panel: pPanel, ventas: pVentas, parte: pParte, equipo: pEquipo, rrhh: pRrhh, personal: pPersonal, cobros: pCobros, revisar: pRevisar, obras: pObras, compra: pCompra, fichaje: function (c) { c.innerHTML = '<div class="tarjeta"><h2>⏱ Fichar</h2><p class="muted">Arriba tienes todo el fichaje: tus horas de hoy, entrada, pausa, vuelta, salida, «Me olvidé de fichar» y el cierre del día. La salida te pide confirmación.</p></div>'; barraJornada(); }, revisarPartes: function (c) { estado.soloRevisar = true; pCompra(c); }, accesos: pAccesos, notas: pNotas, agenda: pAgenda, ejecucion: pEjecucion, compraTec: function (c) { pObras(c, 'compra'); }, pedidos: function (c) { pObras(c, 'pedidos'); }, mejoras: function (c) { pObras(c, 'mejoras'); }, terminados: function (c) { pObras(c, 'terminados'); }, pronto: pPronto, inicio: pInicio }[p] || pPronto)(c);
   window.scrollTo(0, 0);
 }
 
@@ -3264,6 +3269,71 @@ document.addEventListener('click', function (ev) {
    Cuatro botones grandes y de colores, uno debajo de otro. El de fichar va
    siempre primero y cambia según el momento del día.
    ================================================================ */
+/* ================================================================
+   0.9.112 · NOTAS ENTRE LA OFICINA (Fernando, la Fabíola, el Edson y la Isa)
+   ================================================================ */
+function pintarBotonNotas() {
+  var d = estado.inicio, b = $('b-notas');
+  if (!b || !d) return;
+  var oficina = ['ADMIN', 'PRODUCCION', 'TECNICA', 'FINANCIERO'].indexOf(d.usuario.rol) !== -1;
+  b.classList.toggle('oculto', !oficina);
+  var n = d.notasPend || 0, c = b.querySelector('.contador-rojo');
+  if (c) c.remove();
+  if (n) b.insertAdjacentHTML('beforeend', '<span class="contador-rojo">' + n + '</span>');
+}
+function pNotas(c) {
+  api('notas').then(function (r) {
+    estado.inicio.notasPend = r.paraMi.filter(function (x) { return x.estado !== 'Hecho'; }).length;
+    pintarBotonNotas();
+    var soyAdmin = estado.inicio.usuario.rol === 'ADMIN';
+    var item = function (x, modo) {
+      var hecha = x.estado === 'Hecho';
+      var cab = modo === 'paraMi' ? 'De <b>' + esc(x.deNombre) + '</b>' : modo === 'enviada' ? 'Para <b>' + esc(x.paraNombre) + '</b>' : '<b>' + esc(x.deNombre) + '</b> → <b>' + esc(x.paraNombre) + '</b>';
+      return '<div class="nota-item' + (hecha ? ' hecha' : '') + '" data-id="' + esc(x.id) + '">' +
+        '<div class="muted" style="font-size:.85em">' + cab + ' · ' + esc(x.fecha) + (x.obra ? ' · ' + esc(x.obra) : '') + (hecha ? ' · ✓ Hecho ' + esc(x.hecho) : '') + '</div>' +
+        '<div style="margin:.25rem 0">' + esc(x.texto) + '</div>' +
+        x.respuestas.map(function (t) { return '<div class="nota-resp">↳ ' + esc(t) + '</div>'; }).join('') +
+        '<div style="margin-top:.4rem">' +
+          ((modo === 'paraMi' || (modo === 'otra' && soyAdmin)) && !hecha ? '<button class="btn peq b-nota-hecha" type="button">✓ Hecho</button> ' : '') +
+          '<button class="btn peq sec b-nota-resp" type="button">Responder</button>' +
+          '<div class="f-nota-resp oculto" style="margin-top:.4rem"><textarea rows="2" placeholder="Tu respuesta"></textarea><button class="btn peq b-nota-env" type="button">Enviar respuesta</button></div>' +
+        '</div></div>';
+    };
+    var lista = function (l, modo, vacio) { return l.length ? l.map(function (x) { return item(x, modo); }).join('') : '<p class="muted">' + vacio + '</p>'; };
+    c.innerHTML =
+      '<div class="tarjeta"><h2>✉ Notas</h2><p class="muted">Notas entre la oficina: Fernando, la Fabíola, el Edson y la Isa. Le salen a quien las recibe hasta que pulsa «✓ Hecho». Fernando puede ver todas. No se envía ningún correo y nada se borra.</p>' +
+        '<details id="d-nueva-nota"><summary class="btn">+ Nueva nota</summary>' +
+          '<form id="f-nota" style="margin-top:.6rem">' +
+            '<label>¿Para quién?<select name="para" required><option value="">— Elige la persona —</option>' + r.personas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nombre) + '</option>'; }).join('') + '</select></label>' +
+            '<label>Obra (si va de una obra)<select name="dr"><option value="">— Ninguna —</option>' + r.obras.map(function (o) { return '<option value="' + esc(o.dr) + '">' + esc(o.nombre) + '</option>'; }).join('') + '</select></label>' +
+            '<label>Nota<textarea name="texto" rows="3" required placeholder="Qué necesitas o qué no se puede olvidar"></textarea></label>' +
+            '<button class="btn" type="submit">Enviar nota</button>' +
+          '</form></details></div>' +
+      '<div class="tarjeta"><h2>Para ti</h2>' + lista(r.paraMi, 'paraMi', 'No tienes notas.') + '</div>' +
+      '<div class="tarjeta"><h2>Lo que has mandado tú</h2>' + lista(r.enviadas, 'enviada', 'No has mandado notas en estos días.') + '</div>' +
+      (soyAdmin ? '<div class="tarjeta"><details' + (r.otras.some(function (x) { return x.estado !== 'Hecho'; }) ? ' open' : '') + '><summary><b>Entre el equipo (' + r.otras.filter(function (x) { return x.estado !== 'Hecho'; }).length + ' sin hacer)</b></summary>' + lista(r.otras, 'otra', 'No hay notas entre los demás.') + '</details></div>' : '');
+    $('f-nota').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var f = ev.target, bt = f.querySelector('button');
+      bt.disabled = true;
+      api('nuevaNota', { para: f.para.value, dr: f.dr.value, texto: f.texto.value }).then(function (x) { toast('Nota enviada a ' + x.para); pNotas(c); })
+        .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido enviar'); });
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('.nota-item'), function (el) {
+      var id = el.dataset.id;
+      var bh = el.querySelector('.b-nota-hecha');
+      if (bh) bh.onclick = function () { bh.disabled = true; api('notaHecha', { id: id }).then(function () { toast('Hecho'); pNotas(c); }).catch(function (e) { bh.disabled = false; toast(e.mensaje || 'Error'); }); };
+      el.querySelector('.b-nota-resp').onclick = function () { el.querySelector('.f-nota-resp').classList.toggle('oculto'); };
+      var be = el.querySelector('.b-nota-env');
+      be.onclick = function () {
+        be.disabled = true;
+        api('responderNota', { id: id, texto: el.querySelector('.f-nota-resp textarea').value }).then(function () { toast('Respuesta enviada'); pNotas(c); })
+          .catch(function (e) { be.disabled = false; toast(e.mensaje || 'Error'); });
+      };
+    });
+  }).catch(function (e) { errorEn(c, e); });
+}
+
 function conInicio() {
   var r = estado.inicio && estado.inicio.usuario.rol;
   return r === 'OPERARIO' || r === 'PRODUCCION' || r === 'TECNICA';   // 0.9.102: la técnica también abre en Inicio con botones grandes
