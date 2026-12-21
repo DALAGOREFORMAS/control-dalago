@@ -4146,6 +4146,26 @@ function pintarInforme(r) {
     }).join('');
 }
 
+/** 0.9.113 (decisión de Fernando): la visita de obra del Edson le sale a Fernando en el Panel en cuanto se guarda (sin caché). */
+function pintarVisitasPanel() {
+  var cont = $('p-visitas');
+  if (!cont) return;
+  api('visitas').then(function (r) {
+    var hoy = hoyISO(), hace7 = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    var l = (r.visitas || []).filter(function (v) { return v.iso >= hace7; });
+    if (!$('p-visitas')) return;
+    var nHoy = l.filter(function (v) { return v.iso === hoy; }).length;
+    cont.innerHTML = '<div class="tarjeta"' + (nHoy ? ' style="border-left:4px solid #114EAE"' : '') + '><h2>🔍 Visitas de obra del Edson' + (nHoy ? ' <span class="contador-rojo">' + nHoy + ' hoy</span>' : '') + '</h2>' +
+      (l.length ? l.map(function (v) {
+        var obra = ((estado.inicio.obrasLista || []).filter(function (o) { return o.dr === v.dr; })[0] || {}).nombre || v.dr;
+        return '<details' + (v.iso === hoy ? ' open' : '') + ' style="margin:.4rem 0"><summary><b>' + esc(v.fecha) + ' · ' + esc(v.hora || '') + '</b> · ' + esc(obra) + '</summary>' +
+          (v.general ? '<p style="margin:.3rem 0"><b>General:</b> ' + esc(v.general) + '</p>' : '') +
+          v.notas.map(function (n) { return '<p style="margin:.3rem 0"><b>' + esc(n.nombre) + ':</b> ' + esc(n.texto) + '</p>'; }).join('') +
+          (v.archivos.length ? '<p>' + v.archivos.map(function (u, i) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">📎 Archivo ' + (i + 1) + '</a>'; }).join(' · ') + '</p>' : '') +
+          '</details>';
+      }).join('') : '<p class="muted">El Edson no ha guardado visitas en los últimos 7 días.</p>') + '</div>';
+  }).catch(function () {});
+}
 function pPanel(c) {
   var fresco = !!estado.panelFresco; estado.panelFresco = false;
   api('panel', fresco ? { fresco: true } : {}).then(function (p) {
@@ -4226,6 +4246,8 @@ function pPanel(c) {
       hc += '</div></div>';
       html += hc;
     }
+    html += '<div id="p-visitas"></div>';   // 0.9.113: visitas de obra del Edson al momento
+    setTimeout(pintarVisitasPanel, 0);
     html += '<div class="dos">';
     html += '<div class="tarjeta"><h2>Hoy necesita acción</h2>' +
       (p.accion.length ? p.accion.map(function (a) {
