@@ -203,6 +203,7 @@
   .barra-jornada { display:flex; align-items:center; justify-content:space-between; gap:.6rem; flex-wrap:wrap; background:#EAF0FA; color:#111; padding:.55rem 1rem; font-size:.95rem; }
 #b-notas { background: #fff; color: #111; border: 0; font-weight: 700; white-space: nowrap; } @media (max-width: 460px) { #b-notas { padding: .45rem .5rem; } #b-notas .tx-notas { display: none; } }
 .nota-item{border-left:4px solid #114EAE;padding:.5rem .7rem;margin:.5rem 0;background:#f6f8fc;border-radius:6px} .nota-item.hecha{border-left-color:#9e9e9e;opacity:.75} .nota-resp{font-size:.9em;margin:.25rem 0 0 .6rem;color:#333}
+.tarjeta.plg>.plg-cab{cursor:pointer;user-select:none;margin-bottom:0} .tarjeta.plg .plg-h::before{content:'▸ ';color:#114EAE} .tarjeta.plg.abierta .plg-h::before{content:'▾ '} .tarjeta.plg.abierta>.plg-cab{margin-bottom:.6rem} .tarjeta.plg:not(.abierta)>.plg-cab *{margin-bottom:0} .tarjeta.plg:not(.abierta)>.tj-cuerpo{display:none} .tarjeta.plg:not(.abierta){padding-top:.7rem;padding-bottom:.7rem}
 .contador-rojo{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:1em;background:#c62828;color:#fff;font-size:.85em;font-weight:700;text-align:center;line-height:1.4em;margin-left:.3em}
 </style>
 </head>
@@ -705,7 +706,7 @@ function pCobros(c) {
         '<div>' + esc(x.concepto) + ' · <strong>' + eur(x.importe) + '</strong></div>' +
         (x.impuesto ? '<p class="muted">Se marca como pagado en la tarjeta «Impuestos», más abajo.</p>' :
          x.sueldo ? '<p class="muted">Se marca como pagada en la tarjeta «Nóminas y pagas extra», más abajo.</p>' :
-         x.fijo ? '<p class="muted">Cuota de "Deudas y pagos fijos": se cuenta sola, no hay que marcarla.</p>' :
+         x.fijo ? '<p class="muted">Cuota de «Deudas y pagos fijos»: se marca como pagada en esa tarjeta, después de verla en el banco.</p>' :
         '<form class="importe-form pagar"><input type="date" aria-label="Fecha de pago" style="max-width:160px" value="' + hoyISO() + '" max="' + hoyISO() + '"><button class="btn peq" type="submit">Pagado</button></form>' +
         botonesCorregir('pago', soyAdmin)) + '</div>';
     };
@@ -738,7 +739,7 @@ function pCobros(c) {
     // Deudas y pagos fijos
     var fijos = f.fijos || [];
     html += '<div class="tarjeta"><div class="fila"><h2>Deudas y pagos fijos</h2><button class="btn peq sec" id="b-nuevo-fijo">+ Deuda o pago fijo</button></div>' +
-      '<p class="muted">Financiaciones, renting, alquiler… Se apunta una vez y cada cargo entra solo en los pagos y en la caja.' +
+      '<p class="muted">Financiaciones, renting, alquiler… Se apunta una vez y cada cargo entra solo en los pagos y en la caja. <strong>Cada cargo se marca como «Pagado» cuando lo veáis en el banco</strong> (nunca se marca solo).' +
       (f.resumen.deudaPendiente ? ' <strong>Deudas por pagar: ' + eur(f.resumen.deudaPendiente) + '</strong>' : '') + '</p>' +
       '<div id="f-nuevo-fijo" class="oculto"></div>' +
       (fijos.length ? fijos.map(function (x) {
@@ -748,6 +749,12 @@ function pCobros(c) {
           (x.proxima ? ' · próximo cargo ' + esc(x.proxima) : '') + (x.banco ? ' · ' + esc(x.banco) : '') + '</div>' +
           (x.tipo === 'Deuda' ? '<div class="muted">Quedan ' + x.quedan + ' cuota(s) · falta por pagar <strong>' + eur(x.pendiente) + '</strong></div>' : '') +
           (x.notas ? '<div class="muted">' + esc(x.notas) + '</div>' : '') +
+          (x.porMarcar || []).map(function (k) {   // 0.9.114: cargos vencidos o de los próximos 7 días, por marcar tras mirar el banco
+            return '<form class="importe-form pagar-fijo" data-cargo="' + esc(k.iso) + '" style="margin-top:.35rem;align-items:center">' +
+              '<span class="etiqueta" style="' + (k.vencido ? 'background:#FDECEC;color:var(--rojo)' : '') + '">Cargo del ' + esc(k.fecha) + (k.vencido ? ' · sin marcar' : '') + '</span> ' +
+              '<input type="date" aria-label="Fecha en que se pagó" style="max-width:160px" value="' + (k.iso <= hoyISO() ? k.iso : hoyISO()) + '" max="' + hoyISO() + '">' +
+              '<button class="btn peq" type="submit">Pagado</button></form>';
+          }).join('') +
           '<div style="margin-top:.4rem"><button class="btn peq sec b-edit-fijo" type="button">Editar</button> ' +
           '<button class="btn peq sec b-arch-fijo" type="button">Quitar (archivar)</button></div></div>';
       }).join('') : '<p class="muted">Todavía no hay ninguna.</p>') + '</div>';
@@ -850,10 +857,11 @@ function pCobros(c) {
         };
         var pend = r.pendientes, porMes = {};
         pend.forEach(function (x) { (porMes[x.mes] = porMes[x.mes] || []).push(x); });
-        var html2 = Object.keys(porMes).sort().map(function (m) {
-          var l = porMes[m], tot = l.reduce(function (t, x) { return t + x.falta; }, 0);
-          return '<h3 style="margin:1rem 0 .3rem">' + esc(mesTxt(m)) + ' <span class="muted" style="font-weight:400">· ' + l.length + ' · ' + eur(tot) + '</span>' +
-            (l.length > 1 ? ' <button class="btn peq sec b-sue-todas" type="button" data-mes="' + esc(m) + '">Todas pagadas</button>' : '') + '</h3>' + l.map(fila).join('');
+        // 0.9.114 (decisión de Fernando): un mes por línea, plegado; solo el primero sale abierto
+        var html2 = Object.keys(porMes).sort().map(function (m, i) {
+          var l = porMes[m], tot = l.reduce(function (t, x) { return t + x.falta; }, 0), prev = l.every(function (x) { return !x.real; });
+          return '<details' + (i === 0 ? ' open' : '') + ' style="margin:.5rem 0;border-bottom:1px solid #e6e8ee;padding-bottom:.3rem"><summary style="cursor:pointer;padding:.3rem 0"><strong>' + esc(mesTxt(m)) + '</strong> <span class="muted">· ' + l.length + ' · ' + eur(tot) + (prev ? ' · previsión' : '') + '</span></summary>' +
+            (l.length > 1 ? '<div style="margin:.3rem 0"><button class="btn peq sec b-sue-todas" type="button" data-mes="' + esc(m) + '">Todas pagadas</button></div>' : '') + l.map(fila).join('') + '</details>';
         }).join('') || '<p class="txt-verde">✓ No hay nóminas pendientes de pagar.</p>';
         var conDatos = r.resumen.filter(function (x) { return x.apuntes; });
         html2 += conDatos.length ? '<h3 style="margin:1.2rem 0 .3rem">Lo que cuesta el personal</h3><div class="tabla-scroll"><table><thead><tr><th>Mes</th><th class="num">Apuntes</th><th class="num">Neto pagado o a pagar</th><th class="num">Coste para la empresa</th><th class="num">Falta pagar</th><th class="num">Previsiones</th></tr></thead><tbody>' +
@@ -1019,6 +1027,17 @@ function pCobros(c) {
     };
     Array.prototype.forEach.call(c.querySelectorAll('.b-edit-fijo'), function (bt) {
       bt.onclick = function () { var it = bt.closest('.item'), id = it.dataset.id; formFijo(fijos.filter(function (x) { return x.id === id; })[0], it); };
+    });
+    Array.prototype.forEach.call(c.querySelectorAll('form.pagar-fijo'), function (fm) {
+      fm.onsubmit = function (ev) {
+        ev.preventDefault();
+        var bt = fm.querySelector('button'), id = fm.closest('.item').dataset.id;
+        if (bt.disabled) return;
+        if (!confirm('¿Has comprobado en el banco que este cargo está pagado?')) return;
+        bt.disabled = true;
+        api('pagarCargoFijo', { id: id, cargo: fm.dataset.cargo, fecha: fm.querySelector('input').value }).then(function () { toast('Cargo marcado como pagado'); abrir('cobros'); })
+          .catch(function (e) { bt.disabled = false; toast(e.mensaje || 'No se ha podido marcar.'); });
+      };
     });
     Array.prototype.forEach.call(c.querySelectorAll('.b-arch-fijo'), function (bt) {
       bt.onclick = function () {
@@ -3339,12 +3358,79 @@ function conInicio() {
   return r === 'OPERARIO' || r === 'PRODUCCION' || r === 'TECNICA';   // 0.9.102: la técnica también abre en Inicio con botones grandes
 }
 /* Abre una pestaña y, cuando ya está pintada, baja hasta un trozo o pulsa un botón */
+/* ================================================================
+   0.9.114 (decisión de Fernando): en las pantallas de Fernando cada tarjeta es una línea plegada;
+   se pulsa el título para desplegarla y otra vez para cerrarla. Se recuerda cuáles dejó abiertas.
+   ================================================================ */
+var plegMem = {};
+function plegClave(card) {
+  var h = card.firstElementChild;
+  h = h.tagName === 'H2' ? h : (h.querySelector('h2') || h);
+  return 'plg|' + estado.pantalla + '|' + String(h.textContent || '').replace(/[0-9.,€%()·:]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+function plegLeer(k) { try { var v = localStorage.getItem(k); if (v !== null) return v === '1'; } catch (e) {} return plegMem[k] === true; }
+function plegGuardar(k, abierta) { plegMem[k] = abierta; try { localStorage.setItem(k, abierta ? '1' : '0'); } catch (e) {} }
+function plegarTarjetas(raiz) {
+  if (window.SIN_PLEGAR || !estado.inicio || ['ADMIN', 'FINANCIERO'].indexOf(estado.inicio.usuario.rol) === -1) return;   // Fernando y la Isa
+  Array.prototype.forEach.call(raiz.querySelectorAll('.tarjeta'), function (card) {
+    var h = card.firstElementChild;
+    if (!h) return;
+    var tit = h.tagName === 'H2' ? h : null;
+    if (!tit) for (var j = 0; j < h.children.length; j++) if (h.children[j].tagName === 'H2') tit = h.children[j];   // cabecera con título y botones
+    if (!tit) return;
+    tit.classList.add('plg-h');
+    h.classList.add('plg-cab');
+    var cuerpo = null;
+    for (var i = 0; i < card.children.length; i++) if (card.children[i].classList.contains('tj-cuerpo')) cuerpo = card.children[i];
+    if (!cuerpo) {
+      if (card.children.length < 2) return;
+      cuerpo = document.createElement('div');
+      cuerpo.className = 'tj-cuerpo';
+      while (h.nextSibling) cuerpo.appendChild(h.nextSibling);
+      card.appendChild(cuerpo);
+    } else {
+      while (cuerpo.nextSibling) cuerpo.appendChild(cuerpo.nextSibling);   // lo que se añadió después también va dentro
+    }
+    if (!card.classList.contains('plg')) {
+      card.classList.add('plg');
+      card.classList.toggle('abierta', plegLeer(plegClave(card)));
+    }
+    if (!h.dataset.plg) {
+      h.dataset.plg = '1';
+      h.title = 'Pulsa para desplegar o plegar';
+      h.addEventListener('click', function (ev) {
+        if (ev.target.closest('button, a, input, select, label')) { abrirTarjetaDe(h); return; }   // un botón de la cabecera (+ Cobro previsto…) abre la tarjeta
+        var ab = !card.classList.contains('abierta');
+        card.classList.toggle('abierta', ab);
+        plegGuardar(plegClave(card), ab);
+      });
+    }
+  });
+}
+function abrirTarjetaDe(el) {
+  var card = el && el.closest && el.closest('.tarjeta.plg');
+  if (card && !card.classList.contains('abierta')) { card.classList.add('abierta'); plegGuardar(plegClave(card), true); }
+}
+(function () {
+  var c = document.getElementById('contenido');
+  if (!c || !window.MutationObserver) return;
+  var pend = false;
+  new MutationObserver(function () {
+    if (pend) return;
+    pend = true;
+    setTimeout(function () { pend = false; plegarTarjetas(c); }, 0);
+  }).observe(c, { childList: true, subtree: true });
+  // si algo se enfoca o se enseña dentro de una tarjeta cerrada (un formulario que se abre), se despliega
+  c.addEventListener('focusin', function (ev) { abrirTarjetaDe(ev.target); });
+})();
+
 function irA(p, idTrozo, pulsar) {
   abrir(p);
   var n = 0, t = setInterval(function () {
     var el = document.getElementById(idTrozo);
     if (el && (!pulsar || !el.disabled)) {
       clearInterval(t);
+      abrirTarjetaDe(el);
       if (pulsar) el.click();
       setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
     } else if (++n > 50) clearInterval(t);

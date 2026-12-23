@@ -21,7 +21,8 @@ const r = gas.llamar({}, 'crearEnlace', { id: 'U03' });
 const enlaceEdson = r.datos.url.split('?u=')[1];
 const pinEdson = r.datos.pin;
 
-const SHIM = `
+const SHIM = `window.SIN_PLEGAR = true;
+
   (function () {
     function runner(ok, mal) {
       return new Proxy({}, { get: function (_, nombre) {
@@ -173,6 +174,14 @@ async function preparar(pagina, enlace) {
   comprobar(/^\d{6}$/.test((await pf.textContent('#v-pin-num')).trim()), 'crea enlace y PIN para la Isa');
   await pf.screenshot({ path: path.join(SALIDA, '7-fernando-accesos-pin.png') });
   await pf.click('#v-cerrar');
+  // 0.9.114: tarjetas plegables en las pantallas de Fernando
+  await pf.evaluate(() => { window.SIN_PLEGAR = false; abrir('cobros'); });
+  await pf.waitForSelector('.tarjeta.plg');
+  await pf.waitForTimeout(1500);
+  const plg = await pf.evaluate(() => { const c = document.querySelector('.tarjeta.plg'); const antes = c.classList.contains('abierta'); c.querySelector('h2').click(); return { antes, despues: c.classList.contains('abierta'), n: document.querySelectorAll('.tarjeta.plg').length }; });
+  comprobar(!plg.antes && plg.despues && plg.n > 3, 'las tarjetas de Cobros y pagos salen plegadas y se despliegan al pulsar el título (' + plg.n + ')');
+  await pf.screenshot({ path: path.join(SALIDA, '7b-fernando-cobros-plegado.png') });
+  await pf.evaluate(() => { window.SIN_PLEGAR = true; });
   comprobar(erroresF.length === 0, 'sin errores de JavaScript en el ordenador' + (erroresF.length ? ': ' + erroresF.join(' | ') : ''));
 
   // ---------- ISA (pantalla provisional) ----------
